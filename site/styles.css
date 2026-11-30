@@ -566,6 +566,7 @@ a.faq-link:hover { color: var(--accent); }
   font-size: .8rem;
 }
 .meta .value { color: var(--text); font-variant-numeric: tabular-nums; }
+.card-vitals { justify-content: center; margin-top: .45rem; }
 .checks {
   margin-top: .75rem;
   border-top: 1px solid var(--line);

@@ -247,13 +247,13 @@ function meter(label, valueText, percent, tier) {
   return wrap;
 }
 
-const latencyText = (m) => formatMeasure(m.latencyMs, (latency) => t('latencyMs', { latency }));
-
 function metaItem(label, value) {
   const item = el('span');
   item.append(el('span', label), document.createTextNode(' '), el('span', value, 'value'));
   return item;
 }
+
+const latencyItem = (m) => metaItem(t('latencyLabel'), formatMeasure(m.latencyMs, (latency) => t('latencyMs', { latency })));
 
 function mintTitle(m, options) {
   const linked = options?.linked === true;
@@ -385,7 +385,7 @@ function renderMintDetails(m, i, weights, view) {
 
   const meta = el('div', '', 'meta');
   meta.append(
-    metaItem(t('latencyLabel'), latencyText(m)),
+    latencyItem(m),
     el('span', t('runsCount', { runs: m.history?.length ?? 0 })),
     el('span', m.version || t('unknownVersion'), 'value'),
   );
@@ -419,10 +419,13 @@ function renderMint(m, i, weights, view) {
   if (endsInFeeAlert(view.total, fee)) card.classList.add('card--fee-unmeasured');
   const openLabel = t('openMintDetails', { name: nameText, score: ring.label });
   const statusText = statuses.map((item) => item.text).join(', ');
+  const vitals = el('div', '', 'meta card-vitals');
+  vitals.append(metaItem(t('uptime'), formatPercent(m.uptime)), latencyItem(m));
+  const vitalsText = [...vitals.children].map((item) => item.textContent).join(', ');
   const button = el('button', '', 'card-open');
   button.type = 'button';
   button.setAttribute('aria-haspopup', 'dialog');
-  button.setAttribute('aria-label', statusText ? `${openLabel}. ${statusText}` : openLabel);
+  button.setAttribute('aria-label', [openLabel, statusText, vitalsText].filter(Boolean).join('. '));
 
   const who = el('div', '', 'who');
   who.append(el('div', String(i + 1), 'rank'), mintTitle(m, { url: false, linked: true }));
@@ -435,13 +438,8 @@ function renderMint(m, i, weights, view) {
 
   const peek = el('div', '', 'card-peek');
   peek.setAttribute('aria-hidden', 'true');
-  peek.append(
-    el('div', `${t('uptime')} ${formatPercent(m.uptime)}`),
-    el('div', `${t('latencyLabel')} ${latencyText(m)}`),
-    el('div', t(fee.key, fee.vars)),
-    el('div', t('seeDetails'), 'peek-hint'),
-  );
-  button.append(badge, peek);
+  peek.append(el('div', t(fee.key, fee.vars)), el('div', t('seeDetails'), 'peek-hint'));
+  button.append(badge, vitals, peek);
   button.addEventListener('click', () => openMintDialog(m, i, weights, view));
   card.append(head, button);
   return card;
