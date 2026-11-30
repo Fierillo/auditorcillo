@@ -338,24 +338,6 @@ a.faq-link:hover { color: var(--accent); }
 .card.place-1 .rank { color: var(--accent); }
 .card.place-2 .rank { color: #c8c8d0; }
 .card.place-3 .rank { color: #d09a6a; }
-.portrait, .avatar {
-  width: 2.25rem;
-  height: 2.25rem;
-  flex: 0 0 2.25rem;
-  border-radius: 50%;
-  object-fit: cover;
-  background: var(--track);
-}
-.avatar {
-  display: grid;
-  place-items: center;
-  font-size: .72rem;
-  font-weight: 700;
-  letter-spacing: .02em;
-  color: var(--accent);
-  background: #241f1a;
-  border: 1px solid var(--line);
-}
 .name {
   font-weight: 600;
   font-size: 1.02rem;
@@ -379,7 +361,6 @@ a.faq-link:hover { color: var(--accent); }
   border-radius: 8px;
 }
 .mint-site:hover .name { color: var(--accent); }
-.mint .url { padding-left: calc(2.25rem + .65rem); }
 .card .mint .chips { margin-top: .4rem; }
 .ext {
   margin-left: .2em;
@@ -403,11 +384,17 @@ a.faq-link:hover { color: var(--accent); }
 }
 .site-footer a:hover { color: var(--text); }
 .score-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 8.75rem;
+  margin: .95rem auto .15rem;
+  flex: 0 0 auto;
+}
+.score-ring-frame {
   position: relative;
   width: 8.75rem;
   height: 8.75rem;
-  margin: .95rem auto .15rem;
-  flex: 0 0 auto;
 }
 .score-ring {
   display: block;
@@ -416,19 +403,42 @@ a.faq-link:hover { color: var(--accent); }
   overflow: visible;
 }
 .score-ring-track { stroke: var(--track); }
-.score-readout {
+.score-logo {
   position: absolute;
-  inset: 0;
+  inset: 14%;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--track);
+}
+.score-logo-img,
+.score-logo-img-fallback {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.score-logo-img-fallback {
+  display: grid;
+  place-items: center;
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: .02em;
+  color: var(--accent);
+  background: #241f1a;
+}
+.score-readout {
   display: flex;
-  flex-direction: column;
-  align-items: center;
+  flex-direction: row;
+  align-items: baseline;
   justify-content: center;
-  pointer-events: none;
+  gap: .15rem;
+  margin-top: .4rem;
 }
 .score-value {
   font-variant-numeric: tabular-nums;
   font-weight: 750;
-  font-size: 1.7rem;
+  font-size: 1.25rem;
   letter-spacing: -.04em;
   line-height: 1;
 }
@@ -436,7 +446,6 @@ a.faq-link:hover { color: var(--accent); }
   color: var(--muted);
   font-size: .72rem;
   font-weight: 600;
-  margin-top: .2rem;
 }
 .card-peek {
   margin-top: auto;
@@ -590,8 +599,11 @@ a.faq-link:hover { color: var(--accent); }
 .mint-dialog-close:hover { border-color: var(--accent); color: var(--accent); }
 .mint-detail .score-badge {
   width: 9.5rem;
-  height: 9.5rem;
   margin: 0;
+}
+.mint-detail .score-ring-frame {
+  width: 9.5rem;
+  height: 9.5rem;
 }
 .mint-detail .card-head { align-items: center; }
 .mint-detail .chips { margin-top: .9rem; }

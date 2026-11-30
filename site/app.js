@@ -144,59 +144,70 @@ function displayTen(value, max, compact) {
   return compact ? score : t('scoreOutOfTen', { score });
 }
 
-function portrait(m) {
-  const fallback = el('div', mintInitials(m.name, m.url), 'avatar');
+function portrait(m, className) {
+  const fallback = el('div', mintInitials(m.name, m.url), `${className}-fallback`);
   fallback.setAttribute('aria-hidden', 'true');
   if (!isSafeIconUrl(m.iconUrl)) return fallback;
   const img = document.createElement('img');
-  img.className = 'portrait';
+  img.className = className;
   img.referrerPolicy = 'no-referrer';
   img.loading = 'lazy';
   img.decoding = 'async';
-  img.width = 40;
-  img.height = 40;
-  img.alt = m.name || m.url || '';
+  img.alt = '';
   img.addEventListener('error', () => img.replaceWith(fallback));
   img.src = m.iconUrl;
   return img;
 }
 
-function scoreBadge(scoreTen, ariaLabel, className) {
+function scoreBadge(scoreTen, ariaLabel, m) {
   const ring = scoreRing(scoreTen);
-  const wrap = el('div', '', className ?? 'score-badge');
+  const wrap = el('div', '', 'score-badge');
+  if (ariaLabel) {
+    wrap.setAttribute('role', 'img');
+    wrap.setAttribute('aria-label', ariaLabel);
+  }
+  const frame = el('div', '', 'score-ring-frame');
   const svg = svgEl('svg', {
     class: 'score-ring',
     viewBox: `0 0 ${ring.size} ${ring.size}`,
-    ...(ariaLabel ? { role: 'img', 'aria-label': ariaLabel } : { 'aria-hidden': 'true' }),
+    'aria-hidden': 'true',
   });
-  svg.append(
-    svgEl('circle', {
+  const common = {
+    cx: ring.cx,
+    cy: ring.cy,
+    r: ring.radius,
+    fill: 'none',
+    'stroke-width': ring.strokeWidth,
+    'stroke-linecap': ring.linecap,
+    transform: `rotate(${ring.rotate} ${ring.cx} ${ring.cy})`,
+  };
+  for (const segment of ring.segments) {
+    svg.append(svgEl('circle', {
       class: 'score-ring-track',
-      cx: ring.cx,
-      cy: ring.cy,
-      r: ring.radius,
-      fill: 'none',
-      'stroke-width': ring.strokeWidth,
-    }),
-    svgEl('circle', {
+      ...common,
+      'stroke-dasharray': ring.trackDashArray,
+      'stroke-dashoffset': segment.dashOffset,
+    }));
+  }
+  for (const segment of ring.segments) {
+    if (segment.fill <= 0) continue;
+    svg.append(svgEl('circle', {
       class: 'score-ring-arc',
-      cx: ring.cx,
-      cy: ring.cy,
-      r: ring.radius,
-      fill: 'none',
+      ...common,
       stroke: ring.stroke,
-      'stroke-width': ring.strokeWidth,
-      'stroke-linecap': ring.linecap,
-      'stroke-dasharray': ring.dashArray,
-      'stroke-dashoffset': ring.dashOffset,
-      transform: `rotate(${ring.rotate} ${ring.cx} ${ring.cy})`,
-    }),
-  );
+      'stroke-dasharray': segment.dashArray,
+      'stroke-dashoffset': segment.dashOffset,
+    }));
+  }
+  const logo = el('div', '', 'score-logo');
+  logo.setAttribute('aria-hidden', 'true');
+  logo.append(portrait(m, 'score-logo-img'));
+  frame.append(svg, logo);
   const readout = el('div', '', 'score-readout');
+  readout.setAttribute('aria-hidden', 'true');
   const unit = el('span', '/10', 'score-unit');
-  unit.setAttribute('aria-hidden', 'true');
   readout.append(el('span', ring.label, 'score-value'), unit);
-  wrap.append(svg, readout);
+  wrap.append(frame, readout);
   return wrap;
 }
 
@@ -228,7 +239,6 @@ function metaItem(label, value) {
 function mintTitle(m, options) {
   const linked = options?.linked === true;
   const nameText = m.name || m.url;
-  const portraitNode = portrait(m);
   const name = el(linked && isSafeIconUrl(m.websiteUrl) ? 'span' : 'div', nameText, 'name');
   const mint = el('div', '', 'mint');
   if (linked && isSafeIconUrl(m.websiteUrl)) {
@@ -241,11 +251,11 @@ function mintTitle(m, options) {
     const hint = el('span', '↗', 'ext');
     hint.setAttribute('aria-hidden', 'true');
     name.append(hint);
-    site.append(portraitNode, name);
+    site.append(name);
     mint.append(site);
   } else {
     const plain = el('div', '', 'mint-plain');
-    plain.append(portraitNode, name);
+    plain.append(name);
     mint.append(plain);
   }
   if (options?.url !== false) mint.append(el('div', m.url, 'url'));
@@ -334,7 +344,7 @@ function renderMintDetails(m, i, weights, maxScore) {
   const head = el('div', '', 'card-head');
   const title = el('h2', nameText, 'sr-only');
   title.id = 'mint-dialog-title';
-  head.append(who, scoreBadge(scoreTen, aria));
+  head.append(who, scoreBadge(scoreTen, aria, m));
   root.append(title, head);
 
   const chips = el('div', '', 'chips');
@@ -394,7 +404,7 @@ function renderMint(m, i, weights, maxScore) {
 
   const head = el('div', '', 'card-head');
   head.append(who);
-  const badge = scoreBadge(scoreTen, '');
+  const badge = scoreBadge(scoreTen, '', m);
   badge.setAttribute('aria-hidden', 'true');
 
   const fee = feeView(m.fees, m.inputFeePpk, lang);
