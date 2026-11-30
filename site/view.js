@@ -1,4 +1,5 @@
 import { isFeePpk, isKeptPct } from './fees.js';
+import { locale } from './i18n.js';
 
 export function scoreTier(score) {
   if (score >= 80) return 'high';
@@ -76,7 +77,7 @@ export function partPercent(part, weight) {
 
 /** The fees cell: a fee measured with real sats wins; else the NUT-02 fee the mint declares (thousandths of a sat per token); else not measured. */
 export function feeView(fees, inputFeePpk, lang) {
-  const number = (value, digits) => value.toLocaleString(lang === 'es' ? 'es-AR' : 'en-US', { maximumFractionDigits: digits });
+  const number = (value, digits) => value.toLocaleString(locale(lang), { maximumFractionDigits: digits });
   const kept = fees?.keptPct;
   if (isKeptPct(kept)) return { key: 'feeMeasured', vars: { pct: number(kept, 2) } };
   if (inputFeePpk === 0) return { key: 'feeDeclaredFree', vars: {} };
@@ -222,5 +223,5 @@ export function formatBuenosAiresTime(iso, lang) {
   if (typeof iso !== 'string' || !iso.trim()) return null;
   const ms = Date.parse(iso);
   if (!Number.isFinite(ms)) return null;
-  return new Date(ms).toLocaleString(lang === 'es' ? 'es-AR' : 'en-GB', { timeZone: 'America/Argentina/Buenos_Aires' });
+  return new Date(ms).toLocaleString(locale(lang), { timeZone: 'America/Argentina/Buenos_Aires' });
 }

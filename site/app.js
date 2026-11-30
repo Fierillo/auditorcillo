@@ -1,4 +1,4 @@
-import { MESSAGES, pickLanguage, translate } from './i18n.js';
+import { locale, MESSAGES, pickLanguage, translate } from './i18n.js';
 import {
   barPercent,
   checkSummary,
@@ -124,7 +124,7 @@ function applyStatic() {
   if (intro) appendLinked(intro, t('intro'), FAQ_HREFS);
   const feesLegend = document.getElementById('fees-legend');
   if (feesLegend) appendLinked(feesLegend, t('feesLegend'), FAQ_HREFS);
-  const height = CREATION_BLOCK.height.toLocaleString(lang === 'es' ? 'es-AR' : 'en-US');
+  const height = CREATION_BLOCK.height.toLocaleString(locale(lang));
   const block = document.getElementById('footer-block');
   if (block) appendLinked(block, t('footerBlock', { height }), CREDIT_HREFS);
   const credit = document.getElementById('footer-credit');

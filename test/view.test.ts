@@ -295,7 +295,9 @@ describe('formatBuenosAiresTime', () => {
     const iso = '2026-11-24T12:17:00.000Z';
     const en = formatBuenosAiresTime(iso, 'en');
     const es = formatBuenosAiresTime(iso, 'es');
-    expect(en).toContain('09:17');
+    expect(en).toContain('11/24/2026');
+    expect(en).toContain('9:17');
+    expect(es).toContain('24/11/2026');
     expect(es).toContain('9:17');
     expect(formatBuenosAiresTime(null, 'en')).toBeNull();
     expect(formatBuenosAiresTime('', 'es')).toBeNull();

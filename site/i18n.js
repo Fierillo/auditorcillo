@@ -180,6 +180,9 @@ export function pickLanguage(stored, browserLanguage) {
   return typeof browserLanguage === 'string' && browserLanguage.toLowerCase().startsWith('es') ? 'es' : 'en';
 }
 
+/** The Intl locale for numbers and dates: Argentine Spanish, else US English. */
+export const locale = (lang) => (lang === 'es' ? 'es-AR' : 'en-US');
+
 export function translate(messages, lang, key, vars) {
   const text = messages[lang]?.[key] ?? messages.en?.[key] ?? key;
   return text.replace(/\{(\w+)\}/g, (_, name) => String(vars?.[name] ?? ''));

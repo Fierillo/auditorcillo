@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { MESSAGES, pickLanguage, translate } from '../site/i18n.js';
+import { locale, MESSAGES, pickLanguage, translate } from '../site/i18n.js';
 
 describe('pickLanguage', () => {
   it('prefers a stored en or es over the browser language', () => {
@@ -20,6 +20,14 @@ describe('pickLanguage', () => {
     expect(pickLanguage(null, 'pt-BR')).toBe('en');
     expect(pickLanguage(null, undefined)).toBe('en');
     expect(pickLanguage('fr', 'de')).toBe('en');
+  });
+});
+
+describe('locale', () => {
+  it('formats Spanish as es-AR and everything else as en-US', () => {
+    expect(locale('es')).toBe('es-AR');
+    expect(locale('en')).toBe('en-US');
+    expect(locale('fr')).toBe('en-US');
   });
 });
 
