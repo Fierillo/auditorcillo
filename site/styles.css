@@ -293,9 +293,9 @@ a.faq-link:hover { color: var(--accent); }
   --ignite-end: var(--accent);
   --ring-color: var(--line);
   --ring-color: attr(data-ring-color type(<color>), var(--line));
-  border-color: var(--ring-color);
+  border-color: var(--line);
   transform-origin: top center;
-  transition: transform .2s ease;
+  transition: transform .2s ease, border-color .2s ease;
 }
 .card--fee-unmeasured {
   --ignite-end: var(--fee-alert);
@@ -331,11 +331,9 @@ a.faq-link:hover { color: var(--accent); }
   cursor: pointer;
   appearance: none;
 }
-.card.is-top {
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent), var(--shadow);
-}
 .card.has-fraud {
   --ring-color: color-mix(in srgb, var(--low) 55%, var(--line));
+  border-color: var(--ring-color);
 }
 .banner {
   font-size: .85rem;
@@ -684,6 +682,10 @@ a.faq-link:hover { color: var(--accent); }
     opacity: 1;
     filter: drop-shadow(0 0 4px var(--ignite-tube-end, currentColor)) drop-shadow(0 0 10px var(--ignite-tube-end, currentColor)) brightness(1.2);
   }
+}
+.card:hover,
+.card:focus-within {
+  border-color: var(--ring-color);
 }
 .card:focus-within {
   z-index: 3;

@@ -392,7 +392,7 @@ function openMintDialog(m, i, weights, maxScore) {
 
 function renderMint(m, i, weights, maxScore) {
   const card = el('li', '', 'card');
-  if (isHighlightedRank(i, m.score.total)) card.classList.add('is-top', `place-${i + 1}`);
+  if (isHighlightedRank(i, m.score.total)) card.classList.add(`place-${i + 1}`);
   if (m.score.alerts.length) card.classList.add('has-fraud');
   card.dataset.url = m.url;
 
