@@ -300,15 +300,16 @@ a.faq-link:hover { color: var(--accent); }
 }
 .card--fee-unmeasured {
   --ignite-end: var(--fee-alert);
+  --ignite-tube-end: var(--fee-alert);
 }
 .card::after,
 .card-peek::after {
   position: absolute;
   pointer-events: none;
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--ignite-halo) 55%, transparent),
-    0 0 14px color-mix(in srgb, var(--ignite-halo) 42%, transparent),
-    0 0 32px color-mix(in srgb, var(--ignite-halo) 22%, transparent);
+    0 0 0 1px var(--ignite-halo),
+    0 0 14px var(--ignite-halo),
+    0 0 32px var(--ignite-halo);
   opacity: 0;
 }
 .card::after {
@@ -658,7 +659,7 @@ a.faq-link:hover { color: var(--accent); }
   100% { opacity: 1; --ignite-halo: var(--ignite-end); }
 }
 @keyframes fluorescent-tube {
-  0% { opacity: 0; filter: drop-shadow(0 0 0 currentColor) brightness(1); }
+  0% { opacity: 0; color: revert; filter: drop-shadow(0 0 0 currentColor) brightness(1); }
   4% { opacity: .9; filter: drop-shadow(0 0 5px currentColor) brightness(1.2); }
   7% { opacity: 0; filter: drop-shadow(0 0 0 currentColor) brightness(1); }
   11% { opacity: .35; filter: drop-shadow(0 0 2px currentColor) brightness(1.05); }
@@ -679,10 +680,11 @@ a.faq-link:hover { color: var(--accent); }
   77% { opacity: 1; filter: drop-shadow(0 0 5px currentColor) brightness(1.2); }
   84% { opacity: .45; filter: drop-shadow(0 0 2px currentColor) brightness(1.08); }
   88% { opacity: 1; filter: drop-shadow(0 0 6px currentColor) brightness(1.22); }
-  93% { opacity: .8; filter: drop-shadow(0 0 4px currentColor) brightness(1.15); }
+  93% { opacity: .8; color: revert; filter: drop-shadow(0 0 4px currentColor) brightness(1.15); }
   100% {
     opacity: 1;
-    filter: drop-shadow(0 0 4px currentColor) drop-shadow(0 0 10px currentColor) brightness(1.2);
+    color: var(--ignite-tube-end, revert);
+    filter: drop-shadow(0 0 4px var(--ignite-tube-end, currentColor)) drop-shadow(0 0 10px var(--ignite-tube-end, currentColor)) brightness(1.2);
   }
 }
 .card:hover,
@@ -776,6 +778,7 @@ a.faq-link:hover { color: var(--accent); }
   }
   .card:hover .score-ring-arc,
   .card:focus-within .score-ring-arc {
-    filter: drop-shadow(0 0 4px currentColor) drop-shadow(0 0 10px currentColor) brightness(1.2);
+    color: var(--ignite-tube-end, revert);
+    filter: drop-shadow(0 0 4px var(--ignite-tube-end, currentColor)) drop-shadow(0 0 10px var(--ignite-tube-end, currentColor)) brightness(1.2);
   }
 }
