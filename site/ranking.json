@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-30T00:11:17.384Z",
+  "generatedAt": "2026-11-30T08:17:30.831Z",
   "weights": {
     "availability": 40,
     "nuts": 30,
@@ -27,9 +27,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-11-30T00:11:28.792Z",
+      "checkedAt": "2026-11-30T08:17:41.038Z",
       "online": true,
-      "latencyMs": 62,
+      "latencyMs": 40,
       "info": {
         "name": true,
         "pubkey": true,
@@ -102,114 +102,6 @@
         true,
         true,
         true,
-        true
-      ],
-      "uptime": 100,
-      "score": {
-        "total": 100,
-        "parts": {
-          "availability": 40,
-          "nuts": 30,
-          "keysets": 20,
-          "fees": 0,
-          "info": 10
-        },
-        "alerts": []
-      }
-    },
-    {
-      "url": "https://mint.coinos.io",
-      "name": "Coinos",
-      "version": "Nutshell/0.22.1",
-      "nuts": [
-        4,
-        5,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12,
-        14,
-        15,
-        17,
-        20,
-        29
-      ],
-      "checkedAt": "2026-11-30T00:11:32.208Z",
-      "online": true,
-      "latencyMs": 129,
-      "info": {
-        "name": true,
-        "pubkey": true,
-        "version": true,
-        "description": true,
-        "contact": true
-      },
-      "checks": {
-        "keysetIds": {
-          "nut": 2,
-          "ok": true
-        },
-        "keysetsListed": {
-          "nut": 2,
-          "ok": true
-        },
-        "mintQuote": {
-          "nut": 4,
-          "ok": true
-        },
-        "meltQuote": {
-          "nut": 5,
-          "ok": true
-        },
-        "checkState": {
-          "nut": 7,
-          "ok": true
-        }
-      },
-      "error": null,
-      "websiteUrl": "https://mint.coinos.io",
-      "iconUrl": "https://coinos.io/images/icon.png",
-      "inputFeePpk": 100,
-      "history": [
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
         true,
         true
       ],
@@ -245,9 +137,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-11-30T00:11:23.588Z",
+      "checkedAt": "2026-11-30T08:17:36.955Z",
       "online": true,
-      "latencyMs": 132,
+      "latencyMs": 99,
       "info": {
         "name": true,
         "pubkey": true,
@@ -320,6 +212,7 @@
         true,
         true,
         true,
+        true,
         true
       ],
       "uptime": 100,
@@ -354,9 +247,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-11-30T00:11:25.136Z",
+      "checkedAt": "2026-11-30T08:17:37.945Z",
       "online": true,
-      "latencyMs": 134,
+      "latencyMs": 104,
       "info": {
         "name": true,
         "pubkey": true,
@@ -429,6 +322,117 @@
         true,
         true,
         true,
+        true,
+        true
+      ],
+      "uptime": 100,
+      "score": {
+        "total": 100,
+        "parts": {
+          "availability": 40,
+          "nuts": 30,
+          "keysets": 20,
+          "fees": 0,
+          "info": 10
+        },
+        "alerts": []
+      }
+    },
+    {
+      "url": "https://mint.coinos.io",
+      "name": "Coinos",
+      "version": "Nutshell/0.22.1",
+      "nuts": [
+        4,
+        5,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        14,
+        15,
+        17,
+        20,
+        29
+      ],
+      "checkedAt": "2026-11-30T08:17:44.418Z",
+      "online": true,
+      "latencyMs": 114,
+      "info": {
+        "name": true,
+        "pubkey": true,
+        "version": true,
+        "description": true,
+        "contact": true
+      },
+      "checks": {
+        "keysetIds": {
+          "nut": 2,
+          "ok": true
+        },
+        "keysetsListed": {
+          "nut": 2,
+          "ok": true
+        },
+        "mintQuote": {
+          "nut": 4,
+          "ok": true
+        },
+        "meltQuote": {
+          "nut": 5,
+          "ok": true
+        },
+        "checkState": {
+          "nut": 7,
+          "ok": true
+        }
+      },
+      "error": null,
+      "websiteUrl": "https://mint.coinos.io",
+      "iconUrl": "https://coinos.io/images/icon.png",
+      "inputFeePpk": 100,
+      "history": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
         true
       ],
       "uptime": 100,
@@ -463,9 +467,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-11-30T00:11:26.952Z",
+      "checkedAt": "2026-11-30T08:17:39.374Z",
       "online": true,
-      "latencyMs": 156,
+      "latencyMs": 118,
       "info": {
         "name": true,
         "pubkey": true,
@@ -538,6 +542,7 @@
         true,
         true,
         true,
+        true,
         true
       ],
       "uptime": 100,
@@ -571,9 +576,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-11-30T00:11:29.368Z",
+      "checkedAt": "2026-11-30T08:17:41.594Z",
       "online": true,
-      "latencyMs": 190,
+      "latencyMs": 215,
       "info": {
         "name": true,
         "pubkey": true,
@@ -607,6 +612,7 @@
       "websiteUrl": "https://mint.cashu.chat",
       "inputFeePpk": 0,
       "history": [
+        true,
         true,
         true,
         true,
@@ -679,9 +685,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-11-30T00:11:17.385Z",
+      "checkedAt": "2026-11-30T08:17:30.832Z",
       "online": true,
-      "latencyMs": 169,
+      "latencyMs": 148,
       "info": {
         "name": true,
         "pubkey": true,
@@ -784,13 +790,14 @@
         true,
         true,
         true,
+        true,
         true
       ],
-      "uptime": 97,
+      "uptime": 98,
       "score": {
         "total": 97,
         "parts": {
-          "availability": 38.97435897435897,
+          "availability": 39,
           "nuts": 30,
           "keysets": 20,
           "fees": 0,
@@ -804,7 +811,7 @@
       "name": null,
       "version": null,
       "nuts": [],
-      "checkedAt": "2026-11-30T00:11:23.368Z",
+      "checkedAt": "2026-11-30T08:17:36.684Z",
       "online": false,
       "latencyMs": null,
       "info": {},
@@ -812,6 +819,7 @@
       "error": "getaddrinfo ENOTFOUND nofee.testnut.cashu.space",
       "websiteUrl": "https://nofee.testnut.cashu.space",
       "history": [
+        false,
         false,
         false,
         false,
@@ -870,7 +878,7 @@
       "name": null,
       "version": null,
       "nuts": [],
-      "checkedAt": "2026-11-30T00:11:23.430Z",
+      "checkedAt": "2026-11-30T08:17:36.708Z",
       "online": false,
       "latencyMs": null,
       "info": {},
@@ -878,6 +886,7 @@
       "error": "getaddrinfo ENOTFOUND fake.thesimplekid.dev",
       "websiteUrl": "https://fake.thesimplekid.dev",
       "history": [
+        false,
         false,
         false,
         false,
