@@ -3,6 +3,7 @@ import {
   barPercent,
   checkSummary,
   checkTier,
+  endsInFeeAlert,
   feeStates,
   feeView,
   formatBuenosAiresTime,
@@ -289,7 +290,7 @@ function keyStatuses(m, fee) {
   else if (!m.online) items.push({ text: t('offline'), tier: 'fail' });
   else if (!m.scam && !m.score.alerts.length) items.push({ text: t('online'), tier: 'ok' });
   if (fee.key === 'feeNotMeasured') {
-    items.push({ text: t(fee.key), tier: 'mid', faq: 'faq-fees', feeUnmeasured: true });
+    items.push({ text: t(fee.key), tier: 'mid', faq: 'faq-fees' });
   }
   return items;
 }
@@ -415,7 +416,7 @@ function renderMint(m, i, weights, view) {
   const { ring, fee } = view;
   card.setAttribute('data-ring-color', ring.stroke);
   const statuses = keyStatuses(m, fee);
-  if (statuses.some((item) => item.feeUnmeasured)) card.classList.add('card--fee-unmeasured');
+  if (endsInFeeAlert(view.total, fee)) card.classList.add('card--fee-unmeasured');
   const openLabel = t('openMintDetails', { name: nameText, score: ring.label });
   const statusText = statuses.map((item) => item.text).join(', ');
   const button = el('button', '', 'card-open');

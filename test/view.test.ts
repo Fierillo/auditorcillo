@@ -3,6 +3,7 @@ import {
   barPercent,
   checkSummary,
   checkTier,
+  endsInFeeAlert,
   feeStates,
   feeView,
   partCell,
@@ -334,6 +335,23 @@ describe('feeView', () => {
       expect(feeView({ keptPct: bad }, bad, 'en'), String(bad)).toEqual(none);
     }
     expect(feeView(undefined, 1.5, 'en')).toEqual(none);
+  });
+});
+
+describe('endsInFeeAlert', () => {
+  const unmeasured = { key: 'feeNotMeasured', vars: {} } as const;
+
+  it('never turns a red (low) score yellow: red wins over an unmeasured fee, fraud and 0 included', () => {
+    for (let total = 0; total <= 10; total += 1) {
+      if (scoreTier(total * 10) === 'low') expect(endsInFeeAlert(total, unmeasured), String(total)).toBe(false);
+    }
+    expect(endsInFeeAlert(0, unmeasured)).toBe(false);
+    expect(endsInFeeAlert(4, unmeasured)).toBe(false);
+  });
+
+  it('ends yellow only for an unmeasured fee on a score that is not red', () => {
+    for (const total of [5, 7, 9, 10]) expect(endsInFeeAlert(total, unmeasured), String(total)).toBe(true);
+    for (const key of ['feeDeclared', 'feeDeclaredFree', 'feeMeasured'] as const) expect(endsInFeeAlert(9, { key, vars: {} }), key).toBe(false);
   });
 });
 

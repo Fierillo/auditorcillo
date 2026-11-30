@@ -24,6 +24,7 @@ export function feeView(
   inputFeePpk: unknown,
   lang: string,
 ): { key: 'feeMeasured' | 'feeDeclared' | 'feeDeclaredFree' | 'feeNotMeasured'; vars: Record<string, string> };
+export function endsInFeeAlert(total: number, fee: ReturnType<typeof feeView>): boolean;
 export function feeStates(lang: string): Array<ReturnType<typeof feeView>>;
 export function partCell<F>(
   part: string,

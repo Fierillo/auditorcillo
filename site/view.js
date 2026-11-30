@@ -72,6 +72,12 @@ export function feeView(fees, inputFeePpk, lang) {
   return { key: 'feeNotMeasured', vars: {} };
 }
 
+/** Whether a lit card ends in the unmeasured-fee yellow: only for an unmeasured fee on a whole score that is not red
+ * (low tier), so nothing ever paints over a red rating, fraud and 0 included. */
+export function endsInFeeAlert(total, fee) {
+  return fee.key === 'feeNotMeasured' && scoreTier(total * 10) !== 'low';
+}
+
 /** One example of every state feeView shows, in the order the fees FAQ explains them. */
 export function feeStates(lang) {
   return [feeView(null, 100, lang), feeView(null, 0, lang), feeView({ keptPct: 2 }, null, lang), feeView(null, null, lang)];
