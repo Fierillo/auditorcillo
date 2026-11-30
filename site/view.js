@@ -81,7 +81,7 @@ export function feeView(fees, inputFeePpk, lang) {
   if (isKeptPct(kept)) return { key: 'feeMeasured', vars: { pct: number(kept, 2) } };
   if (inputFeePpk === 0) return { key: 'feeDeclaredFree', vars: {} };
   if (isFeePpk(inputFeePpk)) return { key: 'feeDeclared', vars: { sats: number(inputFeePpk / 1000, 3) } };
-  return { key: 'partNotMeasured', vars: {} };
+  return { key: 'feeNotMeasured', vars: {} };
 }
 
 /** A score part's cell: fees always show `fee` (a feeView); the bar shows only when the part weighs in the score.

@@ -119,6 +119,10 @@ describe('fee texts', () => {
     expect(MESSAGES.en.feeDeclared).toContain('declared');
     expect(MESSAGES.es.feeMeasured).toContain('medida');
     expect(MESSAGES.en.feeMeasured).toContain('measured');
+    expect(MESSAGES.en.feeNotMeasured).toBe('Fee not measured');
+    expect(MESSAGES.es.feeNotMeasured).toBe('Comisión sin medir');
+    expect(MESSAGES.en.feeNotMeasuredAlert).toBe('[faq-fees]Fee not measured[/faq-fees]');
+    expect(MESSAGES.es.feeNotMeasuredAlert).toBe('[faq-fees]Comisión sin medir[/faq-fees]');
   });
 
   it('has a fees FAQ in index.html that says how fees are measured with real sats', () => {
@@ -133,5 +137,7 @@ describe('fee texts', () => {
     expect(MESSAGES.es.faqFeesA).toContain('la cuenta como 0');
     expect(MESSAGES.en.faqFeesA).not.toContain('declares nothing');
     expect(MESSAGES.es.faqFeesA).not.toContain('no declara nada');
+    expect(MESSAGES.en.faqFeesA).toContain('“Fee not measured”');
+    expect(MESSAGES.es.faqFeesA).toContain('«Comisión sin medir»');
   });
 });

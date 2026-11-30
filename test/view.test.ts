@@ -344,8 +344,8 @@ describe('feeView', () => {
     expect(feeView({ keptPct: 0 }, undefined, 'en')).toEqual({ key: 'feeMeasured', vars: { pct: '0' } });
   });
 
-  it('says not measured when there is nothing valid, as in an older ranking.json', () => {
-    const none = { key: 'partNotMeasured', vars: {} };
+  it('says the fee is not measured when there is nothing valid, as in an older ranking.json', () => {
+    const none = { key: 'feeNotMeasured', vars: {} };
     expect(feeView(undefined, undefined, 'es')).toEqual(none);
     expect(feeView(null, null, 'en')).toEqual(none);
     for (const bad of [-1, Number.NaN, Number.POSITIVE_INFINITY, '100']) {

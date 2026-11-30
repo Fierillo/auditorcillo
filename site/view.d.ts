@@ -27,7 +27,7 @@ export function feeView(
   fees: { keptPct?: unknown } | null | undefined,
   inputFeePpk: unknown,
   lang: string,
-): { key: 'feeMeasured' | 'feeDeclared' | 'feeDeclaredFree' | 'partNotMeasured'; vars: Record<string, string> };
+): { key: 'feeMeasured' | 'feeDeclared' | 'feeDeclaredFree' | 'feeNotMeasured'; vars: Record<string, string> };
 export function partCell<F>(
   part: string,
   value: number | null | undefined,

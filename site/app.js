@@ -270,11 +270,21 @@ function keyStatuses(m) {
   if (m.timedOut) items.push({ text: t('timedOut'), tier: 'mid' });
   else if (!m.online) items.push({ text: t('offline'), tier: 'fail' });
   else if (!m.scam && !m.score.alerts.length) items.push({ text: t('online'), tier: 'ok' });
+  if (feeView(m.fees, m.inputFeePpk, lang).key === 'feeNotMeasured') {
+    items.push({ text: t('feeNotMeasuredAlert'), tier: 'mid', linked: true, label: t('feeNotMeasured') });
+  }
   return items;
 }
 
+function statusChip({ text, tier, linked }) {
+  const chip = el('span', '', `chip ${tier}`);
+  if (linked) appendLinked(chip, text, FAQ_HREFS);
+  else chip.textContent = text;
+  return chip;
+}
+
 function keyStatus(m) {
-  return keyStatuses(m).map(({ text, tier }) => el('span', text, `chip ${tier}`));
+  return keyStatuses(m).map(statusChip);
 }
 
 function extraStatus(m) {
@@ -390,7 +400,7 @@ function renderMint(m, i, weights, maxScore) {
   const ring = scoreRing(scoreTen);
   const statuses = keyStatuses(m);
   const openLabel = t('openMintDetails', { name: nameText, score: ring.label });
-  const statusText = statuses.map((item) => item.text).join(', ');
+  const statusText = statuses.map((item) => item.label ?? item.text).join(', ');
   const button = el('button', '', 'card-open');
   button.type = 'button';
   button.setAttribute('aria-haspopup', 'dialog');
@@ -399,7 +409,7 @@ function renderMint(m, i, weights, maxScore) {
   const who = el('div', '', 'who');
   who.append(el('div', String(i + 1), 'rank'), mintTitle(m, { url: false, linked: true }));
   const chips = el('div', '', 'chips');
-  for (const { text, tier } of statuses) chips.append(el('span', text, `chip ${tier}`));
+  for (const item of statuses) chips.append(statusChip(item));
   who.querySelector('.mint').append(chips);
 
   const head = el('div', '', 'card-head');
