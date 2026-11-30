@@ -290,29 +290,31 @@ a.faq-link:hover { color: var(--accent); }
   flex-direction: column;
   min-width: 0;
   padding: 1rem 1.05rem .85rem;
-  --ignite-end: var(--accent);
   --ring-color: var(--line);
   --ring-color: attr(data-ring-color type(<color>), var(--line));
+  --ignite-halo: var(--ring-color);
+  --ignite-end: var(--ring-color);
   border-color: var(--line);
   transform-origin: top center;
   transition: transform .2s ease, border-color .2s ease;
 }
 .card--fee-unmeasured {
   --ignite-end: var(--fee-alert);
-  --ignite-tube-end: var(--fee-alert);
 }
-.card::after {
-  content: "";
+.card::after,
+.card-peek::after {
   position: absolute;
-  inset: 0;
-  border-radius: inherit;
   pointer-events: none;
-  --ignite-halo: var(--accent);
   box-shadow:
     0 0 0 1px color-mix(in srgb, var(--ignite-halo) 55%, transparent),
     0 0 14px color-mix(in srgb, var(--ignite-halo) 42%, transparent),
     0 0 32px color-mix(in srgb, var(--ignite-halo) 22%, transparent);
   opacity: 0;
+}
+.card::after {
+  content: "";
+  inset: 0;
+  border-radius: inherit;
 }
 .card-open {
   display: flex;
@@ -631,7 +633,7 @@ a.faq-link:hover { color: var(--accent); }
 .mint-detail .card-head { align-items: center; }
 .mint-detail .chips { margin-top: .9rem; }
 @keyframes fluorescent-ignite {
-  0% { opacity: 0; --ignite-halo: var(--accent); }
+  0% { opacity: 0; }
   4% { opacity: .9; }
   7% { opacity: 0; }
   11% { opacity: .35; }
@@ -652,8 +654,8 @@ a.faq-link:hover { color: var(--accent); }
   77% { opacity: 1; }
   84% { opacity: .45; }
   88% { opacity: 1; }
-  93% { opacity: .8; --ignite-halo: var(--accent); }
-  100% { opacity: 1; --ignite-halo: var(--ignite-end, var(--accent)); }
+  93% { opacity: .8; }
+  100% { opacity: 1; --ignite-halo: var(--ignite-end); }
 }
 @keyframes fluorescent-tube {
   0% { opacity: 0; filter: drop-shadow(0 0 0 currentColor) brightness(1); }
@@ -680,18 +682,20 @@ a.faq-link:hover { color: var(--accent); }
   93% { opacity: .8; filter: drop-shadow(0 0 4px currentColor) brightness(1.15); }
   100% {
     opacity: 1;
-    filter: drop-shadow(0 0 4px var(--ignite-tube-end, currentColor)) drop-shadow(0 0 10px var(--ignite-tube-end, currentColor)) brightness(1.2);
+    filter: drop-shadow(0 0 4px currentColor) drop-shadow(0 0 10px currentColor) brightness(1.2);
   }
 }
 .card:hover,
 .card:focus-within {
-  border-color: var(--ring-color);
+  border-color: transparent;
 }
 .card:focus-within {
   z-index: 3;
   transform: scale(1.04);
 }
+.card:hover::after,
 .card:focus-within::after {
+  inset: -1px;
   animation: fluorescent-ignite 1.6s ease-out forwards;
 }
 .card:focus-within .score-ring-arc {
@@ -702,19 +706,24 @@ a.faq-link:hover { color: var(--accent); }
 @media (hover: hover) {
   .card-peek {
     position: absolute;
-    left: 0;
-    right: 0;
-    top: 100%;
+    left: -1px;
+    right: -1px;
+    top: calc(100% + 1px);
     margin: 0;
     padding: .55rem 1.05rem .85rem;
     background: var(--bg-card);
-    border: 1px solid var(--ring-color);
-    border-top-width: 0;
+    border: 0;
     border-radius: 0 0 var(--radius) var(--radius);
     box-shadow: var(--shadow);
     opacity: 0;
     pointer-events: none;
     transition: opacity .18s ease;
+  }
+  .card-peek::after {
+    content: "";
+    inset: 0;
+    border-radius: inherit;
+    clip-path: inset(1px -40px -40px -40px);
   }
   .card:hover,
   .card:focus-within {
@@ -728,7 +737,14 @@ a.faq-link:hover { color: var(--accent); }
     opacity: 1;
     pointer-events: auto;
   }
-  .card:hover::after {
+  .card:hover::after,
+  .card:focus-within::after {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    clip-path: inset(-40px -40px 1px -40px);
+  }
+  .card:hover .card-peek::after,
+  .card:focus-within .card-peek::after {
     animation: fluorescent-ignite 1.6s ease-out forwards;
   }
   .card:hover .score-ring-arc {
@@ -752,12 +768,14 @@ a.faq-link:hover { color: var(--accent); }
     transition: none !important;
   }
   .card:hover::after,
-  .card:focus-within::after {
+  .card:focus-within::after,
+  .card:hover .card-peek::after,
+  .card:focus-within .card-peek::after {
     opacity: 1;
-    --ignite-halo: var(--ignite-end, var(--accent));
+    --ignite-halo: var(--ignite-end);
   }
   .card:hover .score-ring-arc,
   .card:focus-within .score-ring-arc {
-    filter: drop-shadow(0 0 4px var(--ignite-tube-end, currentColor)) drop-shadow(0 0 10px var(--ignite-tube-end, currentColor)) brightness(1.2);
+    filter: drop-shadow(0 0 4px currentColor) drop-shadow(0 0 10px currentColor) brightness(1.2);
   }
 }
