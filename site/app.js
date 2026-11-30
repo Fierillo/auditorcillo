@@ -272,7 +272,7 @@ function keyStatuses(m) {
   else if (!m.online) items.push({ text: t('offline'), tier: 'fail' });
   else if (!m.scam && !m.score.alerts.length) items.push({ text: t('online'), tier: 'ok' });
   if (feeView(m.fees, m.inputFeePpk, lang).key === 'feeNotMeasured') {
-    items.push({ text: t('feeNotMeasuredAlert'), tier: 'mid', linked: true, label: t('feeNotMeasured') });
+    items.push({ text: t('feeNotMeasuredAlert'), tier: 'mid', linked: true, label: t('feeNotMeasured'), feeUnmeasured: true });
   }
   return items;
 }
@@ -400,6 +400,7 @@ function renderMint(m, i, weights, maxScore) {
   const scoreTen = toTen(m.score.total, maxScore);
   const ring = scoreRing(scoreTen);
   const statuses = keyStatuses(m);
+  if (statuses.some((item) => item.feeUnmeasured)) card.classList.add('card--fee-unmeasured');
   const openLabel = t('openMintDetails', { name: nameText, score: ring.label });
   const statusText = statuses.map((item) => item.label ?? item.text).join(', ');
   const button = el('button', '', 'card-open');

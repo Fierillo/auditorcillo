@@ -10,6 +10,7 @@
   --high: #3dcc7a;
   --mid: #e8b44c;
   --low: #ee6d5f;
+  --fee-alert: #ffe44d;
   --focus: #7ec8ff;
   --on-accent: #1a140c;
   --shadow: 0 10px 28px rgba(0, 0, 0, .35);
@@ -288,6 +289,11 @@ a.faq-link:hover { color: var(--accent); }
   flex-direction: column;
   min-width: 0;
   padding: 1rem 1.05rem 1rem;
+  --ignite-end: var(--accent);
+}
+.card--fee-unmeasured {
+  --ignite-end: var(--fee-alert);
+  --ignite-tube-end: var(--fee-alert);
 }
 .card::after {
   content: "";
@@ -295,10 +301,11 @@ a.faq-link:hover { color: var(--accent); }
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
+  --ignite-halo: var(--accent);
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent),
-    0 0 14px color-mix(in srgb, var(--accent) 42%, transparent),
-    0 0 32px color-mix(in srgb, var(--accent) 22%, transparent);
+    0 0 0 1px color-mix(in srgb, var(--ignite-halo) 55%, transparent),
+    0 0 14px color-mix(in srgb, var(--ignite-halo) 42%, transparent),
+    0 0 32px color-mix(in srgb, var(--ignite-halo) 22%, transparent);
   opacity: 0;
 }
 .card-open {
@@ -623,7 +630,7 @@ a.faq-link:hover { color: var(--accent); }
 .mint-detail .card-head { align-items: center; }
 .mint-detail .chips { margin-top: .9rem; }
 @keyframes fluorescent-ignite {
-  0% { opacity: 0; }
+  0% { opacity: 0; --ignite-halo: var(--accent); }
   4% { opacity: .9; }
   7% { opacity: 0; }
   11% { opacity: .35; }
@@ -644,8 +651,8 @@ a.faq-link:hover { color: var(--accent); }
   77% { opacity: 1; }
   84% { opacity: .45; }
   88% { opacity: 1; }
-  93% { opacity: .8; }
-  100% { opacity: 1; }
+  93% { opacity: .8; --ignite-halo: var(--accent); }
+  100% { opacity: 1; --ignite-halo: var(--ignite-end, var(--accent)); }
 }
 @keyframes fluorescent-tube {
   0% { opacity: 0; filter: drop-shadow(0 0 0 currentColor) brightness(1); }
@@ -672,7 +679,7 @@ a.faq-link:hover { color: var(--accent); }
   93% { opacity: .8; filter: drop-shadow(0 0 4px currentColor) brightness(1.15); }
   100% {
     opacity: 1;
-    filter: drop-shadow(0 0 4px currentColor) drop-shadow(0 0 10px currentColor) brightness(1.2);
+    filter: drop-shadow(0 0 4px var(--ignite-tube-end, currentColor)) drop-shadow(0 0 10px var(--ignite-tube-end, currentColor)) brightness(1.2);
   }
 }
 .card:hover,
@@ -724,9 +731,10 @@ a.faq-link:hover { color: var(--accent); }
   .card:hover::after,
   .card:focus-within::after {
     opacity: 1;
+    --ignite-halo: var(--ignite-end, var(--accent));
   }
   .card:hover .score-ring-arc,
   .card:focus-within .score-ring-arc {
-    filter: drop-shadow(0 0 4px currentColor) drop-shadow(0 0 10px currentColor) brightness(1.2);
+    filter: drop-shadow(0 0 4px var(--ignite-tube-end, currentColor)) drop-shadow(0 0 10px var(--ignite-tube-end, currentColor)) brightness(1.2);
   }
 }
