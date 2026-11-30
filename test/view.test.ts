@@ -10,7 +10,6 @@ import {
   headerMorph,
   isHighlightedRank,
   isScoredPart,
-  isSafeIconUrl,
   matchesMint,
   mintInitials,
   normalizeQuery,
@@ -191,18 +190,6 @@ describe('mintInitials', () => {
     expect(mintInitials(null, 'https://mint.minibits.cash/Bitcoin')).toBe('MI');
     expect(mintInitials('  ', 'https://www.21mint.me')).toBe('21');
     expect(mintInitials(null, 'not a url')).toBe('?');
-  });
-});
-
-describe('isSafeIconUrl', () => {
-  it('allows only https URLs without credentials, so the page can set img.src safely', () => {
-    expect(isSafeIconUrl('https://cdn.example.com/icon.png')).toBe(true);
-    expect(isSafeIconUrl('http://cdn.example.com/icon.png')).toBe(false);
-    expect(isSafeIconUrl('https://user:pass@cdn.example.com/icon.png')).toBe(false);
-    expect(isSafeIconUrl('javascript:alert(1)')).toBe(false);
-    expect(isSafeIconUrl('not a url')).toBe(false);
-    expect(isSafeIconUrl(undefined)).toBe(false);
-    expect(isSafeIconUrl('')).toBe(false);
   });
 });
 

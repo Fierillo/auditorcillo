@@ -157,16 +157,6 @@ export function mintInitials(name, url) {
   return '?';
 }
 
-export function isSafeIconUrl(value) {
-  if (typeof value !== 'string' || !value) return false;
-  try {
-    const parsed = new URL(value);
-    return parsed.protocol === 'https:' && !parsed.username && !parsed.password;
-  } catch {
-    return false;
-  }
-}
-
 const LINK_TOKEN = /\[([a-z][a-z0-9-]*)\](.+?)\[\/\1\]/g;
 
 /** Splits i18n strings with [id]label[/id] tokens into text and link parts. */

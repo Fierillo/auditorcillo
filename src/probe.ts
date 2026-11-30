@@ -1,6 +1,7 @@
 import { CHECK_NUTS, CYCLE_CHECKS, PUBLIC_CHECKS } from '../site/checks.js';
 import { isFeePpk } from '../site/fees.js';
-import { assertMintUrl } from './url.ts';
+import { isHttpsUrl } from '../site/urls.js';
+import { hasPublicHost } from './url.ts';
 import type { CheckResult, Observation } from './score.ts';
 
 export { CHECK_NUTS, CYCLE_CHECKS, PUBLIC_CHECKS };
@@ -147,22 +148,12 @@ const isPubkey = (value: unknown) => typeof value === 'string' && /^0[23][0-9a-f
 const hasContact = (contact: unknown) =>
   Array.isArray(contact) && contact.some((c) => isObject(c) && filled(c.info));
 
-/** A public https URL no longer than other mint text, or undefined. */
+/** A public https URL no longer than other mint text, or undefined: the page's https rule plus a public host. */
 export function publicHttpsUrl(value: unknown): string | undefined {
   if (typeof value !== 'string') return undefined;
   const url = value.trim();
-  if (!url || url.length > MINT_TEXT_MAX) return undefined;
-  try {
-    assertMintUrl(url);
-    return url;
-  } catch {
-    return undefined;
-  }
-}
-
-/** Keeps a NUT-06 icon_url only if it is a public https URL no longer than other mint text. */
-export function mintIconUrl(value: unknown): string | undefined {
-  return publicHttpsUrl(value);
+  if (url.length > MINT_TEXT_MAX || !isHttpsUrl(url)) return undefined;
+  return hasPublicHost(url) ? url : undefined;
 }
 
 /** NUT-06 website, then the first safe entry in `urls`, then the mint URL's https origin. */
@@ -258,7 +249,7 @@ export async function probeMint(target: MintTarget, deps: ProbeDeps): Promise<Pr
   r.name = mintText(info.name);
   r.version = mintText(info.version);
   r.nuts = info.nuts;
-  const iconUrl = mintIconUrl(info.icon_url);
+  const iconUrl = publicHttpsUrl(info.icon_url);
   if (iconUrl) r.iconUrl = iconUrl;
   const inputFeePpk = declaredInputFeePpk(keysets);
   if (inputFeePpk !== undefined) r.inputFeePpk = inputFeePpk;

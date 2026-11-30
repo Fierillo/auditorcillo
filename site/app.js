@@ -8,7 +8,6 @@ import {
   formatScore,
   headerMorph,
   isHighlightedRank,
-  isSafeIconUrl,
   matchesMint,
   mintInitials,
   normalizeQuery,
@@ -20,6 +19,7 @@ import {
   splitChecks,
   toTen,
 } from './view.js';
+import { isHttpsUrl } from './urls.js';
 
 const STORAGE_KEY = 'auditorcillo-lang';
 const CREATION_BLOCK = { height: 976083, hash: '000000000000000000020655834cd975ec2b84b30a0e9c0fc95c93fd189e8161' };
@@ -147,7 +147,7 @@ function displayTen(value, max, compact) {
 function portrait(m, className) {
   const fallback = el('div', mintInitials(m.name, m.url), `${className}-fallback`);
   fallback.setAttribute('aria-hidden', 'true');
-  if (!isSafeIconUrl(m.iconUrl)) return fallback;
+  if (!isHttpsUrl(m.iconUrl)) return fallback;
   const img = document.createElement('img');
   img.className = className;
   img.referrerPolicy = 'no-referrer';
@@ -240,9 +240,9 @@ function metaItem(label, value) {
 function mintTitle(m, options) {
   const linked = options?.linked === true;
   const nameText = m.name || m.url;
-  const name = el(linked && isSafeIconUrl(m.websiteUrl) ? 'span' : 'div', nameText, 'name');
+  const name = el(linked && isHttpsUrl(m.websiteUrl) ? 'span' : 'div', nameText, 'name');
   const mint = el('div', '', 'mint');
-  if (linked && isSafeIconUrl(m.websiteUrl)) {
+  if (linked && isHttpsUrl(m.websiteUrl)) {
     const site = document.createElement('a');
     site.className = 'mint-site';
     site.href = m.websiteUrl;

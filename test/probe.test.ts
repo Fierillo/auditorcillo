@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { score } from '../src/score.ts';
-import { declaredInputFeePpk, invoiceSats, mintIconUrl, mintWebsiteUrl, MINT_ERROR_MAX, MINT_TEXT_MAX, probeMint, NotPaid, type LightningWallet, type MintPort, type ProbeDeps } from '../src/probe.ts';
+import { declaredInputFeePpk, invoiceSats, mintWebsiteUrl, MINT_ERROR_MAX, MINT_TEXT_MAX, probeMint, NotPaid, publicHttpsUrl, type LightningWallet, type MintPort, type ProbeDeps } from '../src/probe.ts';
 
 function fakeClock() {
   let t = 1_800_000_000_000;
@@ -637,26 +637,26 @@ describe('invoiceSats', () => {
   });
 });
 
-describe('mintIconUrl', () => {
+describe('publicHttpsUrl', () => {
   it('accepts a public https URL within the mint text cap', () => {
-    expect(mintIconUrl('https://cdn.example.com/icon.png')).toBe('https://cdn.example.com/icon.png');
-    expect(mintIconUrl('https://mint.example.com/Bitcoin/icon.svg')).toBe('https://mint.example.com/Bitcoin/icon.svg');
-    expect(mintIconUrl(`https://cdn.example.com/${'a'.repeat(200 - 'https://cdn.example.com/'.length)}`)).toMatch(/^https:\/\/cdn\.example\.com\/a+$/);
+    expect(publicHttpsUrl('https://cdn.example.com/icon.png')).toBe('https://cdn.example.com/icon.png');
+    expect(publicHttpsUrl('https://mint.example.com/Bitcoin/icon.svg')).toBe('https://mint.example.com/Bitcoin/icon.svg');
+    expect(publicHttpsUrl(`https://cdn.example.com/${'a'.repeat(200 - 'https://cdn.example.com/'.length)}`)).toMatch(/^https:\/\/cdn\.example\.com\/a+$/);
   });
 
   it('omits anything that is not a public https URL, or that exceeds the text cap', () => {
     const long = `https://cdn.example.com/${'a'.repeat(200)}`;
     expect(long.length).toBeGreaterThan(MINT_TEXT_MAX);
-    expect(mintIconUrl(long)).toBeUndefined();
-    expect(mintIconUrl('http://cdn.example.com/icon.png')).toBeUndefined();
-    expect(mintIconUrl('https://127.0.0.1/icon.png')).toBeUndefined();
-    expect(mintIconUrl('http://localhost/icon.png')).toBeUndefined();
-    expect(mintIconUrl('https://10.0.0.1/icon.png')).toBeUndefined();
-    expect(mintIconUrl('https://user:pass@cdn.example.com/icon.png')).toBeUndefined();
-    expect(mintIconUrl('javascript:alert(1)')).toBeUndefined();
-    expect(mintIconUrl('not a url')).toBeUndefined();
-    expect(mintIconUrl(undefined)).toBeUndefined();
-    expect(mintIconUrl(null)).toBeUndefined();
+    expect(publicHttpsUrl(long)).toBeUndefined();
+    expect(publicHttpsUrl('http://cdn.example.com/icon.png')).toBeUndefined();
+    expect(publicHttpsUrl('https://127.0.0.1/icon.png')).toBeUndefined();
+    expect(publicHttpsUrl('http://localhost/icon.png')).toBeUndefined();
+    expect(publicHttpsUrl('https://10.0.0.1/icon.png')).toBeUndefined();
+    expect(publicHttpsUrl('https://user:pass@cdn.example.com/icon.png')).toBeUndefined();
+    expect(publicHttpsUrl('javascript:alert(1)')).toBeUndefined();
+    expect(publicHttpsUrl('not a url')).toBeUndefined();
+    expect(publicHttpsUrl(undefined)).toBeUndefined();
+    expect(publicHttpsUrl(null)).toBeUndefined();
   });
 });
 
