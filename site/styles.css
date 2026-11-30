@@ -283,10 +283,23 @@ a.faq-link:hover { color: var(--accent); }
 }
 .status.error { color: var(--low); font-weight: 600; }
 .card {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
   padding: 1rem 1.05rem 1rem;
+}
+.card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent),
+    0 0 14px color-mix(in srgb, var(--accent) 42%, transparent),
+    0 0 32px color-mix(in srgb, var(--accent) 22%, transparent);
+  opacity: 0;
 }
 .card-open {
   display: flex;
@@ -403,14 +416,29 @@ a.faq-link:hover { color: var(--accent); }
   width: 100%;
   height: 100%;
   overflow: visible;
+  position: relative;
+  z-index: 1;
 }
 .score-ring-track { stroke: var(--track); }
+.score-ring-frame::after {
+  content: "";
+  position: absolute;
+  inset: 6%;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 0;
+  box-shadow:
+    0 0 6px 1px color-mix(in srgb, var(--accent) 60%, transparent),
+    0 0 16px 3px color-mix(in srgb, var(--accent) 30%, transparent);
+  opacity: 0;
+}
 .score-logo {
   position: absolute;
   inset: 14%;
   border-radius: 50%;
   overflow: hidden;
   background: var(--track);
+  z-index: 1;
 }
 .score-logo-img,
 .score-logo-img-fallback {
@@ -609,15 +637,44 @@ a.faq-link:hover { color: var(--accent); }
 }
 .mint-detail .card-head { align-items: center; }
 .mint-detail .chips { margin-top: .9rem; }
+@keyframes fluorescent-ignite {
+  0% { opacity: 0; }
+  7% { opacity: .95; }
+  11% { opacity: 0; }
+  16% { opacity: .4; }
+  20% { opacity: 0; }
+  28% { opacity: .8; }
+  33% { opacity: .12; }
+  39% { opacity: 1; }
+  45% { opacity: .2; }
+  52% { opacity: 0; }
+  58% { opacity: .65; }
+  63% { opacity: 1; }
+  70% { opacity: .4; }
+  76% { opacity: 1; }
+  83% { opacity: .75; }
+  100% { opacity: 1; }
+}
+.card:hover,
+.card:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
+}
+.card.has-fraud:hover,
+.card.has-fraud:focus-within {
+  border-color: color-mix(in srgb, var(--low) 70%, var(--line));
+}
+.card:focus-within::after,
+.card:focus-within .score-ring-frame::after {
+  animation: fluorescent-ignite .8s ease-out forwards;
+}
 @media (hover: hover) {
-  .card { transition: border-color .15s ease, box-shadow .15s ease; }
-  .card:hover, .card:focus-within {
-    border-color: color-mix(in srgb, var(--accent) 30%, var(--line));
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 16%, transparent), var(--shadow);
-  }
   .card-peek { transition: opacity .18s ease; }
   .card:hover .card-peek,
   .card:focus-within .card-peek { opacity: 1; }
+  .card:hover::after,
+  .card:hover .score-ring-frame::after {
+    animation: fluorescent-ignite .8s ease-out forwards;
+  }
 }
 @media (hover: none) {
   .card-peek { opacity: 1; }
@@ -635,5 +692,11 @@ a.faq-link:hover { color: var(--accent); }
   *, *::before, *::after {
     animation: none !important;
     transition: none !important;
+  }
+  .card:hover::after,
+  .card:focus-within::after,
+  .card:hover .score-ring-frame::after,
+  .card:focus-within .score-ring-frame::after {
+    opacity: 1;
   }
 }
