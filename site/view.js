@@ -90,11 +90,14 @@ export function formatScore(value) {
   return (Math.round(value * 10) / 10).toString();
 }
 
-/** A percentage formatted like a score, with a % sign; a dash when there is none. */
-export function formatPercent(value) {
+/** A measurement formatted like a score and handed to `unit`, or a dash when there is none. */
+export function formatMeasure(value, unit) {
   const text = formatScore(value);
-  return text === '—' ? text : `${text}%`;
+  return text === '—' ? text : unit(text);
 }
+
+/** A percentage formatted like a score, with a % sign; a dash when there is none. */
+export const formatPercent = (value) => formatMeasure(value, (text) => `${text}%`);
 
 export function checkSummary(checks, unrun) {
   const list = Object.values(checks ?? {});

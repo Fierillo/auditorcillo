@@ -6,6 +6,7 @@ import {
   feeStates,
   feeView,
   formatBuenosAiresTime,
+  formatMeasure,
   formatPercent,
   formatScore,
   headerMorph,
@@ -245,7 +246,7 @@ function meter(label, valueText, percent, tier) {
   return wrap;
 }
 
-const latencyText = (m) => (m.latencyMs == null ? '—' : t('latencyMs', { latency: m.latencyMs }));
+const latencyText = (m) => formatMeasure(m.latencyMs, (latency) => t('latencyMs', { latency }));
 
 function metaItem(label, value) {
   const item = el('span');

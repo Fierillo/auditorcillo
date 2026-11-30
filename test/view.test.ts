@@ -7,6 +7,7 @@ import {
   feeView,
   partCell,
   formatBuenosAiresTime,
+  formatMeasure,
   formatPercent,
   formatScore,
   headerMorph,
@@ -89,6 +90,15 @@ describe('formatScore', () => {
     expect(formatScore(null)).toBe('—');
     expect(formatScore(undefined)).toBe('—');
     expect(formatScore(Number.NaN)).toBe('—');
+  });
+});
+
+describe('formatMeasure', () => {
+  it('formats a measurement like a score and hands it to the unit, or shows a dash when there is none', () => {
+    const ms = (text: string) => `${text} ms`;
+    expect(formatMeasure(47, ms)).toBe('47 ms');
+    expect(formatMeasure(0, ms)).toBe('0 ms');
+    for (const none of [null, undefined, Number.NaN, Number.POSITIVE_INFINITY]) expect(formatMeasure(none, ms), String(none)).toBe('—');
   });
 });
 
