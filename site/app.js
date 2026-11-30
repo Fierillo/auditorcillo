@@ -291,8 +291,11 @@ function statusChip({ text, tier, linked }) {
   return chip;
 }
 
-function keyStatus(m, fee) {
-  return keyStatuses(m, fee).map(statusChip);
+/** A row of status chips; the card and the dialog both build theirs here. */
+function chipRow(chips) {
+  const row = el('div', '', 'chips');
+  row.append(...chips);
+  return row;
 }
 
 function extraStatus(m) {
@@ -363,8 +366,7 @@ function renderMintDetails(m, i, weights, maxScore, view) {
   head.append(who, scoreBadge(view.ring, aria, m));
   root.append(title, head);
 
-  const chips = el('div', '', 'chips');
-  for (const chip of [...keyStatus(m, view.fee), ...extraStatus(m)]) chips.append(chip);
+  const chips = chipRow([...keyStatuses(m, view.fee).map(statusChip), ...extraStatus(m)]);
   if (chips.childElementCount) root.append(chips);
 
   const uptimeTier = typeof m.uptime === 'number' ? scoreTier(m.uptime) : '';
@@ -414,9 +416,7 @@ function renderMint(m, i, weights, maxScore, view) {
 
   const who = el('div', '', 'who');
   who.append(el('div', String(i + 1), 'rank'), mintTitle(m, { url: false, linked: true }));
-  const chips = el('div', '', 'chips');
-  for (const item of statuses) chips.append(statusChip(item));
-  who.querySelector('.mint').append(chips);
+  who.querySelector('.mint').append(chipRow(statuses.map(statusChip)));
 
   const head = el('div', '', 'card-head');
   head.append(who);
