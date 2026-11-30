@@ -8,7 +8,6 @@
   --muted: #b6ae9f;
   --accent: #e8b44c;
   --high: #3dcc7a;
-  --mid: #e8b44c;
   --low: #ee6d5f;
   --fee-alert: #ffe44d;
   --focus: #7ec8ff;
@@ -514,7 +513,6 @@ a.faq-link:hover { color: var(--accent); }
 }
 .fill { fill: var(--accent); }
 .fill.high { fill: var(--high); }
-.fill.mid { fill: var(--mid); }
 .fill.low { fill: var(--low); }
 .parts {
   display: grid;
@@ -547,9 +545,9 @@ a.faq-link:hover { color: var(--accent); }
   background: color-mix(in srgb, var(--high) 12%, var(--bg-card));
 }
 .chip.mid {
-  color: var(--mid);
-  border-color: color-mix(in srgb, var(--mid) 35%, var(--line));
-  background: color-mix(in srgb, var(--mid) 12%, var(--bg-card));
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg-card));
 }
 .chip.fail {
   color: var(--low);
