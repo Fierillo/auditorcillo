@@ -6,6 +6,7 @@ import {
   feeView,
   partCell,
   formatBuenosAiresTime,
+  formatPercent,
   formatScore,
   headerMorph,
   isHighlightedRank,
@@ -88,6 +89,15 @@ describe('formatScore', () => {
     expect(formatScore(null)).toBe('—');
     expect(formatScore(undefined)).toBe('—');
     expect(formatScore(Number.NaN)).toBe('—');
+  });
+});
+
+describe('formatPercent', () => {
+  it('formats a percentage like a score with a % sign, and a dash when there is none', () => {
+    expect(formatPercent(99.94)).toBe('99.9%');
+    expect(formatPercent(100)).toBe('100%');
+    expect(formatPercent(0)).toBe('0%');
+    for (const none of [null, undefined, Number.NaN]) expect(formatPercent(none), String(none)).toBe('—');
   });
 });
 

@@ -98,6 +98,12 @@ export function formatScore(value) {
   return (Math.round(value * 10) / 10).toString();
 }
 
+/** A percentage formatted like a score, with a % sign; a dash when there is none. */
+export function formatPercent(value) {
+  const text = formatScore(value);
+  return text === '—' ? text : `${text}%`;
+}
+
 export function checkSummary(checks, unrun) {
   const list = Object.values(checks ?? {});
   const missed = Array.isArray(unrun) ? unrun.length : 0;

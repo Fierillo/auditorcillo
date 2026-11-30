@@ -5,6 +5,7 @@ import {
   checkTier,
   feeView,
   formatBuenosAiresTime,
+  formatPercent,
   formatScore,
   headerMorph,
   isHighlightedRank,
@@ -231,6 +232,8 @@ function meter(label, valueText, percent, tier) {
   return wrap;
 }
 
+const latencyText = (m) => (m.latencyMs == null ? '—' : t('latencyMs', { latency: m.latencyMs }));
+
 function metaItem(label, value) {
   const item = el('span');
   item.append(el('span', label), document.createTextNode(' '), el('span', value, 'value'));
@@ -362,14 +365,13 @@ function renderMintDetails(m, i, weights, maxScore) {
   for (const chip of [...keyStatus(m), ...extraStatus(m)]) chips.append(chip);
   if (chips.childElementCount) root.append(chips);
 
-  const uptimeValue = m.uptime == null ? '—' : `${formatScore(m.uptime)}%`;
   const uptimeTier = typeof m.uptime === 'number' ? scoreTier(m.uptime) : '';
-  root.append(meter(appendLinked(el('span'), t('uptimeLabel'), FAQ_HREFS), uptimeValue, barPercent(m.uptime), uptimeTier));
+  root.append(meter(appendLinked(el('span'), t('uptimeLabel'), FAQ_HREFS), formatPercent(m.uptime), barPercent(m.uptime), uptimeTier));
   appendParts(root, m, weights);
 
   const meta = el('div', '', 'meta');
   meta.append(
-    metaItem(t('latencyLabel'), m.latencyMs == null ? '—' : t('latencyMs', { latency: m.latencyMs })),
+    metaItem(t('latencyLabel'), latencyText(m)),
     el('span', t('runsCount', { runs: m.history?.length ?? 0 })),
     el('span', m.version || t('unknownVersion'), 'value'),
   );
@@ -421,12 +423,11 @@ function renderMint(m, i, weights, maxScore) {
   badge.setAttribute('aria-hidden', 'true');
 
   const fee = feeView(m.fees, m.inputFeePpk, lang);
-  const uptimeValue = m.uptime == null ? '—' : `${formatScore(m.uptime)}%`;
   const peek = el('div', '', 'card-peek');
   peek.setAttribute('aria-hidden', 'true');
   peek.append(
-    el('div', `${t('uptimePlain')} ${uptimeValue}`),
-    el('div', `${t('latencyLabel')} ${m.latencyMs == null ? '—' : t('latencyMs', { latency: m.latencyMs })}`),
+    el('div', `${t('uptimePlain')} ${formatPercent(m.uptime)}`),
+    el('div', `${t('latencyLabel')} ${latencyText(m)}`),
     el('div', t(fee.key, fee.vars)),
     el('div', t('seeDetails'), 'peek-hint'),
   );

@@ -35,6 +35,7 @@ export function partCell<F>(
   fee: F,
 ): { text: F | { key: 'partNotMeasured'; vars: Record<string, string> } | null; percent: number | null };
 export function formatScore(value: number | null | undefined): string;
+export function formatPercent(value: number | null | undefined): string;
 export function checkSummary(
   checks: Record<string, { ok: boolean }> | null | undefined,
   unrun?: readonly number[] | null,
