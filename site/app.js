@@ -3,6 +3,7 @@ import {
   barPercent,
   checkSummary,
   checkTier,
+  feeStates,
   feeView,
   formatBuenosAiresTime,
   formatPercent,
@@ -124,12 +125,24 @@ function applyStatic() {
   if (intro) appendLinked(intro, t('intro'), FAQ_HREFS);
   const feesLegend = document.getElementById('fees-legend');
   if (feesLegend) appendLinked(feesLegend, t('feesLegend'), FAQ_HREFS);
+  fillFeeStates();
   const height = CREATION_BLOCK.height.toLocaleString(locale(lang));
   const block = document.getElementById('footer-block');
   if (block) appendLinked(block, t('footerBlock', { height }), CREDIT_HREFS);
   const credit = document.getElementById('footer-credit');
   if (credit) appendLinked(credit, t('footerCredit'), CREDIT_HREFS);
   fillScoreFaq();
+}
+
+/** The fees FAQ lists the very texts a card shows, each with what it means. */
+function fillFeeStates() {
+  const list = document.getElementById('faq-fees-states');
+  if (!list) return;
+  list.replaceChildren(...feeStates(lang).map(({ key, vars }) => {
+    const item = el('li');
+    item.append(el('strong', t(key, vars)), document.createTextNode(`: ${t(`${key}Faq`)}`));
+    return item;
+  }));
 }
 
 function fillScoreFaq() {

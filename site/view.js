@@ -85,6 +85,11 @@ export function feeView(fees, inputFeePpk, lang) {
   return { key: 'feeNotMeasured', vars: {} };
 }
 
+/** One example of every state feeView shows, in the order the fees FAQ explains them. */
+export function feeStates(lang) {
+  return [feeView(null, 100, lang), feeView(null, 0, lang), feeView({ keptPct: 2 }, null, lang), feeView(null, null, lang)];
+}
+
 /** A score part's cell: fees always show `fee` (a feeView); the bar shows only when the part weighs in the score.
  * `text` null means show the part's own score. */
 export function partCell(part, value, weight, fee) {

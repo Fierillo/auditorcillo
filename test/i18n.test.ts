@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { locale, MESSAGES, pickLanguage, translate } from '../site/i18n.js';
+import { feeStates } from '../site/view.js';
 
 describe('pickLanguage', () => {
   it('prefers a stored en or es over the browser language', () => {
@@ -148,14 +149,25 @@ describe('fee texts', () => {
     expect(html).toContain('<details id="faq-fees">');
     expect(html).toContain(MESSAGES.en.faqFeesQ);
     expect(html).toContain(MESSAGES.en.faqFeesA);
+    expect(html).toMatch(/<details id="faq-fees">(?:(?!<\/details>)[\s\S])*<ul id="faq-fees-states"/);
     expect(MESSAGES.en.faqFeesA).toContain('100 sats');
     expect(MESSAGES.es.faqFeesA).toContain('100 sats');
     expect(MESSAGES.es.faqFeesA).toContain('contamos con cuántos se quedó');
-    expect(MESSAGES.en.faqFeesA).toContain('counts it as 0');
-    expect(MESSAGES.es.faqFeesA).toContain('la cuenta como 0');
-    expect(MESSAGES.en.faqFeesA).not.toContain('declares nothing');
-    expect(MESSAGES.es.faqFeesA).not.toContain('no declara nada');
-    expect(MESSAGES.en.faqFeesA).toContain('“Fee not measured”');
-    expect(MESSAGES.es.faqFeesA).toContain('«Comisión sin medir»');
+    expect(MESSAGES.en.feeDeclaredFreeFaq).toContain('counts it as 0');
+    expect(MESSAGES.es.feeDeclaredFreeFaq).toContain('la cuenta como 0');
   });
+
+  it('explains in the FAQ exactly the fee states a card shows, in both languages, without repeating them in prose', () => {
+    const keys = feeStates('en').map((state) => state.key);
+    for (const lang of ['en', 'es'] as const) {
+      expect(feeStates(lang).map((state) => state.key)).toEqual(keys);
+      const explained = Object.keys(MESSAGES[lang]).filter((key) => /^fee\w*Faq$/.test(key));
+      expect(explained.sort(), lang).toEqual(keys.map((key) => `${key}Faq`).sort());
+      for (const { key, vars } of feeStates(lang)) {
+        expect(MESSAGES[lang][`${key}Faq`], `${lang}.${key}Faq`).toBeTruthy();
+        expect(MESSAGES[lang].faqFeesA, `${lang}.${key}`).not.toContain(translate(MESSAGES, lang, key, vars));
+      }
+    }
+  });
+
 });

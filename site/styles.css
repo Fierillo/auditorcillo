@@ -236,6 +236,10 @@ a.faq-link:hover { color: var(--accent); }
   max-width: 46rem;
 }
 .faq-a a { color: var(--accent); text-underline-offset: .15em; }
+.faq-a:has(+ .faq-states) { margin-bottom: .4rem; }
+.faq-states { padding-left: 1.2rem; }
+.faq-states li + li { margin-top: .3rem; }
+.faq-states strong { color: var(--text); font-weight: 600; }
 .search {
   display: flex;
   gap: .45rem;

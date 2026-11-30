@@ -3,6 +3,7 @@ import {
   barPercent,
   checkSummary,
   checkTier,
+  feeStates,
   feeView,
   partCell,
   formatBuenosAiresTime,
@@ -351,6 +352,18 @@ describe('feeView', () => {
       expect(feeView({ keptPct: bad }, bad, 'en'), String(bad)).toEqual(none);
     }
     expect(feeView(undefined, 1.5, 'en')).toEqual(none);
+  });
+});
+
+describe('feeStates', () => {
+  it('lists every state feeView can return, once each', () => {
+    const states = feeStates('en');
+    const keys = states.map((state) => state.key);
+    expect(new Set(keys).size).toBe(keys.length);
+    const inputs = [undefined, null, -1, 0, 1, 1.5, 100, 2500, Number.NaN, '100'];
+    for (const kept of inputs) {
+      for (const ppk of inputs) expect(keys, `${String(kept)} ${String(ppk)}`).toContain(feeView({ keptPct: kept }, ppk, 'en').key);
+    }
   });
 });
 
