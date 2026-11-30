@@ -13,6 +13,8 @@ export function barPercent(value) {
 
 const RING_SIZE = 120;
 const RING_STROKE = 12;
+const RING_SEGMENTS = 10;
+const RING_GAP = 0.2;
 const RING_HUE_GREEN = 142;
 const RING_HUE_AMBER = 48;
 const RING_AMBER_AT = 0.55;
@@ -23,21 +25,31 @@ function ringHue(fraction) {
   return RING_HUE_AMBER + (RING_HUE_GREEN - RING_HUE_AMBER) * ((fraction - RING_AMBER_AT) / (1 - RING_AMBER_AT));
 }
 
-/** Geometry and color of the thick SVG score ring for a 0–10 score. */
+/** Geometry, color and 10 segments of the thick SVG score ring for a 0–10 score. */
 export function scoreRing(scoreTen) {
   const radius = (RING_SIZE - RING_STROKE) / 2;
   const circumference = 2 * Math.PI * radius;
   const fraction =
     typeof scoreTen === 'number' && Number.isFinite(scoreTen) ? Math.min(1, Math.max(0, scoreTen / 10)) : 0;
   const hue = ringHue(fraction);
+  const slot = circumference / RING_SEGMENTS;
+  const gap = slot * RING_GAP;
+  const segmentLength = slot - gap;
+  const filled = fraction * RING_SEGMENTS;
+  const segments = Array.from({ length: RING_SEGMENTS }, (_, index) => {
+    const fill = Math.min(1, Math.max(0, filled - index));
+    return {
+      fill,
+      dashArray: `${segmentLength * fill} ${circumference}`,
+      dashOffset: -index * slot,
+    };
+  });
   return {
     fraction,
     circumference,
-    dashArray: `${circumference} ${circumference}`,
-    dashOffset: circumference * (1 - fraction),
     hue,
     stroke: `hsl(${hue}, 72%, 56%)`,
-    linecap: fraction > 0 ? 'round' : 'butt',
+    linecap: 'butt',
     strokeWidth: RING_STROKE,
     radius,
     size: RING_SIZE,
@@ -45,6 +57,10 @@ export function scoreRing(scoreTen) {
     cy: RING_SIZE / 2,
     rotate: -90,
     label: (fraction * 10).toFixed(1),
+    segmentLength,
+    gap,
+    trackDashArray: `${segmentLength} ${circumference}`,
+    segments,
   };
 }
 
