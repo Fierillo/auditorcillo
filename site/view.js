@@ -57,7 +57,7 @@ export function scoreRing(scoreTen) {
     cx: RING_SIZE / 2,
     cy: RING_SIZE / 2,
     rotate: -90,
-    label: (fraction * 10).toFixed(1),
+    label: formatScore(fraction * 10),
     segmentLength,
     gap,
     trackDashArray: `${segmentLength} ${circumference}`,

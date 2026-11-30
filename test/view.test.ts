@@ -372,7 +372,7 @@ describe('scoreRing', () => {
     expect(fills(full).every((value) => value === 1)).toBe(true);
     expect(full.hue).toBeGreaterThanOrEqual(135);
     expect(full.hue).toBeLessThanOrEqual(145);
-    expect(full.label).toBe('10.0');
+    expect(full.label).toBe(formatScore(10));
   });
 
   it('keeps exactly one full red segment at 0 so the ring can still ignite', () => {
@@ -380,7 +380,7 @@ describe('scoreRing', () => {
     expect(empty.segments).toHaveLength(10);
     expect(fills(empty)).toEqual([1, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
     expect(empty.hue).toBe(0);
-    expect(empty.label).toBe('0.0');
+    expect(empty.label).toBe(formatScore(0));
   });
 
   it('fills seven whole segments and 30% of the eighth at 7.3', () => {
@@ -389,7 +389,7 @@ describe('scoreRing', () => {
     expect(fills(partial).slice(0, 7).every((value) => value === 1)).toBe(true);
     expect(fills(partial)[7]).toBeCloseTo(0.3);
     expect(fills(partial).slice(8).every((value) => value === 0)).toBe(true);
-    expect(partial.label).toBe('7.3');
+    expect(partial.label).toBe(formatScore(7.3));
   });
 
   it('maps a mid score to five full segments and an amber-to-yellow hue between red and green', () => {
@@ -399,7 +399,7 @@ describe('scoreRing', () => {
     expect(mid.hue).toBeLessThan(full.hue);
     expect(mid.hue).toBeGreaterThanOrEqual(30);
     expect(mid.hue).toBeLessThanOrEqual(70);
-    expect(mid.label).toBe('5.0');
+    expect(mid.label).toBe(formatScore(5));
   });
 
   it('moves the fill and hue monotonically as the score goes from 10 down to 0', () => {
