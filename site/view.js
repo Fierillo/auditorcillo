@@ -11,6 +11,43 @@ export function barPercent(value) {
   return Math.min(100, Math.max(0, value));
 }
 
+const RING_SIZE = 120;
+const RING_STROKE = 12;
+const RING_HUE_GREEN = 142;
+const RING_HUE_AMBER = 48;
+const RING_AMBER_AT = 0.55;
+
+/** Hue of the score ring: red at 0, amber/yellow around 5–6, green at 10. */
+function ringHue(fraction) {
+  if (fraction <= RING_AMBER_AT) return (RING_HUE_AMBER / RING_AMBER_AT) * fraction;
+  return RING_HUE_AMBER + (RING_HUE_GREEN - RING_HUE_AMBER) * ((fraction - RING_AMBER_AT) / (1 - RING_AMBER_AT));
+}
+
+/** Geometry and color of the thick SVG score ring for a 0–10 score. */
+export function scoreRing(scoreTen) {
+  const radius = (RING_SIZE - RING_STROKE) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const fraction =
+    typeof scoreTen === 'number' && Number.isFinite(scoreTen) ? Math.min(1, Math.max(0, scoreTen / 10)) : 0;
+  const hue = ringHue(fraction);
+  return {
+    fraction,
+    circumference,
+    dashArray: `${circumference} ${circumference}`,
+    dashOffset: circumference * (1 - fraction),
+    hue,
+    stroke: `hsl(${hue}, 72%, 56%)`,
+    linecap: fraction > 0 ? 'round' : 'butt',
+    strokeWidth: RING_STROKE,
+    radius,
+    size: RING_SIZE,
+    cx: RING_SIZE / 2,
+    cy: RING_SIZE / 2,
+    rotate: -90,
+    label: (fraction * 10).toFixed(1),
+  };
+}
+
 /** A part counts toward the score only with a positive weight; otherwise it is shown as not measured. */
 export function isScoredPart(weight) {
   return typeof weight === 'number' && Number.isFinite(weight) && weight > 0;

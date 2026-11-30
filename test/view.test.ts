@@ -18,6 +18,7 @@ import {
   parseLinkedText,
   partPercent,
   scoreTier,
+  scoreRing,
   splitChecks,
   toTen,
 } from '../site/view.js';
@@ -365,5 +366,78 @@ describe('partCell', () => {
   it('shows the score of a weighed part and says not measured for a part that weighs 0', () => {
     expect(partCell('nuts', 15, 30, fee)).toEqual({ text: null, percent: 50 });
     expect(partCell('info', 0, 0, fee)).toEqual({ text: { key: 'partNotMeasured', vars: {} }, percent: null });
+  });
+});
+
+describe('scoreRing', () => {
+  const full = scoreRing(10);
+  const empty = scoreRing(0);
+  const mid = scoreRing(5);
+
+  it('fills a complete green arc at 10, with no leftover dash offset', () => {
+    expect(full.fraction).toBe(1);
+    expect(full.dashOffset).toBe(0);
+    expect(full.hue).toBeGreaterThanOrEqual(135);
+    expect(full.hue).toBeLessThanOrEqual(145);
+    expect(full.linecap).toBe('round');
+    expect(full.label).toBe('10.0');
+  });
+
+  it('leaves a red empty arc at 0, without a round cap that would paint a ghost dot', () => {
+    expect(empty.fraction).toBe(0);
+    expect(empty.dashOffset).toBe(empty.circumference);
+    expect(empty.circumference).toBeGreaterThan(0);
+    expect(empty.dashOffset).toBeCloseTo(2 * Math.PI * empty.radius);
+    expect(empty.hue).toBe(0);
+    expect(empty.linecap).toBe('butt');
+    expect(empty.label).toBe('0.0');
+  });
+
+  it('maps a mid score to a half arc and an amber-to-yellow hue between red and green', () => {
+    expect(mid.fraction).toBe(0.5);
+    expect(mid.dashOffset).toBeCloseTo(mid.circumference * 0.5);
+    expect(mid.hue).toBeGreaterThan(empty.hue);
+    expect(mid.hue).toBeLessThan(full.hue);
+    expect(mid.hue).toBeGreaterThanOrEqual(30);
+    expect(mid.hue).toBeLessThanOrEqual(70);
+    expect(mid.linecap).toBe('round');
+    expect(mid.label).toBe('5.0');
+  });
+
+  it('moves the arc and hue monotonically as the score goes from 10 down to 0', () => {
+    let prev = scoreRing(10);
+    for (let score = 9; score >= 0; score -= 1) {
+      const ring = scoreRing(score);
+      expect(ring.fraction).toBeLessThan(prev.fraction);
+      expect(ring.hue).toBeLessThan(prev.hue);
+      expect(ring.dashOffset).toBeGreaterThan(prev.dashOffset);
+      prev = ring;
+    }
+  });
+
+  it('clamps non-finite or out-of-range scores to the 0–1 fraction', () => {
+    expect(scoreRing(-5).fraction).toBe(0);
+    expect(scoreRing(-5).dashOffset).toBe(scoreRing(-5).circumference);
+    expect(scoreRing(-5).hue).toBe(0);
+    expect(scoreRing(15).fraction).toBe(1);
+    expect(scoreRing(150).fraction).toBe(1);
+    expect(scoreRing(150).dashOffset).toBe(0);
+    expect(scoreRing(Number.NaN).fraction).toBe(0);
+    expect(scoreRing(Number.POSITIVE_INFINITY).fraction).toBe(0);
+    expect(scoreRing(null).fraction).toBe(0);
+    expect(scoreRing(undefined).fraction).toBe(0);
+  });
+
+  it('returns SVG presentational attributes for a thick ring that starts at the top', () => {
+    expect(full.size).toBe(120);
+    expect(full.strokeWidth).toBeGreaterThanOrEqual(10);
+    expect(full.strokeWidth).toBeLessThanOrEqual(14);
+    expect(full.cx).toBe(full.size / 2);
+    expect(full.cy).toBe(full.size / 2);
+    expect(full.radius).toBe((full.size - full.strokeWidth) / 2);
+    expect(full.dashArray).toBe(`${full.circumference} ${full.circumference}`);
+    expect(full.stroke).toMatch(/^hsl\(/);
+    expect(full.stroke).toContain(String(full.hue));
+    expect(full.rotate).toBe(-90);
   });
 });

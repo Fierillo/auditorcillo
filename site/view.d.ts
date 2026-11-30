@@ -1,5 +1,21 @@
 export function scoreTier(score: number): 'high' | 'mid' | 'low';
 export function barPercent(value: number | null | undefined): number;
+export function scoreRing(scoreTen: number | null | undefined): {
+  fraction: number;
+  circumference: number;
+  dashArray: string;
+  dashOffset: number;
+  hue: number;
+  stroke: string;
+  linecap: 'round' | 'butt';
+  strokeWidth: number;
+  radius: number;
+  size: number;
+  cx: number;
+  cy: number;
+  rotate: number;
+  label: string;
+};
 export function isScoredPart(weight: number | null | undefined): boolean;
 export function partPercent(
   part: number | null | undefined,
