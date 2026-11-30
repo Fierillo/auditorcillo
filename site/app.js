@@ -397,7 +397,7 @@ function renderMint(m, i, weights, maxScore) {
   button.setAttribute('aria-label', statusText ? `${openLabel}. ${statusText}` : openLabel);
 
   const who = el('div', '', 'who');
-  who.append(el('div', String(i + 1), 'rank'), mintTitle(m, { url: false }));
+  who.append(el('div', String(i + 1), 'rank'), mintTitle(m, { url: false, linked: true }));
   const chips = el('div', '', 'chips');
   for (const { text, tier } of statuses) chips.append(el('span', text, `chip ${tier}`));
   who.querySelector('.mint').append(chips);
@@ -417,9 +417,9 @@ function renderMint(m, i, weights, maxScore) {
     el('div', t(fee.key, fee.vars)),
     el('div', t('seeDetails'), 'peek-hint'),
   );
-  button.append(head, badge, peek);
+  button.append(badge, peek);
   button.addEventListener('click', () => openMintDialog(m, i, weights, maxScore));
-  card.append(button);
+  card.append(head, button);
   return card;
 }
 
