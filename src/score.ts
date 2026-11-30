@@ -1,6 +1,7 @@
 // The whole scoring policy lives here: change weights or thresholds only in SCORE.
 import { CYCLE_CHECKS } from '../site/checks.js';
 import { isKeptPct } from '../site/fees.js';
+import { scorePoints, scoreTotal } from '../site/score.js';
 export const SCORE = {
   /** Fees are shown but weigh 0 until a real withdrawal measures them; then this becomes 35/25/15/15/10. */
   weights: { availability: 40, nuts: 30, keysets: 20, fees: 0, info: 10 },
@@ -39,6 +40,7 @@ export type Observation = {
   /** What the mint kept, in % of a real withdrawal (load 100 sats, withdraw them, count what is missing); input fees included. */
   fees?: { keptPct: number };
 };
+/** `total` is the whole 0–10 score (see site/score.js); `parts` keep the exact points behind it. */
 export type Score = { total: number; parts: Record<Part, number>; alerts: string[] };
 
 const share = (oks: boolean[]) => (oks.length ? oks.filter(Boolean).length / oks.length : 0);
@@ -84,12 +86,17 @@ export function score(o: Observation): Score {
     ...(o.scam ? ['scam'] : []),
     ...critical.filter((name) => o.checks[name]?.ok === false || (o.incomplete && !o.checks[name])),
   ];
-  const total = alerts.length ? 0 : Object.values(parts).reduce((a, b) => a + b, 0);
-  return { total: Math.round(total * 10) / 10, parts, alerts };
+  return { total: scoreTotal({ parts, alerts }, weights), parts, alerts };
 }
 
+/** Best first: whole score, then exact points, then lower latency; a full tie keeps the list order (stable sort). */
 export function rank<T extends Observation>(results: T[]): Array<T & { score: Score }> {
   return results
     .map((r) => ({ ...r, score: score(r) }))
-    .sort((a, b) => b.score.total - a.score.total || (a.latencyMs ?? Infinity) - (b.latencyMs ?? Infinity));
+    .sort(
+      (a, b) =>
+        b.score.total - a.score.total ||
+        scorePoints(b.score) - scorePoints(a.score) ||
+        (a.latencyMs ?? Infinity) - (b.latencyMs ?? Infinity),
+    );
 }

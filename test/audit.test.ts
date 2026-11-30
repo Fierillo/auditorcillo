@@ -668,7 +668,7 @@ describe('daily paid cycle reuse', () => {
     expect(byUrl2['https://honest'].paidCheckedAt).toBe(new Date(paidTime).toISOString());
     expect(byUrl2['https://honest'].checks.melted).toMatchObject({ nut: 5, ok: true, cycle: true });
     expect(byUrl2['https://honest'].checks.keysetIds.cycle).toBeUndefined();
-    expect(byUrl2['https://honest'].score.total).toBe(100);
+    expect(byUrl2['https://honest'].score.total).toBe(10);
     expect(byUrl2['https://honest'].history).toEqual([true, true]);
 
     expect(byUrl2['https://cheater'].paidCheckedAt).toBe(new Date(paidTime).toISOString());
@@ -788,7 +788,7 @@ describe('daily paid cycle reuse', () => {
     expect(on['https://honest'].online).toBe(true);
     expect(on['https://honest'].score.alerts).toEqual([]);
     expect(on['https://honest'].score.parts.nuts).toBe(30);
-    expect(on['https://honest'].score.total).toBe(86.7); // uptime 2/3 after the offline run
+    expect(on['https://honest'].score.total).toBe(8); // uptime 2/3 after the offline run: 86.7 points
     expect(on['https://honest'].paidCheckedAt).toBe(new Date(paidTime).toISOString());
   });
 

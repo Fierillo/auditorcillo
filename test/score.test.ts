@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { SCORE, feeShare, rank, score, type Observation } from '../src/score.ts';
+import { scorePoints, scoreTen, scoreTotal } from '../site/score.js';
 
 const fullInfo = { name: true, pubkey: true, version: true, description: true, contact: true };
 
@@ -25,22 +26,35 @@ describe('score', () => {
     expect(SCORE.weights).toEqual({ availability: 40, nuts: 30, keysets: 20, fees: 0, info: 10 });
   });
 
-  it('reproduces every score stored in site/ranking.json', () => {
-    const { mints } = JSON.parse(readFileSync(new URL('../site/ranking.json', import.meta.url), 'utf8'));
-    for (const m of mints) expect(score(m).total, m.url).toBe(m.score.total);
+  it('shows every mint in site/ranking.json, old decimal totals included, with the whole score the model gives it', () => {
+    const { mints, weights } = JSON.parse(readFileSync(new URL('../site/ranking.json', import.meta.url), 'utf8'));
+    for (const m of mints) expect(scoreTotal(m.score, weights), m.url).toBe(score(m).total);
+  });
+
+  it('is a whole number from 0 to 10, and 10 only for a perfect mint', () => {
+    const cases = [perfect(), perfect({ latencyMs: 400 }), perfect({ info: { ...fullInfo, contact: false } }), perfect({ unrun: [12] }), perfect({ pending: true }), perfect({ online: false, latencyMs: null })];
+    for (const o of cases) {
+      const { total } = score(o);
+      expect(Number.isInteger(total)).toBe(true);
+      expect(total).toBeGreaterThanOrEqual(0);
+      expect(total).toBeLessThanOrEqual(10);
+    }
+    expect(score(perfect()).total).toBe(10);
+    for (const o of cases.slice(1)) expect(score(o).total).toBeLessThan(10);
+    expect(score(perfect({ latencyMs: 301 })).total).toBe(9);
   });
 
   it('neither adds nor subtracts for fees while their weight is 0', () => {
-    expect(score(perfect({ fees: undefined })).total).toBe(100);
-    expect(score(perfect({ fees: { keptPct: 12 } })).total).toBe(100);
+    expect(score(perfect({ fees: undefined })).total).toBe(10);
+    expect(score(perfect({ fees: { keptPct: 12 } })).total).toBe(10);
   });
 
   it('pins the availability latency thresholds at 300 ms full and 3000 ms slow', () => {
     expect(SCORE.latencyMs).toEqual({ full: 300, slow: 3000 });
   });
 
-  it('gives 100 to a fast, compliant, consistent mint with complete info', () => {
-    expect(score(perfect())).toMatchObject({ total: 100, alerts: [] });
+  it('gives 10 to a fast, compliant, consistent mint with complete info', () => {
+    expect(score(perfect())).toMatchObject({ total: 10, alerts: [] });
   });
 
   it('gives nothing to an offline mint', () => {
@@ -102,6 +116,7 @@ describe('score', () => {
   it('never scores a pending mint above an honest mint, even with a copied passing melted check', () => {
     const honest = score(perfect());
     expect(score(perfect({ pending: true })).total).toBeLessThan(honest.total);
+    expect(rank([{ url: 'p', ...perfect({ pending: true }) }, { url: 'h', ...perfect() }]).map((r) => r.url)).toEqual(['h', 'p']);
     const copied = perfect({
       pending: true,
       checks: {
@@ -117,7 +132,8 @@ describe('score', () => {
   it('counts melted as failed when the mint is pending, even if unrun is already non-empty', () => {
     const withUnrun = perfect({ unrun: [12] });
     const pending = score({ ...withUnrun, pending: true });
-    expect(pending.total).toBeLessThan(score(withUnrun).total);
+    expect(pending.total).toBeLessThanOrEqual(score(withUnrun).total);
+    expect(rank([{ url: 'p', ...withUnrun, pending: true }, { url: 'u', ...withUnrun }]).map((r) => r.url)).toEqual(['u', 'p']);
     expect(pending.total).toBeLessThan(score(perfect()).total);
     expect(pending.parts.nuts).toBeLessThan(score(withUnrun).parts.nuts);
   });
@@ -126,7 +142,7 @@ describe('score', () => {
     expect(score(perfect({ incomplete: true }))).toMatchObject({ total: 0, alerts: ['doubleSpendRejected'] });
     const reached = perfect({ incomplete: true });
     reached.checks.doubleSpendRejected = { nut: 3, ok: true };
-    expect(score(reached)).toMatchObject({ total: 100, alerts: [] });
+    expect(score(reached)).toMatchObject({ total: 10, alerts: [] });
     expect(score(perfect()).alerts).toEqual([]);
   });
 });
@@ -159,7 +175,7 @@ describe('score of a timed-out probe', () => {
     const keyset = score(perfect({ unrun: [2] })).parts;
     expect(keyset.keysets).toBeCloseTo((SCORE.weights.keysets * 2) / 3);
     expect(keyset.nuts).toBe(SCORE.weights.nuts);
-    expect(score(perfect({ unrun: [] })).total).toBe(100);
+    expect(score(perfect({ unrun: [] })).total).toBe(10);
   });
 });
 
@@ -170,6 +186,62 @@ describe('rank', () => {
     const down = { url: 'c', ...perfect({ online: false, latencyMs: null }) };
     const lying = { url: 'd', ...perfect({ info: { ...fullInfo, contact: false } }) };
     expect(rank([down, lying, slow, fast]).map((r) => r.url)).toEqual(['b', 'a', 'd', 'c']);
-    expect(rank([fast])[0]).toMatchObject({ url: 'b', score: { total: 100 } });
+    expect(rank([fast])[0]).toMatchObject({ url: 'b', score: { total: 10 } });
+  });
+
+  it('breaks a tie in the whole score by the exact points, then lower latency, then list order', () => {
+    const slow = { url: 'slow', ...perfect({ latencyMs: 400 }) };
+    const noContact = { url: 'noContact', ...perfect({ info: { ...fullInfo, contact: false } }) };
+    expect(score(slow).total).toBe(score(noContact).total);
+    expect(rank([noContact, slow]).map((r) => r.url)).toEqual(['slow', 'noContact']);
+    const a = { url: 'a', ...perfect({ info: { ...fullInfo, contact: false }, latencyMs: 200 }) };
+    const b = { url: 'b', ...perfect({ info: { ...fullInfo, contact: false }, latencyMs: 100 }) };
+    expect(rank([a, b]).map((r) => r.url)).toEqual(['b', 'a']);
+    const c = { url: 'c', ...perfect({ info: { ...fullInfo, contact: false } }) };
+    const d = { url: 'd', ...perfect({ info: { ...fullInfo, contact: false } }) };
+    expect(rank([c, d]).map((r) => r.url)).toEqual(['c', 'd']);
+    expect(rank([d, c]).map((r) => r.url)).toEqual(['d', 'c']);
+  });
+});
+
+describe('scoreTen', () => {
+  it('floors points to a whole 0–10 score, so anything short of the max stays below 10', () => {
+    expect(scoreTen(9.99, 10)).toBe(9);
+    expect(scoreTen(10, 10)).toBe(10);
+    expect(scoreTen(0, 10)).toBe(0);
+    expect(scoreTen(99.9, 100)).toBe(9);
+    expect(scoreTen(100, 100)).toBe(10);
+    expect(scoreTen(86.7, 100)).toBe(8);
+    expect(scoreTen(39.6, 40)).toBe(9);
+    expect(scoreTen(5, 100)).toBe(0);
+  });
+
+  it('reads exact sums that floating point leaves a hair short as whole', () => {
+    expect(scoreTen(0.1 + 0.2, 0.3)).toBe(10);
+    expect(scoreTen(30 * (2 / 3) * 3, 60)).toBe(10);
+  });
+
+  it('clamps to 0–10 and gives null for points or a max it cannot read', () => {
+    expect(scoreTen(150, 100)).toBe(10);
+    expect(scoreTen(-5, 100)).toBe(0);
+    for (const [points, max] of [[null, 100], [50, 0], [50, null], [Number.NaN, 100], [50, Number.POSITIVE_INFINITY]]) {
+      expect(scoreTen(points as number, max as number), `${points}/${max}`).toBeNull();
+    }
+  });
+});
+
+describe('scoreTotal and scorePoints', () => {
+  const weights = { availability: 40, nuts: 30, keysets: 20, fees: 0, info: 10 };
+
+  it('adds the parts, and counts nothing for a mint with an alert', () => {
+    expect(scorePoints({ parts: { availability: 40, nuts: 30, keysets: 20, fees: 0, info: 8 }, alerts: [] })).toBe(98);
+    expect(scorePoints({ parts: { availability: 40, nuts: 30, keysets: 20, fees: 0, info: 10 }, alerts: ['scam'] })).toBe(0);
+  });
+
+  it('turns the points into the whole score over the weights', () => {
+    expect(scoreTotal({ parts: { availability: 40, nuts: 30, keysets: 20, fees: 0, info: 10 }, alerts: [] }, weights)).toBe(10);
+    expect(scoreTotal({ parts: { availability: 40, nuts: 30, keysets: 20, fees: 0, info: 8 }, alerts: [] }, weights)).toBe(9);
+    expect(scoreTotal({ parts: { availability: 40, nuts: 30, keysets: 20, fees: 0, info: 10 }, alerts: ['keysetIds'] }, weights)).toBe(0);
+    expect(scoreTotal({ parts: {}, alerts: [] }, weights)).toBe(0);
   });
 });
