@@ -35,7 +35,7 @@ export function scoreRing(scoreTen) {
   const slot = circumference / RING_SEGMENTS;
   const gap = slot * RING_GAP;
   const segmentLength = slot - gap;
-  const filled = fraction * RING_SEGMENTS;
+  const filled = fraction === 0 ? 1 : fraction * RING_SEGMENTS;
   const segments = Array.from({ length: RING_SEGMENTS }, (_, index) => {
     const fill = Math.min(1, Math.max(0, filled - index));
     return {

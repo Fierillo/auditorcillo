@@ -386,10 +386,10 @@ describe('scoreRing', () => {
     expect(full.label).toBe('10.0');
   });
 
-  it('fills no segments at 0, in red', () => {
+  it('keeps exactly one full red segment at 0 so the ring can still ignite', () => {
     expect(empty.fraction).toBe(0);
     expect(empty.segments).toHaveLength(10);
-    expect(fills(empty).every((value) => value === 0)).toBe(true);
+    expect(fills(empty)).toEqual([1, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
     expect(empty.hue).toBe(0);
     expect(empty.label).toBe('0.0');
   });
@@ -415,27 +415,35 @@ describe('scoreRing', () => {
 
   it('moves the fill and hue monotonically as the score goes from 10 down to 0', () => {
     let prev = scoreRing(10);
-    for (let score = 9; score >= 0; score -= 1) {
+    for (let score = 9; score >= 1; score -= 1) {
       const ring = scoreRing(score);
       expect(ring.fraction).toBeLessThan(prev.fraction);
       expect(ring.hue).toBeLessThan(prev.hue);
       expect(filled(ring)).toBeLessThan(filled(prev));
       prev = ring;
     }
+    const zero = scoreRing(0);
+    expect(zero.fraction).toBeLessThan(prev.fraction);
+    expect(zero.hue).toBeLessThan(prev.hue);
+    expect(filled(zero)).toBe(1);
   });
 
   it('clamps non-finite or out-of-range scores to the 0–1 fraction', () => {
+    const oneRed = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0];
     expect(scoreRing(-5).fraction).toBe(0);
-    expect(fills(scoreRing(-5)).every((value) => value === 0)).toBe(true);
+    expect(fills(scoreRing(-5))).toEqual(oneRed);
     expect(scoreRing(-5).hue).toBe(0);
     expect(scoreRing(15).fraction).toBe(1);
     expect(scoreRing(150).fraction).toBe(1);
     expect(fills(scoreRing(150)).every((value) => value === 1)).toBe(true);
     expect(scoreRing(Number.NaN).fraction).toBe(0);
-    expect(fills(scoreRing(Number.NaN)).every((value) => value === 0)).toBe(true);
+    expect(fills(scoreRing(Number.NaN))).toEqual(oneRed);
     expect(scoreRing(Number.POSITIVE_INFINITY).fraction).toBe(0);
+    expect(fills(scoreRing(Number.POSITIVE_INFINITY))).toEqual(oneRed);
     expect(scoreRing(null).fraction).toBe(0);
+    expect(fills(scoreRing(null))).toEqual(oneRed);
     expect(scoreRing(undefined).fraction).toBe(0);
+    expect(fills(scoreRing(undefined))).toEqual(oneRed);
   });
 
   it('returns SVG presentational attributes for a thick segmented ring that starts at the top', () => {
