@@ -189,16 +189,17 @@ function scoreBadge(scoreTen, ariaLabel, m) {
       'stroke-dashoffset': segment.dashOffset,
     }));
   }
-  for (const segment of ring.segments) {
-    if (segment.fill <= 0) continue;
+  ring.segments.forEach((segment, index) => {
+    if (segment.fill <= 0) return;
     svg.append(svgEl('circle', {
-      class: 'score-ring-arc',
+      class: `score-ring-arc score-ring-arc--${index % 3}`,
       ...common,
-      stroke: ring.stroke,
+      color: ring.stroke,
+      stroke: 'currentColor',
       'stroke-dasharray': segment.dashArray,
       'stroke-dashoffset': segment.dashOffset,
     }));
-  }
+  });
   const logo = el('div', '', 'score-logo');
   logo.setAttribute('aria-hidden', 'true');
   logo.append(portrait(m, 'score-logo-img'));
