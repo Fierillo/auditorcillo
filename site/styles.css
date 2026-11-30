@@ -296,7 +296,7 @@ a.faq-link:hover { color: var(--accent); }
   --ignite-end: var(--ring-color);
   border-color: var(--line);
   transform-origin: top center;
-  transition: transform .2s ease, border-color .2s ease;
+  transition: transform .4s cubic-bezier(.22, .61, .36, 1), border-color .2s ease;
 }
 .card--fee-unmeasured {
   --ignite-end: var(--fee-alert);
