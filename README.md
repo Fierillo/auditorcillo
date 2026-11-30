@@ -28,6 +28,7 @@ Once a day it also does a small real payment (a few sats) on each mint, to check
 | Info | 10 % | Filled in name, pubkey, version, description, contact |
 | Fees | 0 % | Shows the fee each mint declares; will count once measured with a real 100-sat withdrawal |
 
+The score is a whole number, rounded down: only a mint that passes everything gets 10, and any failure leaves it at 9 or less. Mints with the same score are ordered by their exact points, then by lower latency.
 A mint that is offline gets 0. A mint that accepts the same token twice, or whose keys don't match, gets 0 and an alert.
 Weights live in `SCORE` in [`src/score.ts`](src/score.ts).
 

@@ -93,6 +93,12 @@ describe('MESSAGES', () => {
     }
   });
 
+  it('explains the score as a whole number from 0 to 10, rounded down, in both languages', () => {
+    expect(MESSAGES.en.faqScoreA).toContain('Scores are whole numbers from 0 to 10, rounded down: only a mint that passes everything gets 10, and any failure leaves it at 9 or less.');
+    expect(MESSAGES.es.faqScoreA).toContain('Los puntajes son números enteros de 0 a 10, redondeados hacia abajo: solo un mint que cumple todo llega a 10, y cualquier falla lo deja en 9 o menos.');
+    for (const lang of ['en', 'es'] as const) expect(MESSAGES[lang].faqScoreA).not.toMatch(/1[–-]10|1 a 10/);
+  });
+
   it('fills the score FAQ from an older ranking.json that has no fees weight', () => {
     const old = { availability: 40, nuts: 30, keysets: 20, info: 10 };
     for (const lang of ['en', 'es'] as const) {
