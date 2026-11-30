@@ -199,18 +199,18 @@ function scoreBadge(ring, ariaLabel, m) {
     svg.append(svgEl('circle', {
       class: 'score-ring-track',
       ...common,
-      'stroke-dasharray': ring.trackDashArray,
+      'stroke-dasharray': ring.dashArray,
       'stroke-dashoffset': segment.dashOffset,
     }));
   }
   ring.segments.forEach((segment, index) => {
-    if (segment.fill <= 0) return;
+    if (!segment.filled) return;
     svg.append(svgEl('circle', {
       class: `score-ring-arc score-ring-arc--${index % 3}`,
       ...common,
       color: ring.stroke,
       stroke: 'currentColor',
-      'stroke-dasharray': segment.dashArray,
+      'stroke-dasharray': ring.dashArray,
       'stroke-dashoffset': segment.dashOffset,
     }));
   });

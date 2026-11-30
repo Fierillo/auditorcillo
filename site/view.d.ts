@@ -1,8 +1,6 @@
 export function scoreTier(score: number): 'high' | 'mid' | 'low';
 export function barPercent(value: number | null | undefined): number;
-export function scoreRing(scoreTen: number | null | undefined): {
-  fraction: number;
-  circumference: number;
+export function scoreRing(score: number | null | undefined): {
   hue: number;
   stroke: string;
   linecap: 'butt';
@@ -13,10 +11,8 @@ export function scoreRing(scoreTen: number | null | undefined): {
   cy: number;
   rotate: number;
   label: string;
-  segmentLength: number;
-  gap: number;
-  trackDashArray: string;
-  segments: Array<{ fill: number; dashArray: string; dashOffset: number }>;
+  dashArray: string;
+  segments: Array<{ filled: boolean; dashOffset: number }>;
 };
 export function isScoredPart(weight: number | null | undefined): boolean;
 export function partPercent(

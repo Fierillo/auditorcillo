@@ -357,77 +357,66 @@ describe('scoreRing', () => {
   const full = scoreRing(10);
   const empty = scoreRing(0);
   const mid = scoreRing(5);
-  const partial = scoreRing(7.3);
-  const fills = (ring: ReturnType<typeof scoreRing>) => ring.segments.map((segment) => segment.fill);
-  const filled = (ring: ReturnType<typeof scoreRing>) => fills(ring).reduce((sum, value) => sum + value, 0);
+  const filled = (ring: ReturnType<typeof scoreRing>) => ring.segments.map((segment) => segment.filled);
+  const count = (ring: ReturnType<typeof scoreRing>) => filled(ring).filter(Boolean).length;
+  const oneRed = [true, false, false, false, false, false, false, false, false, false];
+
+  it('fills one whole segment per point, each segment either full or empty', () => {
+    expect(filled(scoreRing(7))).toEqual([true, true, true, true, true, true, true, false, false, false]);
+    for (let score = 1; score <= 10; score += 1) {
+      const ring = scoreRing(score);
+      expect(ring.segments).toHaveLength(10);
+      expect(count(ring), String(score)).toBe(score);
+      for (const segment of ring.segments) expect(typeof segment.filled).toBe('boolean');
+    }
+  });
 
   it('fills all ten segments at 10, in green', () => {
-    expect(full.fraction).toBe(1);
-    expect(full.segments).toHaveLength(10);
-    expect(fills(full).every((value) => value === 1)).toBe(true);
+    expect(filled(full).every(Boolean)).toBe(true);
     expect(full.hue).toBeGreaterThanOrEqual(135);
     expect(full.hue).toBeLessThanOrEqual(145);
-    expect(full.label).toBe(formatScore(10));
+    expect(full.label).toBe('10');
   });
 
   it('keeps exactly one full red segment at 0 so the ring can still ignite', () => {
-    expect(empty.fraction).toBe(0);
-    expect(empty.segments).toHaveLength(10);
-    expect(fills(empty)).toEqual([1, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    expect(filled(empty)).toEqual(oneRed);
     expect(empty.hue).toBe(0);
-    expect(empty.label).toBe(formatScore(0));
+    expect(empty.label).toBe('0');
   });
 
-  it('fills seven whole segments and 30% of the eighth at 7.3', () => {
-    expect(partial.fraction).toBeCloseTo(0.73);
-    expect(partial.segments).toHaveLength(10);
-    expect(fills(partial).slice(0, 7).every((value) => value === 1)).toBe(true);
-    expect(fills(partial)[7]).toBeCloseTo(0.3);
-    expect(fills(partial).slice(8).every((value) => value === 0)).toBe(true);
-    expect(partial.label).toBe(formatScore(7.3));
+  it('never fills part of a segment: a score between whole numbers fills the whole ones below it', () => {
+    expect(count(scoreRing(7.3))).toBe(7);
+    expect(scoreRing(7.3).label).toBe('7');
+    expect(count(scoreRing(9.99))).toBe(9);
   });
 
   it('maps a mid score to five full segments and an amber-to-yellow hue between red and green', () => {
-    expect(mid.fraction).toBe(0.5);
-    expect(fills(mid)).toEqual([1, 1, 1, 1, 1, 0, 0, 0, 0, 0]);
+    expect(filled(mid)).toEqual([true, true, true, true, true, false, false, false, false, false]);
     expect(mid.hue).toBeGreaterThan(empty.hue);
     expect(mid.hue).toBeLessThan(full.hue);
     expect(mid.hue).toBeGreaterThanOrEqual(30);
     expect(mid.hue).toBeLessThanOrEqual(70);
-    expect(mid.label).toBe(formatScore(5));
+    expect(mid.label).toBe('5');
   });
 
   it('moves the fill and hue monotonically as the score goes from 10 down to 0', () => {
     let prev = scoreRing(10);
     for (let score = 9; score >= 1; score -= 1) {
       const ring = scoreRing(score);
-      expect(ring.fraction).toBeLessThan(prev.fraction);
       expect(ring.hue).toBeLessThan(prev.hue);
-      expect(filled(ring)).toBeLessThan(filled(prev));
+      expect(count(ring)).toBeLessThan(count(prev));
       prev = ring;
     }
-    const zero = scoreRing(0);
-    expect(zero.fraction).toBeLessThan(prev.fraction);
-    expect(zero.hue).toBeLessThan(prev.hue);
-    expect(filled(zero)).toBe(1);
+    expect(scoreRing(0).hue).toBeLessThan(prev.hue);
+    expect(count(scoreRing(0))).toBe(1);
   });
 
-  it('clamps non-finite or out-of-range scores to the 0–1 fraction', () => {
-    const oneRed = [1, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-    expect(scoreRing(-5).fraction).toBe(0);
-    expect(fills(scoreRing(-5))).toEqual(oneRed);
-    expect(scoreRing(-5).hue).toBe(0);
-    expect(scoreRing(15).fraction).toBe(1);
-    expect(scoreRing(150).fraction).toBe(1);
-    expect(fills(scoreRing(150)).every((value) => value === 1)).toBe(true);
-    expect(scoreRing(Number.NaN).fraction).toBe(0);
-    expect(fills(scoreRing(Number.NaN))).toEqual(oneRed);
-    expect(scoreRing(Number.POSITIVE_INFINITY).fraction).toBe(0);
-    expect(fills(scoreRing(Number.POSITIVE_INFINITY))).toEqual(oneRed);
-    expect(scoreRing(null).fraction).toBe(0);
-    expect(fills(scoreRing(null))).toEqual(oneRed);
-    expect(scoreRing(undefined).fraction).toBe(0);
-    expect(fills(scoreRing(undefined))).toEqual(oneRed);
+  it('clamps non-finite or out-of-range scores to 0–10', () => {
+    for (const bad of [-5, Number.NaN, Number.POSITIVE_INFINITY, null, undefined]) {
+      expect(filled(scoreRing(bad)), String(bad)).toEqual(oneRed);
+      expect(scoreRing(bad).hue, String(bad)).toBe(0);
+    }
+    for (const high of [15, 150]) expect(filled(scoreRing(high)).every(Boolean)).toBe(true);
   });
 
   it('returns SVG presentational attributes for a thick segmented ring that starts at the top', () => {
@@ -440,16 +429,12 @@ describe('scoreRing', () => {
     expect(full.stroke).toMatch(/^hsl\(/);
     expect(full.stroke).toContain(String(full.hue));
     expect(full.rotate).toBe(-90);
-    expect(full.segmentLength).toBeGreaterThan(0);
-    expect(full.gap).toBeGreaterThan(0);
-    expect(full.segmentLength + full.gap).toBeCloseTo(full.circumference / 10);
-    expect(full.trackDashArray).toBe(`${full.segmentLength} ${full.circumference}`);
     expect(full.linecap).toBe('butt');
-    full.segments.forEach((segment, index) => {
-      expect(segment.dashArray).toBe(`${segment.fill * full.segmentLength} ${full.circumference}`);
-      expect(segment.dashOffset).toBeCloseTo(-index * (full.segmentLength + full.gap));
-    });
-    const eighth = partial.segments[7];
-    expect(eighth.dashArray).toBe(`${eighth.fill * partial.segmentLength} ${partial.circumference}`);
+    const [segment, circumference] = full.dashArray.split(' ').map(Number);
+    expect(circumference).toBeCloseTo(2 * Math.PI * full.radius);
+    expect(segment).toBeGreaterThan(0);
+    expect(segment).toBeLessThan(circumference / 10);
+    expect(empty.dashArray).toBe(full.dashArray);
+    full.segments.forEach((s, index) => expect(s.dashOffset).toBeCloseTo((-index * circumference) / 10));
   });
 });

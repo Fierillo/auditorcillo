@@ -1,5 +1,6 @@
 import { isFeePpk, isKeptPct } from './fees.js';
 import { locale } from './i18n.js';
+import { scoreTen } from './score.js';
 
 export function scoreTier(score) {
   if (score >= 80) return 'high';
@@ -26,28 +27,16 @@ function ringHue(fraction) {
   return RING_HUE_AMBER + (RING_HUE_GREEN - RING_HUE_AMBER) * ((fraction - RING_AMBER_AT) / (1 - RING_AMBER_AT));
 }
 
-/** Geometry, color and 10 segments of the thick SVG score ring for a 0–10 score. */
-export function scoreRing(scoreTen) {
+/** Geometry, color and 10 segments of the thick SVG score ring for a whole 0–10 score: one full segment per point,
+ * and one red segment at 0 so the ring can still ignite. */
+export function scoreRing(score) {
   const radius = (RING_SIZE - RING_STROKE) / 2;
   const circumference = 2 * Math.PI * radius;
-  const fraction =
-    typeof scoreTen === 'number' && Number.isFinite(scoreTen) ? Math.min(1, Math.max(0, scoreTen / 10)) : 0;
-  const hue = ringHue(fraction);
+  const whole = scoreTen(score, 10) ?? 0;
+  const hue = ringHue(whole / RING_SEGMENTS);
   const slot = circumference / RING_SEGMENTS;
-  const gap = slot * RING_GAP;
-  const segmentLength = slot - gap;
-  const filled = fraction === 0 ? 1 : fraction * RING_SEGMENTS;
-  const segments = Array.from({ length: RING_SEGMENTS }, (_, index) => {
-    const fill = Math.min(1, Math.max(0, filled - index));
-    return {
-      fill,
-      dashArray: `${segmentLength * fill} ${circumference}`,
-      dashOffset: -index * slot,
-    };
-  });
+  const lit = Math.max(1, whole);
   return {
-    fraction,
-    circumference,
     hue,
     stroke: `hsl(${hue}, 72%, 56%)`,
     linecap: 'butt',
@@ -57,11 +46,9 @@ export function scoreRing(scoreTen) {
     cx: RING_SIZE / 2,
     cy: RING_SIZE / 2,
     rotate: -90,
-    label: formatScore(fraction * 10),
-    segmentLength,
-    gap,
-    trackDashArray: `${segmentLength} ${circumference}`,
-    segments,
+    label: formatScore(whole),
+    dashArray: `${slot * (1 - RING_GAP)} ${circumference}`,
+    segments: Array.from({ length: RING_SEGMENTS }, (_, index) => ({ filled: index < lit, dashOffset: -index * slot })),
   };
 }
 
