@@ -268,6 +268,7 @@ a.faq-link:hover { color: var(--accent); }
   padding: 0;
   display: grid;
   grid-template-columns: 1fr;
+  align-items: start;
   gap: 1rem;
 }
 .status, .card {
@@ -288,8 +289,13 @@ a.faq-link:hover { color: var(--accent); }
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 1rem 1.05rem 1rem;
+  padding: 1rem 1.05rem .85rem;
   --ignite-end: var(--accent);
+  --ring-color: var(--line);
+  --ring-color: attr(data-ring-color type(<color>), var(--line));
+  border-color: var(--ring-color);
+  transform-origin: top center;
+  transition: transform .2s ease;
 }
 .card--fee-unmeasured {
   --ignite-end: var(--fee-alert);
@@ -311,7 +317,7 @@ a.faq-link:hover { color: var(--accent); }
 .card-open {
   display: flex;
   flex-direction: column;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   width: 100%;
   min-width: 0;
   margin: 0;
@@ -326,11 +332,10 @@ a.faq-link:hover { color: var(--accent); }
   appearance: none;
 }
 .card.is-top {
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent), var(--shadow);
 }
 .card.has-fraud {
-  border-color: color-mix(in srgb, var(--low) 55%, var(--line));
+  --ring-color: color-mix(in srgb, var(--low) 55%, var(--line));
 }
 .banner {
   font-size: .85rem;
@@ -470,14 +475,12 @@ a.faq-link:hover { color: var(--accent); }
   font-weight: 600;
 }
 .card-peek {
-  margin-top: auto;
-  padding-top: .7rem;
+  margin-top: .5rem;
+  padding-top: .45rem;
   display: grid;
   gap: .15rem;
-  min-height: 5.5rem;
   font-size: .8rem;
   color: var(--muted);
-  opacity: 0;
 }
 .card-peek .peek-hint {
   color: var(--accent);
@@ -682,13 +685,9 @@ a.faq-link:hover { color: var(--accent); }
     filter: drop-shadow(0 0 4px var(--ignite-tube-end, currentColor)) drop-shadow(0 0 10px var(--ignite-tube-end, currentColor)) brightness(1.2);
   }
 }
-.card:hover,
 .card:focus-within {
-  border-color: color-mix(in srgb, var(--accent) 60%, var(--line));
-}
-.card.has-fraud:hover,
-.card.has-fraud:focus-within {
-  border-color: color-mix(in srgb, var(--low) 70%, var(--line));
+  z-index: 3;
+  transform: scale(1.04);
 }
 .card:focus-within::after {
   animation: fluorescent-ignite 1.6s ease-out forwards;
@@ -699,9 +698,34 @@ a.faq-link:hover { color: var(--accent); }
 .card:focus-within .score-ring-arc--1 { animation-delay: .08s; }
 .card:focus-within .score-ring-arc--2 { animation-delay: .16s; }
 @media (hover: hover) {
-  .card-peek { transition: opacity .18s ease; }
+  .card-peek {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    margin: 0;
+    padding: .55rem 1.05rem .85rem;
+    background: var(--bg-card);
+    border: 1px solid var(--ring-color);
+    border-top-width: 0;
+    border-radius: 0 0 var(--radius) var(--radius);
+    box-shadow: var(--shadow);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .18s ease;
+  }
+  .card:hover,
+  .card:focus-within {
+    z-index: 3;
+    transform: scale(1.04);
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+  }
   .card:hover .card-peek,
-  .card:focus-within .card-peek { opacity: 1; }
+  .card:focus-within .card-peek {
+    opacity: 1;
+    pointer-events: auto;
+  }
   .card:hover::after {
     animation: fluorescent-ignite 1.6s ease-out forwards;
   }
@@ -710,9 +734,6 @@ a.faq-link:hover { color: var(--accent); }
   }
   .card:hover .score-ring-arc--1 { animation-delay: .08s; }
   .card:hover .score-ring-arc--2 { animation-delay: .16s; }
-}
-@media (hover: none) {
-  .card-peek { opacity: 1; }
 }
 @media (min-width: 40rem) {
   .page { padding: 1.5rem max(1.5rem, env(safe-area-inset-right, 0px)) max(3rem, env(safe-area-inset-bottom, 0px)) max(1.5rem, env(safe-area-inset-left, 0px)); }

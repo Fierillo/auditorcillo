@@ -399,6 +399,7 @@ function renderMint(m, i, weights, maxScore) {
   const nameText = m.name || m.url;
   const scoreTen = toTen(m.score.total, maxScore);
   const ring = scoreRing(scoreTen);
+  card.setAttribute('data-ring-color', ring.stroke);
   const statuses = keyStatuses(m);
   if (statuses.some((item) => item.feeUnmeasured)) card.classList.add('card--fee-unmeasured');
   const openLabel = t('openMintDetails', { name: nameText, score: ring.label });
