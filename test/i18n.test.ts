@@ -74,6 +74,18 @@ describe('MESSAGES', () => {
     expect(MESSAGES.es.faqScoreA).toContain('Comisiones: se muestran pero todavía no suman; se van a medir con un retiro real.');
   });
 
+  it('keeps one copy of each text: no message is another message wrapped in a FAQ link', () => {
+    for (const lang of ['en', 'es'] as const) {
+      const texts = new Set(Object.values(MESSAGES[lang]));
+      for (const [key, text] of Object.entries(MESSAGES[lang])) {
+        const inner = /^\[([a-z][a-z0-9-]*)\](.+)\[\/\1\]$/.exec(text)?.[2];
+        expect(inner !== undefined && texts.has(inner), `${lang}.${key}`).toBe(false);
+      }
+    }
+    expect(MESSAGES.en.uptime).toBe('Uptime');
+    expect(MESSAGES.es.uptime).toBe('Tiempo en línea');
+  });
+
   it('never renders a placeholder left unfilled, in any message or language', () => {
     for (const lang of ['en', 'es'] as const) {
       for (const key of Object.keys(MESSAGES.en)) expect(translate(MESSAGES, lang, key, {}), `${lang}.${key}`).not.toMatch(/\{\w+\}/);
@@ -129,8 +141,6 @@ describe('fee texts', () => {
     expect(MESSAGES.en.feeMeasured).toContain('measured');
     expect(MESSAGES.en.feeNotMeasured).toBe('Fee not measured');
     expect(MESSAGES.es.feeNotMeasured).toBe('Comisión sin medir');
-    expect(MESSAGES.en.feeNotMeasuredAlert).toBe('[faq-fees]Fee not measured[/faq-fees]');
-    expect(MESSAGES.es.feeNotMeasuredAlert).toBe('[faq-fees]Comisión sin medir[/faq-fees]');
   });
 
   it('has a fees FAQ in index.html that says how fees are measured with real sats', () => {

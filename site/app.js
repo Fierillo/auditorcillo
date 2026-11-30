@@ -41,9 +41,9 @@ const FAQ_HREFS = {
   'faq-source': '#faq-source',
 };
 const CREDIT_HREFS = {
-  project: { href: 'https://github.com/Fierillo/auditorcillo', external: true },
-  author: { href: 'https://github.com/Fierillo', external: true },
-  block: { href: 'https://mempool.space/block/' + CREATION_BLOCK.hash, external: true },
+  project: 'https://github.com/Fierillo/auditorcillo',
+  author: 'https://github.com/Fierillo',
+  block: 'https://mempool.space/block/' + CREATION_BLOCK.hash,
 };
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const el = (tag, text, cls) => Object.assign(document.createElement(tag), { textContent: text ?? '', className: cls ?? '' });
@@ -54,24 +54,23 @@ function svgEl(name, attrs) {
   return node;
 }
 
+/** An in-page link styled as a FAQ link, or an external one that opens in a new tab without a referrer. */
+function linkTo(text, href) {
+  const inPage = href.startsWith('#');
+  const a = el('a', text, inPage ? 'faq-link' : '');
+  a.href = href;
+  if (!inPage) {
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+  }
+  return a;
+}
+
 function appendLinked(node, text, hrefs) {
   node.replaceChildren();
   for (const part of parseLinkedText(text)) {
-    const href = part.type === 'link' ? hrefs[part.id] : null;
-    const url = typeof href === 'string' ? href : href?.href;
-    if (part.type === 'link' && url) {
-      const a = document.createElement('a');
-      a.className = hrefs === FAQ_HREFS || (typeof href === 'string' && href.startsWith('#')) ? 'faq-link' : '';
-      a.href = url;
-      a.textContent = part.value;
-      if (href && href.external) {
-        a.target = '_blank';
-        a.rel = 'noopener noreferrer';
-      }
-      node.append(a);
-    } else {
-      node.append(document.createTextNode(part.value));
-    }
+    const href = part.type === 'link' && Object.hasOwn(hrefs, part.id) ? hrefs[part.id] : null;
+    node.append(href ? linkTo(part.value, href) : document.createTextNode(part.value));
   }
   return node;
 }
@@ -279,15 +278,14 @@ function keyStatuses(m, fee) {
   else if (!m.online) items.push({ text: t('offline'), tier: 'fail' });
   else if (!m.scam && !m.score.alerts.length) items.push({ text: t('online'), tier: 'ok' });
   if (fee.key === 'feeNotMeasured') {
-    items.push({ text: t('feeNotMeasuredAlert'), tier: 'mid', linked: true, label: t('feeNotMeasured'), feeUnmeasured: true });
+    items.push({ text: t(fee.key), tier: 'mid', faq: 'faq-fees', feeUnmeasured: true });
   }
   return items;
 }
 
-function statusChip({ text, tier, linked }) {
-  const chip = el('span', '', `chip ${tier}`);
-  if (linked) appendLinked(chip, text, FAQ_HREFS);
-  else chip.textContent = text;
+function statusChip({ text, tier, faq }) {
+  const chip = el('span', faq ? '' : text, `chip ${tier}`);
+  if (faq) chip.append(linkTo(text, FAQ_HREFS[faq]));
   return chip;
 }
 
@@ -370,7 +368,7 @@ function renderMintDetails(m, i, weights, maxScore, view) {
   if (chips.childElementCount) root.append(chips);
 
   const uptimeTier = typeof m.uptime === 'number' ? scoreTier(m.uptime) : '';
-  root.append(meter(appendLinked(el('span'), t('uptimeLabel'), FAQ_HREFS), formatPercent(m.uptime), barPercent(m.uptime), uptimeTier));
+  root.append(meter(linkTo(t('uptime'), FAQ_HREFS['faq-score']), formatPercent(m.uptime), barPercent(m.uptime), uptimeTier));
   appendParts(root, m, weights, view.fee);
 
   const meta = el('div', '', 'meta');
@@ -408,7 +406,7 @@ function renderMint(m, i, weights, maxScore, view) {
   const statuses = keyStatuses(m, fee);
   if (statuses.some((item) => item.feeUnmeasured)) card.classList.add('card--fee-unmeasured');
   const openLabel = t('openMintDetails', { name: nameText, score: ring.label });
-  const statusText = statuses.map((item) => item.label ?? item.text).join(', ');
+  const statusText = statuses.map((item) => item.text).join(', ');
   const button = el('button', '', 'card-open');
   button.type = 'button';
   button.setAttribute('aria-haspopup', 'dialog');
@@ -426,7 +424,7 @@ function renderMint(m, i, weights, maxScore, view) {
   const peek = el('div', '', 'card-peek');
   peek.setAttribute('aria-hidden', 'true');
   peek.append(
-    el('div', `${t('uptimePlain')} ${formatPercent(m.uptime)}`),
+    el('div', `${t('uptime')} ${formatPercent(m.uptime)}`),
     el('div', `${t('latencyLabel')} ${latencyText(m)}`),
     el('div', t(fee.key, fee.vars)),
     el('div', t('seeDetails'), 'peek-hint'),
