@@ -716,7 +716,7 @@ a.faq-link:hover { color: var(--accent); }
     position: absolute;
     left: -1px;
     right: -1px;
-    top: calc(100% + 1px);
+    top: 100%;
     margin: 0;
     padding: .55rem 1.05rem .85rem;
     background: var(--bg-card);
@@ -726,12 +726,12 @@ a.faq-link:hover { color: var(--accent); }
     opacity: 0;
     pointer-events: none;
     transition: opacity .18s ease;
+    clip-path: inset(0 -40px -40px -40px);
   }
   .card-peek::after {
     content: "";
     inset: 0;
     border-radius: inherit;
-    clip-path: inset(1px -40px -40px -40px);
   }
   .card:is(:hover, :focus-within),
   .card:is(:hover, :focus-within)::after {
@@ -743,7 +743,7 @@ a.faq-link:hover { color: var(--accent); }
     pointer-events: auto;
   }
   .card:is(:hover, :focus-within)::after {
-    clip-path: inset(-40px -40px 1px -40px);
+    clip-path: inset(-40px -40px 0 -40px);
   }
   .card:is(:hover, :focus-within) .card-peek::after {
     animation: fluorescent-ignite 1.6s ease-out forwards;
