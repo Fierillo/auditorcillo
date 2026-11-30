@@ -126,15 +126,6 @@ export function checkTier(passed, total) {
   return 'mid';
 }
 
-export function toTen(value, max) {
-  if (typeof value !== 'number' || typeof max !== 'number' || !Number.isFinite(value) || !Number.isFinite(max) || max <= 0) {
-    return null;
-  }
-  if (value <= 0) return 0;
-  const scaled = Math.round((value / max) * 100) / 10;
-  return Math.min(10, Math.max(1, scaled));
-}
-
 export function normalizeQuery(value) {
   if (typeof value !== 'string') return '';
   return value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();

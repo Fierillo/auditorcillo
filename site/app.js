@@ -19,8 +19,8 @@ import {
   scoreRing,
   scoreTier,
   splitChecks,
-  toTen,
 } from './view.js';
+import { scoreTen, scoreTotal } from './score.js';
 import { isHttpsUrl } from './urls.js';
 
 const STORAGE_KEY = 'auditorcillo-lang';
@@ -150,12 +150,8 @@ function fillScoreFaq() {
   if (node && ranking) node.textContent = t('faqScoreA', ranking.weights);
 }
 
-function displayTen(value, max, compact) {
-  const n = toTen(value, max);
-  if (n == null) return '—';
-  const score = formatScore(n);
-  return compact ? score : t('scoreOutOfTen', { score });
-}
+/** A whole 0–10 score as «n/10», or a dash when there is none. */
+const displayTen = (value) => (value == null ? '—' : t('scoreOutOfTen', { score: formatScore(value) }));
 
 function portrait(m, className) {
   const fallback = el('div', mintInitials(m.name, m.url), `${className}-fallback`);
@@ -173,8 +169,9 @@ function portrait(m, className) {
 }
 
 /** What both the card and the dialog show of a mint, computed once per render. */
-function mintView(m, maxScore) {
-  return { ring: scoreRing(toTen(m.score.total, maxScore)), fee: feeView(m.fees, m.inputFeePpk, lang) };
+function mintView(m, weights) {
+  const total = scoreTotal(m.score, weights);
+  return { total, ring: scoreRing(total), fee: feeView(m.fees, m.inputFeePpk, lang) };
 }
 
 function scoreBadge(ring, ariaLabel, m) {
@@ -354,13 +351,13 @@ function appendParts(root, m, weights, fee) {
     const label = appendLinked(el('span'), t(labelKey), FAQ_HREFS);
     const value = m.score.parts[part];
     const { text, percent } = partCell(part, value, weights[part], fee);
-    const valueText = text ? t(text.key, text.vars) : displayTen(value, weights[part]);
+    const valueText = text ? t(text.key, text.vars) : displayTen(scoreTen(value, weights[part]));
     parts.append(meter(label, valueText, percent, percent == null ? '' : scoreTier(percent)));
   }
   root.append(parts);
 }
 
-function renderMintDetails(m, i, weights, maxScore, view) {
+function renderMintDetails(m, i, weights, view) {
   const root = el('div', '', 'mint-detail');
   const nameText = m.name || m.url;
   if (m.score.alerts.length) {
@@ -370,7 +367,7 @@ function renderMintDetails(m, i, weights, maxScore, view) {
   }
   const who = el('div', '', 'who');
   who.append(el('div', String(i + 1), 'rank'), mintTitle(m, { linked: true }));
-  const aria = `${t('colScore')}: ${displayTen(m.score.total, maxScore)}`;
+  const aria = `${t('colScore')}: ${displayTen(view.total)}`;
   const head = el('div', '', 'card-head');
   const title = el('h2', nameText, 'sr-only');
   title.id = 'mint-dialog-title';
@@ -397,19 +394,19 @@ function renderMintDetails(m, i, weights, maxScore, view) {
 
 function fillMintDialog() {
   if (!dialogMint) return;
-  const { m, i, weights, maxScore, view } = dialogMint;
-  document.getElementById('mint-dialog-body').replaceChildren(renderMintDetails(m, i, weights, maxScore, view));
+  const { m, i, weights, view } = dialogMint;
+  document.getElementById('mint-dialog-body').replaceChildren(renderMintDetails(m, i, weights, view));
 }
 
-function openMintDialog(m, i, weights, maxScore, view) {
-  dialogMint = { m, i, weights, maxScore, view };
+function openMintDialog(m, i, weights, view) {
+  dialogMint = { m, i, weights, view };
   fillMintDialog();
   if (!dialog.open) dialog.showModal();
 }
 
-function renderMint(m, i, weights, maxScore, view) {
+function renderMint(m, i, weights, view) {
   const card = el('li', '', 'card');
-  if (isHighlightedRank(i, m.score.total)) card.classList.add(`place-${i + 1}`);
+  if (isHighlightedRank(i, view.total)) card.classList.add(`place-${i + 1}`);
   if (m.score.alerts.length) card.classList.add('has-fraud');
   card.dataset.url = m.url;
 
@@ -443,7 +440,7 @@ function renderMint(m, i, weights, maxScore, view) {
     el('div', t('seeDetails'), 'peek-hint'),
   );
   button.append(badge, peek);
-  button.addEventListener('click', () => openMintDialog(m, i, weights, maxScore, view));
+  button.addEventListener('click', () => openMintDialog(m, i, weights, view));
   card.append(head, button);
   return card;
 }
@@ -459,12 +456,11 @@ function render() {
   }
   if (!ranking) return;
   const { generatedAt, weights, mints } = ranking;
-  const maxScore = Object.values(weights).reduce((a, b) => a + b, 0);
   document.getElementById('updated').textContent = t('updated', {
     time: formatBuenosAiresTime(generatedAt, lang) ?? '',
   });
   fillScoreFaq();
-  const views = mints.map((m) => mintView(m, maxScore));
+  const views = mints.map((m) => mintView(m, weights));
   const shown = mints
     .map((m, i) => [m, i])
     .filter(([m]) => matchesMint(m.name, m.url, query));
@@ -479,12 +475,12 @@ function render() {
     empty.append(img, el('p', t('searchEmpty', { query: query.trim() })));
     list.replaceChildren(empty);
   } else {
-    list.replaceChildren(...shown.map(([m, i]) => renderMint(m, i, weights, maxScore, views[i])));
+    list.replaceChildren(...shown.map(([m, i]) => renderMint(m, i, weights, views[i])));
   }
   if (dialogMint) {
     const index = mints.findIndex((mint) => mint.url === dialogMint.m.url);
     if (index >= 0) {
-      dialogMint = { m: mints[index], i: index, weights, maxScore, view: views[index] };
+      dialogMint = { m: mints[index], i: index, weights, view: views[index] };
       fillMintDialog();
     }
   }

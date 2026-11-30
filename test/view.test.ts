@@ -21,7 +21,6 @@ import {
   scoreTier,
   scoreRing,
   splitChecks,
-  toTen,
 } from '../site/view.js';
 
 describe('scoreTier', () => {
@@ -144,33 +143,6 @@ describe('checkTier', () => {
     expect(checkTier(3, 5)).toBe('mid');
     expect(checkTier(0, 5)).toBe('fail');
     expect(checkTier(0, 0)).toBe(null);
-  });
-});
-
-describe('toTen', () => {
-  it('converts a 0–max score to a 0–10 scale with one decimal', () => {
-    expect(toTen(100, 100)).toBe(10);
-    expect(toTen(98, 100)).toBe(9.8);
-    expect(toTen(50, 100)).toBe(5);
-    expect(toTen(40, 40)).toBe(10);
-    expect(toTen(20, 40)).toBe(5);
-    expect(toTen(8, 10)).toBe(8);
-  });
-
-  it('keeps a true zero as 0 and clamps a positive value that would round below 1 up to 1', () => {
-    expect(toTen(0, 100)).toBe(0);
-    expect(toTen(0, 40)).toBe(0);
-    expect(toTen(4, 100)).toBe(1);
-    expect(toTen(9, 100)).toBe(1);
-    expect(toTen(10, 100)).toBe(1);
-  });
-
-  it('caps values above the maximum at 10 and treats missing input as no score', () => {
-    expect(toTen(150, 100)).toBe(10);
-    expect(toTen(null, 100)).toBe(null);
-    expect(toTen(50, 0)).toBe(null);
-    expect(toTen(50, null)).toBe(null);
-    expect(toTen(Number.NaN, 100)).toBe(null);
   });
 });
 
