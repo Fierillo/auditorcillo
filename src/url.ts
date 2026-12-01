@@ -3,6 +3,7 @@ import { lookup as dnsCallbackLookup, type LookupAddress } from 'node:dns';
 import { lookup as dnsLookup } from 'node:dns/promises';
 import { BlockList, isIP, type LookupFunction } from 'node:net';
 import { Agent } from 'undici';
+import { isHttpsUrl } from '../site/urls.js';
 
 export type MintUrlOptions = { allowLocal?: boolean };
 
@@ -38,6 +39,15 @@ function isLoopback(host: string): boolean {
 /** True for an IP literal in a non-public range; host names are left to the DNS check. */
 const isPrivateOrReserved = (host: string) => listed(RESERVED, host);
 
+/** A URL's host without the brackets of an IPv6 literal. */
+const bareHost = (hostname: string) => hostname.replace(/^\[|\]$/g, '');
+
+/** True unless the URL's host is loopback or an IP literal in a non-public range. */
+export function hasPublicHost(url: string): boolean {
+  const host = bareHost(new URL(url).hostname);
+  return !isLoopback(host) && !isPrivateOrReserved(host);
+}
+
 /** Throws unless `url` is https to a public host, or loopback with `{ allowLocal: true }`. */
 export function assertMintUrl(url: string, { allowLocal = false }: MintUrlOptions = {}): void {
   let parsed: URL;
@@ -47,13 +57,13 @@ export function assertMintUrl(url: string, { allowLocal = false }: MintUrlOption
     throw new Error(`invalid mint URL: ${url}`);
   }
   if (parsed.username || parsed.password) throw new Error(`mint URL must not include credentials: ${parsed.origin}`);
-  const host = parsed.hostname.replace(/^\[|\]$/g, '');
+  const host = bareHost(parsed.hostname);
   if (isLoopback(host)) {
     if (!allowLocal) throw new Error(`local mint URL is not allowed: ${parsed.origin}`);
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') throw new Error(`mint URL must be http or https: ${parsed.origin}`);
     return;
   }
-  if (parsed.protocol !== 'https:') throw new Error(`mint URL must be https: ${parsed.origin}`);
+  if (!isHttpsUrl(url)) throw new Error(`mint URL must be https: ${parsed.origin}`);
   if (isPrivateOrReserved(host)) throw new Error(`mint URL must not be a private or reserved address: ${parsed.origin}`);
 }
 
@@ -66,7 +76,7 @@ export type Lookup = (host: string, options: { all: true }) => Promise<Array<{ a
  * so a public name pointing at an internal address cannot be audited. */
 export async function assertMintAddresses(url: string, { allowLocal = false }: MintUrlOptions = {}, lookup: Lookup = dnsLookup): Promise<void> {
   const { hostname, origin } = new URL(url);
-  const addresses = await lookup(hostname.replace(/^\[|\]$/g, ''), { all: true });
+  const addresses = await lookup(bareHost(hostname), { all: true });
   if (!addresses.length) throw new Error(`mint URL does not resolve: ${origin}`);
   if (!addresses.every(({ address }) => allowedAddress(address, allowLocal))) {
     throw new Error(`mint URL resolves to a private or reserved address: ${origin}`);

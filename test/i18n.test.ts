@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { MESSAGES, pickLanguage, translate } from '../site/i18n.js';
+import { locale, MESSAGES, pickLanguage, translate } from '../site/i18n.js';
+import { CHANGELOG_KEYS, feeStates } from '../site/view.js';
 
 describe('pickLanguage', () => {
   it('prefers a stored en or es over the browser language', () => {
@@ -20,6 +21,14 @@ describe('pickLanguage', () => {
     expect(pickLanguage(null, 'pt-BR')).toBe('en');
     expect(pickLanguage(null, undefined)).toBe('en');
     expect(pickLanguage('fr', 'de')).toBe('en');
+  });
+});
+
+describe('locale', () => {
+  it('formats Spanish as es-AR and everything else as en-US', () => {
+    expect(locale('es')).toBe('es-AR');
+    expect(locale('en')).toBe('en-US');
+    expect(locale('fr')).toBe('en-US');
   });
 });
 
@@ -66,10 +75,28 @@ describe('MESSAGES', () => {
     expect(MESSAGES.es.faqScoreA).toContain('Comisiones: se muestran pero todavía no suman; se van a medir con un retiro real.');
   });
 
+  it('keeps one copy of each text: no message is another message wrapped in a FAQ link', () => {
+    for (const lang of ['en', 'es'] as const) {
+      const texts = new Set(Object.values(MESSAGES[lang]));
+      for (const [key, text] of Object.entries(MESSAGES[lang])) {
+        const inner = /^\[([a-z][a-z0-9-]*)\](.+)\[\/\1\]$/.exec(text)?.[2];
+        expect(inner !== undefined && texts.has(inner), `${lang}.${key}`).toBe(false);
+      }
+    }
+    expect(MESSAGES.en.uptime).toBe('Uptime');
+    expect(MESSAGES.es.uptime).toBe('Tiempo en línea');
+  });
+
   it('never renders a placeholder left unfilled, in any message or language', () => {
     for (const lang of ['en', 'es'] as const) {
       for (const key of Object.keys(MESSAGES.en)) expect(translate(MESSAGES, lang, key, {}), `${lang}.${key}`).not.toMatch(/\{\w+\}/);
     }
+  });
+
+  it('explains the score as a whole number from 0 to 10, rounded down, in both languages', () => {
+    expect(MESSAGES.en.faqScoreA).toContain('Scores are whole numbers from 0 to 10, rounded down: only a mint that passes everything gets 10, and any failure leaves it at 9 or less.');
+    expect(MESSAGES.es.faqScoreA).toContain('Los puntajes son números enteros de 0 a 10, redondeados hacia abajo: solo un mint que cumple todo llega a 10, y cualquier falla lo deja en 9 o menos.');
+    for (const lang of ['en', 'es'] as const) expect(MESSAGES[lang].faqScoreA).not.toMatch(/1[–-]10|1 a 10/);
   });
 
   it('fills the score FAQ from an older ranking.json that has no fees weight', () => {
@@ -115,10 +142,20 @@ describe('fee texts', () => {
       expect(MESSAGES[lang].feesLegend).toMatch(/\[faq-fees\].+\[\/faq-fees\]/);
       expect(MESSAGES[lang]).not.toHaveProperty('feeDeclaredNote');
     }
-    expect(MESSAGES.es.feeDeclared).toContain('declarada');
-    expect(MESSAGES.en.feeDeclared).toContain('declared');
-    expect(MESSAGES.es.feeMeasured).toContain('medida');
-    expect(MESSAGES.en.feeMeasured).toContain('measured');
+    for (const key of ['feeDeclared', 'feeDeclaredFree'] as const) {
+      expect(MESSAGES.es[key], `es.${key}`).toMatch(/^Comisión estimada: .+ · declarada por el mint, aún sin medir$/);
+      expect(MESSAGES.en[key], `en.${key}`).toMatch(/^Estimated fee: .+ · declared by the mint, not measured yet$/);
+    }
+    expect(MESSAGES.es.feesLegend).toMatch(/^Las comisiones «estimadas» /);
+    expect(MESSAGES.en.feesLegend).toMatch(/^“Estimated” fees /);
+    expect(MESSAGES.es.feeMeasured).toMatch(/^Comisión real: .+ · medida con sats reales$/);
+    expect(MESSAGES.en.feeMeasured).toMatch(/^Real fee: .+ · measured with real sats$/);
+    expect(MESSAGES.en.feeNotMeasured).toBe('Fee not measured');
+    expect(MESSAGES.en.feeEstimated).toBe('Estimated fee');
+    expect(MESSAGES.es.feeEstimated).toBe('Comisión estimada');
+    expect(MESSAGES.en.feeMeasuredFlag).toBe('Measured fee');
+    expect(MESSAGES.es.feeMeasuredFlag).toBe('Comisión medida');
+    expect(MESSAGES.es.feeNotMeasured).toBe('Comisión sin medir');
   });
 
   it('has a fees FAQ in index.html that says how fees are measured with real sats', () => {
@@ -126,12 +163,67 @@ describe('fee texts', () => {
     expect(html).toContain('<details id="faq-fees">');
     expect(html).toContain(MESSAGES.en.faqFeesQ);
     expect(html).toContain(MESSAGES.en.faqFeesA);
+    expect(html).toMatch(/<details id="faq-fees">(?:(?!<\/details>)[\s\S])*<ul id="faq-fees-states"/);
     expect(MESSAGES.en.faqFeesA).toContain('100 sats');
     expect(MESSAGES.es.faqFeesA).toContain('100 sats');
     expect(MESSAGES.es.faqFeesA).toContain('contamos con cuántos se quedó');
-    expect(MESSAGES.en.faqFeesA).toContain('counts it as 0');
-    expect(MESSAGES.es.faqFeesA).toContain('la cuenta como 0');
-    expect(MESSAGES.en.faqFeesA).not.toContain('declares nothing');
-    expect(MESSAGES.es.faqFeesA).not.toContain('no declara nada');
+    expect(MESSAGES.en.feeDeclaredFreeFaq).toContain('counts it as 0');
+    expect(MESSAGES.es.feeDeclaredFreeFaq).toContain('la cuenta como 0');
+  });
+
+  it('explains in the FAQ exactly the fee states a card shows, in both languages, without repeating them in prose', () => {
+    const keys = feeStates('en').map((state) => state.key);
+    for (const lang of ['en', 'es'] as const) {
+      expect(feeStates(lang).map((state) => state.key)).toEqual(keys);
+      const explained = Object.keys(MESSAGES[lang]).filter((key) => /^fee\w*Faq$/.test(key));
+      expect(explained.sort(), lang).toEqual(keys.map((key) => `${key}Faq`).sort());
+      for (const { key, vars } of feeStates(lang)) {
+        expect(MESSAGES[lang][`${key}Faq`], `${lang}.${key}Faq`).toBeTruthy();
+        expect(MESSAGES[lang].faqFeesA, `${lang}.${key}`).not.toContain(translate(MESSAGES, lang, key, vars));
+      }
+    }
+  });
+
+});
+
+describe('what\'s new', () => {
+  it('has a title, a close label and the changelog items in both languages, all non-empty', () => {
+    expect(MESSAGES.en.whatsNewTitle).toBe("What's new");
+    expect(MESSAGES.es.whatsNewTitle).toBe('Novedades');
+    expect(MESSAGES.en.closeDialog).toBe('Close');
+    expect(MESSAGES.es.closeDialog).toBe('Cerrar');
+    expect(MESSAGES.en).not.toHaveProperty('closeMint');
+    expect(MESSAGES.es).not.toHaveProperty('closeMint');
+    expect(CHANGELOG_KEYS.length).toBe(3);
+    for (const key of CHANGELOG_KEYS) {
+      expect(MESSAGES.en[key].length, `en.${key}`).toBeGreaterThan(0);
+      expect(MESSAGES.es[key].length, `es.${key}`).toBeGreaterThan(0);
+    }
+  });
+
+  it('summarizes the score ring, the card detail on desktop and touch, and the fee flags with the NUT-02 estimate', () => {
+    expect(MESSAGES.en.whatsNewScore).toMatch(/0 to 10/);
+    expect(MESSAGES.es.whatsNewScore).toMatch(/0 a 10/);
+    expect(MESSAGES.en.whatsNewCards.toLowerCase()).toMatch(/dialog|modal/);
+    expect(MESSAGES.en.whatsNewCards.toLowerCase()).toMatch(/accordion/);
+    expect(MESSAGES.es.whatsNewCards.toLowerCase()).toMatch(/modal/);
+    expect(MESSAGES.es.whatsNewCards.toLowerCase()).toMatch(/acorde[oó]n/);
+    expect(MESSAGES.en.whatsNewFees.toLowerCase()).toMatch(/estimated|unmeasured|measured/);
+    expect(MESSAGES.en.whatsNewFees).toMatch(/NUT-02/);
+    expect(MESSAGES.es.whatsNewFees.toLowerCase()).toMatch(/estimada|sin medir|medida/);
+    expect(MESSAGES.es.whatsNewFees).toMatch(/NUT-02/);
+  });
+
+  it('wires a header button and a shared what\'s-new dialog in index.html, with no hardcoded copy in the list', () => {
+    const html = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
+    expect(html).toMatch(/<button type="button" class="whats-new-open" id="whats-new-open"[^>]*data-i18n-aria="whatsNewTitle"[^>]*data-i18n-title="whatsNewTitle"/);
+    expect(html).toMatch(/<nav class="langs"/);
+    expect(html.indexOf('id="whats-new-open"')).toBeLessThan(html.indexOf('class="langs"'));
+    expect(html).toContain('id="whats-new"');
+    expect(html).toContain('id="whats-new-title"');
+    expect(html).toContain('data-i18n="whatsNewTitle"');
+    expect(html).toContain('id="whats-new-close"');
+    expect(html).toContain('data-i18n-aria="closeDialog"');
+    expect(html).toMatch(/<ul id="whats-new-list" class="whats-new-list"><\/ul>/);
   });
 });

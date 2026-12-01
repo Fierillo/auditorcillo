@@ -14,6 +14,12 @@
     <div class="topbar-inner">
       <a class="topbar-mark" href="#top" data-i18n-aria="heading">
       </a>
+      <div class="topbar-actions">
+      <button type="button" class="whats-new-open" id="whats-new-open" aria-haspopup="dialog" aria-controls="whats-new" aria-expanded="false" data-i18n-aria="whatsNewTitle" data-i18n-title="whatsNewTitle">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path fill="currentColor" d="M12 2.1 13.4 8.4 19.8 9.7 15.2 13.8 16.6 20.2 12 16.9 7.4 20.2 8.8 13.8 4.2 9.7 10.6 8.4z"/>
+        </svg>
+      </button>
       <nav class="langs" data-i18n-aria="language">
         <button type="button" data-lang="en" data-i18n-aria="langEn">
           <span>EN</span>
@@ -51,6 +57,7 @@
           <span>ES</span>
         </button>
       </nav>
+      </div>
     </div>
   </header>
   <div class="page">
@@ -69,7 +76,7 @@
     <p id="updated" class="updated"></p>
     <a class="faq-link" href="#faq-score" data-i18n="faqScoreLink">How is this calculated?</a>
   </div>
-  <p id="fees-legend" class="legend">“Declared” fees are what each mint says it charges; we have not measured them with real sats yet. <a class="faq-link" href="#faq-fees">How are they measured?</a></p>
+  <p id="fees-legend" class="legend">“Estimated” fees come from what each mint declares it charges; we have not measured them with real sats yet. <a class="faq-link" href="#faq-fees">How are they measured?</a></p>
   <div class="search">
     <div class="search-field">
       <label class="sr-only" for="search" data-i18n="searchLabel">Search mints</label>
@@ -96,7 +103,8 @@
     </details>
     <details id="faq-fees">
       <summary data-i18n="faqFeesQ">How are fees shown and measured?</summary>
-      <p class="faq-a" data-i18n="faqFeesA">For now we show the fee each mint declares: how much it charges for every token you spend (for example, “0.1 sat per token”). When you pay, the mint adds up the fee of every token and rounds up to a whole sat. This is what the mint says, not something we checked, so it is marked “declared” and does not count toward the score yet. Next we will measure it for real: we load 100 sats into the mint, withdraw them and count how many it kept. That figure is marked “measured” and will count toward the score. If the mint leaves the fee blank, the protocol counts it as 0, so it shows “No fee · declared”. “Not measured” only appears when we could not read the mint yet.</p>
+      <p class="faq-a" data-i18n="faqFeesA">For now we show the fee each mint declares: how much it charges for every token you spend. When you pay, the mint adds up the fee of every token and rounds up to a whole sat. Next we will measure it for real: we load 100 sats into the mint, withdraw them and count how many it kept. A card shows one of these fees:</p>
+      <ul id="faq-fees-states" class="faq-a faq-states"></ul>
     </details>
     <details id="faq-update">
       <summary data-i18n="faqUpdateQ">How often is the ranking updated?</summary>
@@ -116,6 +124,19 @@
     <p id="footer-credit">With 🧡 by <a href="https://github.com/Fierillo" target="_blank" rel="noopener noreferrer">Fierillo</a></p>
   </footer>
   </div>
+  <dialog id="mint-dialog" class="site-dialog mint-dialog" aria-labelledby="mint-dialog-title">
+    <div class="site-dialog-panel">
+      <button type="button" class="site-dialog-close" id="mint-dialog-close" data-i18n-aria="closeDialog">×</button>
+      <div id="mint-dialog-body"></div>
+    </div>
+  </dialog>
+  <dialog id="whats-new" class="site-dialog" aria-labelledby="whats-new-title">
+    <div class="site-dialog-panel">
+      <button type="button" class="site-dialog-close" id="whats-new-close" data-i18n-aria="closeDialog">×</button>
+      <h2 id="whats-new-title" class="whats-new-title" data-i18n="whatsNewTitle">What's new</h2>
+      <ul id="whats-new-list" class="whats-new-list"></ul>
+    </div>
+  </dialog>
   <script type="module" src="app.js"></script>
 </body>
 </html>

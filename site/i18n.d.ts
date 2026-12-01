@@ -6,3 +6,4 @@ export function translate(
   key: string,
   vars?: Record<string, string | number>,
 ): string;
+export function locale(lang: string): 'es-AR' | 'en-US';

@@ -1,5 +1,18 @@
 export function scoreTier(score: number): 'high' | 'mid' | 'low';
-export function barPercent(value: number | null | undefined): number;
+export function scoreRing(score: number | null | undefined): {
+  hue: number;
+  stroke: string;
+  linecap: 'butt';
+  strokeWidth: number;
+  radius: number;
+  size: number;
+  cx: number;
+  cy: number;
+  rotate: number;
+  label: string;
+  dashArray: string;
+  segments: Array<{ filled: boolean; dashOffset: number }>;
+};
 export function isScoredPart(weight: number | null | undefined): boolean;
 export function partPercent(
   part: number | null | undefined,
@@ -9,7 +22,9 @@ export function feeView(
   fees: { keptPct?: unknown } | null | undefined,
   inputFeePpk: unknown,
   lang: string,
-): { key: 'feeMeasured' | 'feeDeclared' | 'feeDeclaredFree' | 'partNotMeasured'; vars: Record<string, string> };
+): { key: 'feeMeasured' | 'feeDeclared' | 'feeDeclaredFree' | 'feeNotMeasured'; vars: Record<string, string> };
+export function feeFlag(fee: { key: string }): { key: 'feeEstimated' | 'feeNotMeasured' | 'feeMeasuredFlag'; tier: 'mid' | 'fail' | 'ok' };
+export function feeStates(lang: string): Array<ReturnType<typeof feeView>>;
 export function partCell<F>(
   part: string,
   value: number | null | undefined,
@@ -17,13 +32,14 @@ export function partCell<F>(
   fee: F,
 ): { text: F | { key: 'partNotMeasured'; vars: Record<string, string> } | null; percent: number | null };
 export function formatScore(value: number | null | undefined): string;
+export function formatMeasure(value: number | null | undefined, unit: (text: string) => string): string;
+export function formatPercent(value: number | null | undefined): string;
 export function checkSummary(
   checks: Record<string, { ok: boolean }> | null | undefined,
   unrun?: readonly number[] | null,
 ): { passed: number; total: number };
 export function isHighlightedRank(index: number, total: number): boolean;
 export function checkTier(passed: number, total: number): 'ok' | 'mid' | 'fail' | null;
-export function toTen(value: number | null | undefined, max: number | null | undefined): number | null;
 export function normalizeQuery(value: string | null | undefined): string;
 export function matchesMint(
   name: string | null | undefined,
@@ -31,11 +47,17 @@ export function matchesMint(
   query: string | null | undefined,
 ): boolean;
 export function mintInitials(name: string | null | undefined, url: string | null | undefined): string;
-export function isSafeIconUrl(value: string | null | undefined): boolean;
 export type LinkedTextPart =
   | { type: 'text'; value: string }
   | { type: 'link'; id: string; value: string };
 export function parseLinkedText(text: string | null | undefined): LinkedTextPart[];
+export function runFacts(m: { history?: readonly unknown[]; version?: string | null }): Array<{ key: string; value: string | null }>;
+export const HOVER_MEDIA: string;
+export function toggleExpanded(expanded: ReadonlySet<string>, url: string): Set<string>;
+export function expandedAfterModeChange(expanded: ReadonlySet<string>, mode: { hoverCapable: boolean; dialogUrl: string | null }): Set<string>;
+export const LIT_BY_FOCUS: string;
+export function openedByPointer(event: { detail?: number } | null | undefined): boolean;
+export function plainText(text: string | null | undefined): string;
 export function openFaqTarget(hash: string, root: { getElementById?: (id: string) => { tagName: string; closest?: (selector: string) => { open: boolean } | null } | null; querySelectorAll?: (selector: string) => Iterable<{ open: boolean }> }): boolean;
 export function headerMorph(
   scrollY: number,
@@ -47,3 +69,22 @@ export function splitChecks<T>(checks: Record<string, T> | null | undefined): {
   cycleChecks: Array<[string, T]>;
 };
 export function formatBuenosAiresTime(iso: string | null | undefined, lang: string): string | null;
+export const IGNITE_VARIANTS: number;
+export function pickIgnite(previous: number | undefined, rng?: () => number): number;
+/** Bumped when the what's-new list is replaced for a new dev → master pass. */
+export const CHANGELOG_VERSION: string;
+export const CHANGELOG_STORAGE_KEY: string;
+/** i18n keys of the items for the current pass only; not a running history. */
+export const CHANGELOG_KEYS: readonly ['whatsNewScore', 'whatsNewCards', 'whatsNewFees'];
+export function shouldShowChangelog(
+  storage: { getItem(key: string): string | null } | null | undefined,
+  version?: string,
+): boolean;
+export function markChangelogSeen(
+  storage: { setItem(key: string, value: string): void } | null | undefined,
+  version?: string,
+): void;
+export function isDialogBackdrop(
+  event: { target?: unknown; currentTarget?: unknown } | null | undefined,
+): boolean;
+

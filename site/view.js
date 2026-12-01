@@ -1,4 +1,6 @@
 import { isFeePpk, isKeptPct } from './fees.js';
+import { locale } from './i18n.js';
+import { scoreTen } from './score.js';
 
 export function scoreTier(score) {
   if (score >= 80) return 'high';
@@ -6,9 +8,48 @@ export function scoreTier(score) {
   return 'low';
 }
 
-export function barPercent(value) {
+function barPercent(value) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return 0;
   return Math.min(100, Math.max(0, value));
+}
+
+const RING_SIZE = 120;
+const RING_STROKE = 12;
+const RING_SEGMENTS = 10;
+const RING_GAP = 0.2;
+const RING_HUE_GREEN = 142;
+const RING_HUE_AMBER = 48;
+const RING_AMBER_AT = 0.55;
+
+/** Hue of the score ring: red at 0, amber/yellow around 5–6, green at 10. */
+function ringHue(fraction) {
+  if (fraction <= RING_AMBER_AT) return (RING_HUE_AMBER / RING_AMBER_AT) * fraction;
+  return RING_HUE_AMBER + (RING_HUE_GREEN - RING_HUE_AMBER) * ((fraction - RING_AMBER_AT) / (1 - RING_AMBER_AT));
+}
+
+/** Geometry, color and 10 segments of the thick SVG score ring for a whole 0–10 score: one full segment per point,
+ * and one red segment at 0 so the ring can still ignite. */
+export function scoreRing(score) {
+  const radius = (RING_SIZE - RING_STROKE) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const whole = scoreTen(score, 10) ?? 0;
+  const hue = ringHue(whole / RING_SEGMENTS);
+  const slot = circumference / RING_SEGMENTS;
+  const lit = Math.max(1, whole);
+  return {
+    hue,
+    stroke: `hsl(${hue}, 72%, 56%)`,
+    linecap: 'butt',
+    strokeWidth: RING_STROKE,
+    radius,
+    size: RING_SIZE,
+    cx: RING_SIZE / 2,
+    cy: RING_SIZE / 2,
+    rotate: -90,
+    label: formatScore(whole),
+    dashArray: `${slot * (1 - RING_GAP)} ${circumference}`,
+    segments: Array.from({ length: RING_SEGMENTS }, (_, index) => ({ filled: index < lit, dashOffset: -index * slot })),
+  };
 }
 
 /** A part counts toward the score only with a positive weight; otherwise it is shown as not measured. */
@@ -23,12 +64,38 @@ export function partPercent(part, weight) {
 
 /** The fees cell: a fee measured with real sats wins; else the NUT-02 fee the mint declares (thousandths of a sat per token); else not measured. */
 export function feeView(fees, inputFeePpk, lang) {
-  const number = (value, digits) => value.toLocaleString(lang === 'es' ? 'es-AR' : 'en-US', { maximumFractionDigits: digits });
+  const number = (value, digits) => value.toLocaleString(locale(lang), { maximumFractionDigits: digits });
   const kept = fees?.keptPct;
   if (isKeptPct(kept)) return { key: 'feeMeasured', vars: { pct: number(kept, 2) } };
   if (inputFeePpk === 0) return { key: 'feeDeclaredFree', vars: {} };
   if (isFeePpk(inputFeePpk)) return { key: 'feeDeclared', vars: { sats: number(inputFeePpk / 1000, 3) } };
-  return { key: 'partNotMeasured', vars: {} };
+  return { key: 'feeNotMeasured', vars: {} };
+}
+
+/** How many neon ignitions styles.css defines (`neon-0`…, picked through `data-ignite`). */
+export const IGNITE_VARIANTS = 5;
+
+/** A random neon ignition for a card, never the one it just used. `rng` returns a number in [0, 1). */
+export function pickIgnite(previous, rng = Math.random) {
+  const hasPrevious = Number.isInteger(previous) && previous >= 0 && previous < IGNITE_VARIANTS;
+  const choices = hasPrevious ? IGNITE_VARIANTS - 1 : IGNITE_VARIANTS;
+  const r = rng();
+  const unit = Number.isFinite(r) ? Math.min(Math.max(r, 0), 1 - Number.EPSILON) : 0;
+  const pick = Math.floor(unit * choices);
+  return hasPrevious && pick >= previous ? pick + 1 : pick;
+}
+
+/** The flag every fee state wears in the card and the dialog: its i18n key and chip tier. Only the flag takes the fee's
+ * color (estimated yellow, not measured red, measured green); the ring and the tone come from the score alone. */
+export function feeFlag(fee) {
+  if (fee.key === 'feeMeasured') return { key: 'feeMeasuredFlag', tier: 'ok' };
+  if (fee.key === 'feeNotMeasured') return { key: 'feeNotMeasured', tier: 'fail' };
+  return { key: 'feeEstimated', tier: 'mid' };
+}
+
+/** One example of every state feeView shows, in the order the fees FAQ explains them. */
+export function feeStates(lang) {
+  return [feeView(null, 100, lang), feeView(null, 0, lang), feeView({ keptPct: 2 }, null, lang), feeView(null, null, lang)];
 }
 
 /** A score part's cell: fees always show `fee` (a feeView); the bar shows only when the part weighs in the score.
@@ -43,6 +110,15 @@ export function formatScore(value) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
   return (Math.round(value * 10) / 10).toString();
 }
+
+/** A measurement formatted like a score and handed to `unit`, or a dash when there is none. */
+export function formatMeasure(value, unit) {
+  const text = formatScore(value);
+  return text === '—' ? text : unit(text);
+}
+
+/** A percentage formatted like a score, with a % sign; a dash when there is none. */
+export const formatPercent = (value) => formatMeasure(value, (text) => `${text}%`);
 
 export function checkSummary(checks, unrun) {
   const list = Object.values(checks ?? {});
@@ -59,15 +135,6 @@ export function checkTier(passed, total) {
   if (passed === total) return 'ok';
   if (passed === 0) return 'fail';
   return 'mid';
-}
-
-export function toTen(value, max) {
-  if (typeof value !== 'number' || typeof max !== 'number' || !Number.isFinite(value) || !Number.isFinite(max) || max <= 0) {
-    return null;
-  }
-  if (value <= 0) return 0;
-  const scaled = Math.round((value / max) * 100) / 10;
-  return Math.min(10, Math.max(1, scaled));
 }
 
 export function normalizeQuery(value) {
@@ -104,16 +171,6 @@ export function mintInitials(name, url) {
   return '?';
 }
 
-export function isSafeIconUrl(value) {
-  if (typeof value !== 'string' || !value) return false;
-  try {
-    const parsed = new URL(value);
-    return parsed.protocol === 'https:' && !parsed.username && !parsed.password;
-  } catch {
-    return false;
-  }
-}
-
 const LINK_TOKEN = /\[([a-z][a-z0-9-]*)\](.+?)\[\/\1\]/g;
 
 /** Splits i18n strings with [id]label[/id] tokens into text and link parts. */
@@ -130,6 +187,43 @@ export function parseLinkedText(text) {
   }
   if (last < text.length) parts.push({ type: 'text', value: text.slice(last) });
   return parts;
+}
+
+/** The run count and the mint's software, each with its i18n label key; value null when the mint did not say its software. */
+export function runFacts(m) {
+  return [
+    { key: 'runs', value: String(m.history?.length ?? 0) },
+    { key: 'software', value: m.version || null },
+  ];
+}
+
+/** The one query that splits devices: with hover a card peeks and opens the dialog; without it (touch) it opens in place. */
+export const HOVER_MEDIA = '(hover: hover)';
+
+/** The set of open accordion cards with `url` opened or closed; the old set is left as it was. */
+export function toggleExpanded(expanded, url) {
+  const next = new Set(expanded);
+  if (!next.delete(url)) next.add(url);
+  return next;
+}
+
+/** Open accordion cards after the device mode changes: none on a hover device, and on touch the dialog's mint opens in place. */
+export function expandedAfterModeChange(expanded, { hoverCapable, dialogUrl }) {
+  if (hoverCapable) return new Set();
+  return dialogUrl ? new Set([...expanded, dialogUrl]) : new Set(expanded);
+}
+
+/** A card lights up under the pointer or with keyboard focus inside it; never for focus a mouse click or a closing dialog left behind. */
+export const LIT_BY_FOCUS = ':has(:focus-visible)';
+
+/** Whether a click came from a mouse or a tap (detail counts the presses) rather than Enter or Space on the button (detail 0). */
+export function openedByPointer(event) {
+  return (event?.detail ?? 0) > 0;
+}
+
+/** The words of an i18n string with its [id]label[/id] link tokens dropped, for places that cannot hold a link. */
+export function plainText(text) {
+  return parseLinkedText(text).map((part) => part.value).join('');
 }
 
 /** Opens the <details> that a #faq- hash points at and closes the rest. Returns whether one was opened. */
@@ -179,5 +273,39 @@ export function formatBuenosAiresTime(iso, lang) {
   if (typeof iso !== 'string' || !iso.trim()) return null;
   const ms = Date.parse(iso);
   if (!Number.isFinite(ms)) return null;
-  return new Date(ms).toLocaleString(lang === 'es' ? 'es-AR' : 'en-GB', { timeZone: 'America/Argentina/Buenos_Aires' });
+  return new Date(ms).toLocaleString(locale(lang), { timeZone: 'America/Argentina/Buenos_Aires' });
 }
+
+/**
+ * What's-new copy for the current dev → master pass only. On each release,
+ * replace the previous entries (do not append a history) and bump this so
+ * returning visitors see the new list once.
+ */
+export const CHANGELOG_VERSION = '2026-12-01';
+export const CHANGELOG_STORAGE_KEY = 'auditorcillo-changelog';
+/** i18n keys of the items shown in this pass; drop the previous pass's keys. */
+export const CHANGELOG_KEYS = ['whatsNewScore', 'whatsNewCards', 'whatsNewFees'];
+
+/** Whether the what's-new dialog should open on arrival. A blocked or missing store never auto-opens. */
+export function shouldShowChangelog(storage, version = CHANGELOG_VERSION) {
+  try {
+    return storage.getItem(CHANGELOG_STORAGE_KEY) !== version;
+  } catch {
+    return false;
+  }
+}
+
+/** Records that this changelog version has been seen. A blocked or missing store is ignored. */
+export function markChangelogSeen(storage, version = CHANGELOG_VERSION) {
+  try {
+    storage.setItem(CHANGELOG_STORAGE_KEY, version);
+  } catch {
+    /* storage blocked or missing */
+  }
+}
+
+/** A click on the <dialog> backdrop, not on the panel inside it. */
+export function isDialogBackdrop(event) {
+  return !!event && event.target === event.currentTarget;
+}
+
