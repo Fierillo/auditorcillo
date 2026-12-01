@@ -37,7 +37,7 @@ export type Observation = {
   scam?: boolean;
   /** A payment may exist and the cycle never ended in the melt: never scores above an honest mint. */
   pending?: boolean;
-  /** What the mint kept, in % of a real withdrawal (load 100 sats, withdraw them, count what is missing); input fees included. */
+  /** What the mint kept, as a percentage of a real withdrawal; input fees included. */
   fees?: { keptPct: number };
 };
 /** `total` is the whole 0–10 score (see site/score.js); `parts` keep the exact points behind it. */

@@ -168,11 +168,24 @@ describe('fee texts', () => {
     expect(html).toContain(MESSAGES.en.faqFeesQ);
     expect(html).toContain(MESSAGES.en.faqFeesA);
     expect(html).toMatch(/<details id="faq-fees">(?:(?!<\/details>)[\s\S])*<ul id="faq-fees-states"/);
-    expect(MESSAGES.en.faqFeesA).toContain('100 sats');
-    expect(MESSAGES.es.faqFeesA).toContain('100 sats');
-    expect(MESSAGES.es.faqFeesA).toContain('contamos con cuántos se quedó');
+    for (const lang of ['en', 'es'] as const) {
+      expect(MESSAGES[lang].faqFeesA, lang).not.toMatch(/100\s*sats?/i);
+      expect(MESSAGES[lang].feeMeasuredFaq, lang).not.toMatch(/100\s*sats?/i);
+    }
+    expect(MESSAGES.en.faqFeesA).toMatch(/percentage/i);
+    expect(MESSAGES.en.faqFeesA).toMatch(/real withdrawal/i);
+    expect(MESSAGES.es.faqFeesA).toMatch(/porcentaje/i);
+    expect(MESSAGES.es.faqFeesA).toMatch(/retiro real/);
+    expect(MESSAGES.en.feeMeasuredFaq).toMatch(/percentage/i);
+    expect(MESSAGES.en.feeMeasuredFaq).toMatch(/real withdrawal/i);
+    expect(MESSAGES.es.feeMeasuredFaq).toMatch(/porcentaje/i);
+    expect(MESSAGES.es.feeMeasuredFaq).toMatch(/retiro real/);
     expect(MESSAGES.en.feeDeclaredFreeFaq).toContain('counts it as 0');
     expect(MESSAGES.es.feeDeclaredFreeFaq).toContain('la cuenta como 0');
+    expect(MESSAGES.en.feeDeclaredFreeFaq).toMatch(/not measured it with real sats/i);
+    expect(MESSAGES.es.feeDeclaredFreeFaq).toMatch(/no la medimos con sats reales/);
+    expect(MESSAGES.en.feeDeclaredFreeFaq).toMatch(/does not count toward the score/);
+    expect(MESSAGES.es.feeDeclaredFreeFaq).toMatch(/no suma al puntaje/);
   });
 
   it('explains in the FAQ exactly the fee states a card shows, in both languages, without repeating them in prose', () => {

@@ -30,11 +30,11 @@ export const MESSAGES = {
       'Scores are whole numbers from 0 to 10, rounded down: only a mint that passes everything gets 10, and any failure leaves it at 9 or less. A mint that accepts spent tokens or publishes invalid keysets scores 0. The overall score combines availability {availability} %, announced NUT compliance {nuts} %, keyset consistency {keysets} %, and info and contact {info} %. Availability is the 7-day uptime times a latency factor (full credit when the mint is fast, half when it is slow). Fees: shown but not counted yet; they will be measured with a real withdrawal.',
     faqFeesQ: 'How are fees shown and measured?',
     faqFeesA:
-      'For now we show the fee each mint declares: how much it charges for every token you spend. When you pay, the mint adds up the fee of every token and rounds up to a whole sat. Next we will measure it for real: we load 100 sats into the mint, withdraw them and count how many it kept. A card shows one of these fees:',
+      'For now we show the fee each mint declares: how much it charges for every token you spend. When you pay, the mint adds up the fee of every token and rounds up to a whole sat. Next we will measure it for real: on a real withdrawal we record what percentage the mint kept. A card shows one of these fees:',
     faqFeesExample: 'For example: {text}.',
     feeDeclaredFaq: 'The mint publishes what it charges for every token (NUT-02) and we estimate the fee from it; we have not checked it with real sats, so it does not count toward the score yet.',
-    feeDeclaredFreeFaq: 'The mint leaves the fee blank and the protocol counts it as 0.',
-    feeMeasuredFaq: 'It shows how many of the 100 sats the mint kept on a real withdrawal; this one will count toward the score.',
+    feeDeclaredFreeFaq: 'The mint leaves the fee blank and the protocol counts it as 0; we have not measured it with real sats yet, so it does not count toward the score yet.',
+    feeMeasuredFaq: 'It shows what percentage the mint kept on a real withdrawal; this one will count toward the score.',
     feeNotMeasuredFaq: 'We could not read the fee the mint declares yet.',
     faqCashuQ: 'What is Cashu, and what is a mint?',
     faqCashuA:
@@ -131,11 +131,11 @@ export const MESSAGES = {
       'Los puntajes son números enteros de 0 a 10, redondeados hacia abajo: solo un mint que cumple todo llega a 10, y cualquier falla lo deja en 9 o menos. Un mint que acepta tokens gastados o publica keysets inválidos queda en 0. El puntaje general combina disponibilidad {availability} %, cumplimiento de NUTs anunciados {nuts} %, consistencia de keysets {keysets} %, e info y contacto {info} %. La disponibilidad es el tiempo en línea de los últimos 7 días por un factor de latencia (crédito completo cuando el mint responde rápido, la mitad cuando es lento). Comisiones: se muestran pero todavía no suman; se van a medir con un retiro real.',
     faqFeesQ: '¿Cómo se ven y cómo se miden las comisiones?',
     faqFeesA:
-      'Por ahora mostramos la comisión que declara cada mint: cuánto cobra por cada token que gastás. Al pagar, el mint suma la comisión de todos los tokens y redondea hacia arriba al sat entero. Después la vamos a medir de verdad: cargamos 100 sats en el mint, los retiramos y contamos con cuántos se quedó. Una tarjeta muestra una de estas comisiones:',
+      'Por ahora mostramos la comisión que declara cada mint: cuánto cobra por cada token que gastás. Al pagar, el mint suma la comisión de todos los tokens y redondea hacia arriba al sat entero. Después la vamos a medir de verdad: en un retiro real anotamos qué porcentaje se quedó el mint. Una tarjeta muestra una de estas comisiones:',
     faqFeesExample: 'Por ejemplo: {text}.',
     feeDeclaredFaq: 'El mint publica cuánto cobra por cada token (NUT-02) y con eso estimamos la comisión; no la comprobamos con sats reales, así que todavía no suma al puntaje.',
-    feeDeclaredFreeFaq: 'El mint deja la comisión en blanco y el protocolo la cuenta como 0.',
-    feeMeasuredFaq: 'Indica con cuántos de los 100 sats se quedó el mint en un retiro real; esta sí va a sumar al puntaje.',
+    feeDeclaredFreeFaq: 'El mint deja la comisión en blanco y el protocolo la cuenta como 0; todavía no la medimos con sats reales, así que todavía no suma al puntaje.',
+    feeMeasuredFaq: 'Indica qué porcentaje se quedó el mint en un retiro real; esta sí va a sumar al puntaje.',
     feeNotMeasuredFaq: 'Todavía no pudimos leer la comisión que declara el mint.',
     faqCashuQ: '¿Qué es Cashu y qué es un mint?',
     faqCashuA:
