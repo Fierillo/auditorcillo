@@ -36,6 +36,12 @@ import {
 } from './view.js';
 import { scoreTen, scoreTotal } from './score.js';
 import { isHttpsUrl } from './urls.js';
+import {
+  createIgnitePlayer,
+  openAudioContext,
+  readSoundMuted,
+  writeSoundMuted,
+} from './sound.js';
 
 const STORAGE_KEY = 'auditorcillo-lang';
 const CREATION_BLOCK = { height: 976083, hash: '000000000000000000020655834cd975ec2b84b30a0e9c0fc95c93fd189e8161' };
@@ -139,6 +145,7 @@ function applyStatic() {
   for (const node of document.querySelectorAll('[data-i18n-title]')) node.setAttribute('title', t(node.dataset.i18nTitle));
   for (const node of document.querySelectorAll('[data-i18n-placeholder]')) node.setAttribute('placeholder', t(node.dataset.i18nPlaceholder));
   fillWhatsNew();
+  applySoundButton();
   for (const btn of document.querySelectorAll('[data-lang]')) btn.setAttribute('aria-pressed', String(btn.dataset.lang === lang));
   const intro = document.querySelector('.tagline');
   if (intro) appendLinked(intro, t('intro'), FAQ_HREFS);
@@ -462,13 +469,25 @@ function renderMint(m, i, weights, view) {
   const card = el('li', '', 'card');
   if (m.score.alerts.length) card.classList.add('has-fraud');
   card.dataset.url = m.url;
-  /** The card starts with a random neon ignition and picks a new one each time it lights up (not while it already is). */
-  const reignite = () => { card.dataset.ignite = String(pickIgnite(Number(card.dataset.ignite))); };
-  reignite();
-  card.addEventListener('mouseenter', () => { if (!card.matches(LIT_BY_FOCUS)) reignite(); });
+  /** The card starts with a random neon ignition and picks a new one, with its sound, each time it lights up (not while it already is). */
+  const reignite = (play) => {
+    const index = pickIgnite(Number(card.dataset.ignite));
+    card.dataset.ignite = String(index);
+    if (play) igniteSound.play(index);
+  };
+  reignite(false);
+  card.addEventListener('mouseenter', () => { if (!card.matches(LIT_BY_FOCUS)) reignite(true); });
   card.addEventListener('focusin', (event) => {
-    if (card.matches(LIT_BY_FOCUS) && !card.contains(event.relatedTarget) && !card.matches(':hover')) reignite();
+    if (card.matches(LIT_BY_FOCUS) && !card.contains(event.relatedTarget) && !card.matches(':hover')) reignite(true);
   });
+  const silence = (event) => {
+    const next = event.relatedTarget;
+    if (next instanceof Node && card.contains(next)) return;
+    if (card.matches(`:hover, ${LIT_BY_FOCUS}`)) return;
+    igniteSound.stop();
+  };
+  card.addEventListener('mouseleave', silence);
+  card.addEventListener('focusout', silence);
 
   const nameText = mintName(m);
   const { ring, fee } = view;
@@ -578,6 +597,36 @@ const changelog = document.getElementById('whats-new');
 const changelogOpen = document.getElementById('whats-new-open');
 /** localStorage itself throws when the browser blocks storage; then the changelog never auto-opens. */
 const changelogStore = (() => { try { return window.localStorage; } catch { return null; } })();
+const soundStore = changelogStore;
+let soundMuted = readSoundMuted(soundStore);
+let audioCtx = null;
+const getAudioContext = () => {
+  if (!audioCtx) audioCtx = openAudioContext();
+  return audioCtx;
+};
+const igniteSound = createIgnitePlayer({
+  getContext: getAudioContext,
+  now: () => getAudioContext()?.currentTime ?? 0,
+  isMuted: () => soundMuted,
+  reducedMotion: () => reducedMotion.matches,
+});
+const soundToggle = document.getElementById('sound-toggle');
+function applySoundButton() {
+  if (!soundToggle) return;
+  soundToggle.setAttribute('aria-pressed', String(!soundMuted));
+  const label = t(soundMuted ? 'soundOff' : 'soundOn');
+  soundToggle.setAttribute('aria-label', label);
+  soundToggle.setAttribute('title', label);
+}
+soundToggle?.addEventListener('click', () => {
+  soundMuted = !soundMuted;
+  writeSoundMuted(soundStore, soundMuted);
+  igniteSound.setMuted(soundMuted);
+  applySoundButton();
+});
+const unlockSound = () => { igniteSound.unlock(); };
+document.addEventListener('pointerdown', unlockSound);
+document.addEventListener('keydown', unlockSound);
 
 function bindDialog(node) {
   node.querySelector('.site-dialog-close').addEventListener('click', () => node.close());

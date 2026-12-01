@@ -70,7 +70,8 @@ body {
   align-items: center;
   gap: .15rem;
 }
-.whats-new-open {
+.whats-new-open,
+.sound-toggle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -84,12 +85,17 @@ body {
   color: var(--muted);
 }
 .whats-new-open:hover,
-.whats-new-open[aria-expanded="true"] { color: var(--accent); }
-.whats-new-open svg {
+.whats-new-open[aria-expanded="true"],
+.sound-toggle:hover,
+.sound-toggle[aria-pressed="true"] { color: var(--accent); }
+.whats-new-open svg,
+.sound-toggle svg {
   display: block;
   width: 1.2rem;
   height: 1.2rem;
 }
+.sound-toggle[aria-pressed="true"] .sound-off,
+.sound-toggle[aria-pressed="false"] .sound-on { display: none; }
 .page {
   max-width: var(--page-w);
   margin: 0 auto;
@@ -159,6 +165,7 @@ h1.docked .wordmark { visibility: hidden; }
 .topbar-mark:focus-visible,
 .langs button:focus-visible,
 .whats-new-open:focus-visible,
+.sound-toggle:focus-visible,
 .faq summary:focus-visible,
 .faq-link:focus-visible,
 .mint-site:focus-visible,

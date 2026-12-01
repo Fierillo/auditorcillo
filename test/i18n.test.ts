@@ -227,3 +227,21 @@ describe('what\'s new', () => {
     expect(html).toMatch(/<ul id="whats-new-list" class="whats-new-list"><\/ul>/);
   });
 });
+
+describe('neon sound toggle', () => {
+  it('labels the header sound button in both languages', () => {
+    expect(MESSAGES.en.soundOn).toBe('Neon sound on');
+    expect(MESSAGES.en.soundOff).toBe('Neon sound off');
+    expect(MESSAGES.es.soundOn).toBe('Sonido de neón activado');
+    expect(MESSAGES.es.soundOff).toBe('Sonido de neón desactivado');
+  });
+
+  it('places a compact sound button in the header actions, before the language switch', () => {
+    const html = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
+    expect(html).toMatch(/<button type="button" class="sound-toggle" id="sound-toggle"[^>]*aria-pressed="true"/);
+    expect(html).toContain('class="sound-on"');
+    expect(html).toContain('class="sound-off"');
+    expect(html.indexOf('id="sound-toggle"')).toBeLessThan(html.indexOf('class="langs"'));
+    expect(html.indexOf('id="sound-toggle"')).toBeGreaterThan(html.indexOf('class="topbar-actions"'));
+  });
+});
