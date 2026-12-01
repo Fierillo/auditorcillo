@@ -23,6 +23,7 @@ export function feeView(
   inputFeePpk: unknown,
   lang: string,
 ): { key: 'feeMeasured' | 'feeDeclared' | 'feeDeclaredFree' | 'feeNotMeasured'; vars: Record<string, string> };
+export function feeFlag(fee: { key: string }): 'feeEstimated' | 'feeNotMeasured' | null;
 export function endsInFeeAlert(total: number, fee: ReturnType<typeof feeView>): boolean;
 export function mintTone(view: { total: number; ring: { stroke: string }; fee: ReturnType<typeof feeView> }): { ringColor: string; feeAlert: boolean };
 export function feeStates(lang: string): Array<ReturnType<typeof feeView>>;

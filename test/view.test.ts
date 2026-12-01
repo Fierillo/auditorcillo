@@ -5,6 +5,7 @@ import {
   checkSummary,
   checkTier,
   endsInFeeAlert,
+  feeFlag,
   feeStates,
   feeView,
   partCell,
@@ -349,35 +350,49 @@ describe('feeView', () => {
   });
 });
 
-describe('endsInFeeAlert', () => {
-  const unmeasured = { key: 'feeNotMeasured', vars: {} } as const;
+describe('fee trust', () => {
+  const declared = feeView(null, 100, 'en');
+  const free = feeView(null, 0, 'en');
+  const unmeasured = feeView(null, null, 'en');
+  const measured = feeView({ keptPct: 2 }, 100, 'en');
+  const untrusted = [declared, free, unmeasured];
 
-  it('never turns a red (low) score yellow: red wins over an unmeasured fee, fraud and 0 included', () => {
-    for (let total = 0; total <= 10; total += 1) {
-      if (scoreTier(total * 10) === 'low') expect(endsInFeeAlert(total, unmeasured), String(total)).toBe(false);
-    }
-    expect(endsInFeeAlert(0, unmeasured)).toBe(false);
-    expect(endsInFeeAlert(4, unmeasured)).toBe(false);
+  it('flags every fee not measured with real sats: an estimate as estimated, no data as not measured, a real one not at all', () => {
+    expect(feeFlag(declared)).toBe('feeEstimated');
+    expect(feeFlag(free)).toBe('feeEstimated');
+    expect(feeFlag(unmeasured)).toBe('feeNotMeasured');
+    expect(feeFlag(measured)).toBeNull();
   });
 
-  it('ends yellow only for an unmeasured fee on a score that is not red', () => {
-    for (const total of [5, 7, 9, 10]) expect(endsInFeeAlert(total, unmeasured), String(total)).toBe(true);
-    for (const key of ['feeDeclared', 'feeDeclaredFree', 'feeMeasured'] as const) expect(endsInFeeAlert(9, { key, vars: {} }), key).toBe(false);
+  it('turns a card yellow for any fee that is not a real measurement, unless its score is red', () => {
+    for (const fee of untrusted) {
+      for (let total = 0; total <= 10; total += 1) {
+        expect(endsInFeeAlert(total, fee), `${fee.key} ${total}`).toBe(scoreTier(total * 10) !== 'low');
+      }
+    }
+    for (let total = 0; total <= 10; total += 1) expect(endsInFeeAlert(total, measured), String(total)).toBe(false);
   });
 });
 
 describe('mintTone', () => {
-  const unmeasured = { key: 'feeNotMeasured', vars: {} } as const;
-  const declared = { key: 'feeDeclared', vars: { sats: '0.1' } } as const;
-  const tone = (total: number, fee: typeof unmeasured | typeof declared) => mintTone({ total, ring: scoreRing(total), fee });
+  const tone = (total: number, fee: ReturnType<typeof feeView>) => mintTone({ total, ring: scoreRing(total), fee });
 
-  it('gives the card and the dialog the ring color, and the fee-alert end only where endsInFeeAlert allows it', () => {
-    expect(tone(9, declared)).toEqual({ ringColor: scoreRing(9).stroke, feeAlert: false });
-    expect(tone(9, unmeasured)).toEqual({ ringColor: scoreRing(9).stroke, feeAlert: true });
+  it('lets a card or dialog be green only with a measured fee; estimates and missing fees wear yellow', () => {
+    expect(tone(10, feeView({ keptPct: 2 }, null, 'en'))).toEqual({ ringColor: scoreRing(10).stroke, feeAlert: false });
+    expect(tone(10, feeView(null, 100, 'en'))).toEqual({ ringColor: scoreRing(10).stroke, feeAlert: true });
+    expect(tone(10, feeView(null, 0, 'en'))).toEqual({ ringColor: scoreRing(10).stroke, feeAlert: true });
+    expect(tone(10, feeView(null, null, 'en'))).toEqual({ ringColor: scoreRing(10).stroke, feeAlert: true });
   });
 
-  it('keeps a red score red: no fee-alert end, whatever the fee', () => {
-    for (const total of [0, 2, 4]) expect(tone(total, unmeasured), String(total)).toEqual({ ringColor: scoreRing(total).stroke, feeAlert: false });
+  it('keeps a red score red: no fee alert, whatever the fee', () => {
+    for (const total of [0, 2, 4]) expect(tone(total, feeView(null, 100, 'en')), String(total)).toEqual({ ringColor: scoreRing(total).stroke, feeAlert: false });
+  });
+
+  it('wears the fee-alert yellow at rest, lit and in the dialog alike, with no green-to-yellow animation', () => {
+    const css = readFileSync(new URL('../site/styles.css', import.meta.url), 'utf8');
+    expect(css).toMatch(/^\.fee-alert-tone \{ --card-tone: var\(--fee-alert\); \}$/m);
+    expect(css).not.toContain('card-tone-end');
+    expect(css.match(/fee-alert-tone/g)).toHaveLength(1);
   });
 });
 

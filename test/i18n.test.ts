@@ -151,6 +151,8 @@ describe('fee texts', () => {
     expect(MESSAGES.es.feeMeasured).toMatch(/^Comisión real: .+ · medida con sats reales$/);
     expect(MESSAGES.en.feeMeasured).toMatch(/^Real fee: .+ · measured with real sats$/);
     expect(MESSAGES.en.feeNotMeasured).toBe('Fee not measured');
+    expect(MESSAGES.en.feeEstimated).toBe('Estimated fee');
+    expect(MESSAGES.es.feeEstimated).toBe('Comisión estimada');
     expect(MESSAGES.es.feeNotMeasured).toBe('Comisión sin medir');
   });
 

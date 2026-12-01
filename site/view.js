@@ -85,13 +85,20 @@ export function pickIgnite(previous, rng = Math.random) {
   return hasPrevious && pick >= previous ? pick + 1 : pick;
 }
 
-/** Whether a lit card ends in the unmeasured-fee yellow: only for an unmeasured fee on a whole score that is not red
- * (low tier), so nothing ever paints over a red rating, fraud and 0 included. */
-export function endsInFeeAlert(total, fee) {
-  return fee.key === 'feeNotMeasured' && scoreTier(total * 10) !== 'low';
+/** Only a fee measured with real sats is trusted. Any other fee gets a yellow flag: the i18n key of its chip
+ * (an estimate from the declared fee, or no fee data at all), or null for a measured fee. */
+export function feeFlag(fee) {
+  if (fee.key === 'feeMeasured') return null;
+  return fee.key === 'feeNotMeasured' ? 'feeNotMeasured' : 'feeEstimated';
 }
 
-/** The tone the card and the dialog both wear: the ring color, and whether it ends in the unmeasured-fee yellow. */
+/** Whether a mint wears the fee-alert yellow: for any fee not measured with real sats, on a whole score that is not
+ * red (low tier), so nothing ever paints over a red rating, fraud and 0 included. Green needs a measured fee. */
+export function endsInFeeAlert(total, fee) {
+  return feeFlag(fee) !== null && scoreTier(total * 10) !== 'low';
+}
+
+/** The tone the card and the dialog both wear: the ring color, or the fee-alert yellow where endsInFeeAlert allows it. */
 export function mintTone({ total, ring, fee }) {
   return { ringColor: ring.stroke, feeAlert: endsInFeeAlert(total, fee) };
 }

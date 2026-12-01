@@ -3,6 +3,7 @@ import {
   checkSummary,
   checkTier,
   feeStates,
+  feeFlag,
   feeView,
   formatBuenosAiresTime,
   formatMeasure,
@@ -302,9 +303,8 @@ function keyStatuses(m, fee) {
   if (m.timedOut) items.push({ text: t('timedOut'), tier: 'mid' });
   else if (!m.online) items.push({ text: t('offline'), tier: 'fail' });
   else if (!m.scam && !m.score.alerts.length) items.push({ text: t('online'), tier: 'ok' });
-  if (fee.key === 'feeNotMeasured') {
-    items.push({ text: t(fee.key), tier: 'mid', faq: 'faq-fees' });
-  }
+  const flag = feeFlag(fee);
+  if (flag) items.push({ text: t(flag), tier: 'mid', faq: 'faq-fees' });
   return items;
 }
 
@@ -374,7 +374,7 @@ function appendParts(root, m, weights, fee) {
   root.append(parts);
 }
 
-/** Gives a card or the dialog the mint's tone: ring color and, where allowed, the unmeasured-fee yellow end. */
+/** Gives a card or the dialog the mint's tone: its ring color, or the fee-alert yellow for a fee not measured with real sats. */
 function applyTone(node, view) {
   const { ringColor, feeAlert } = mintTone(view);
   node.setAttribute('data-ring-color', ringColor);

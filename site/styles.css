@@ -22,11 +22,6 @@
   --topbar-h: 2.75rem;
   --page-w: 58rem;
 }
-@property --card-tone {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #3a342c;
-}
 * { box-sizing: border-box; }
 html {
   color-scheme: dark;
@@ -302,9 +297,6 @@ a.faq-link:hover { color: var(--accent); }
   padding: var(--card-pad);
   transform-origin: top center;
   transition: transform .4s cubic-bezier(.22, .61, .36, 1), border-color .2s ease;
-}
-.card.fee-alert-tone:is(:hover, :has(:focus-visible)) {
-  animation: card-tone-end var(--ignite-time) ease-out forwards;
 }
 .card::after {
   content: "";
@@ -593,7 +585,8 @@ a.faq-link:hover { color: var(--accent); }
   border-color: var(--card-tone);
   box-shadow: var(--shadow), 0 0 24px color-mix(in srgb, var(--card-tone) 30%, transparent);
 }
-.mint-dialog.fee-alert-tone { --card-tone: var(--fee-alert); }
+/* A fee not measured with real sats (mintTone) turns the card and the dialog yellow, at rest and lit alike. */
+.fee-alert-tone { --card-tone: var(--fee-alert); }
 .mint-dialog::backdrop {
   background: rgba(8, 6, 4, .72);
 }
@@ -621,10 +614,6 @@ html:has(.mint-dialog[open]) { overflow: hidden; }
   cursor: pointer;
 }
 .mint-dialog-close:hover { border-color: var(--accent); color: var(--accent); }
-@keyframes card-tone-end {
-  0%, 93% { --card-tone: var(--ring-color); }
-  100% { --card-tone: var(--fee-alert); }
-}
 @keyframes neon-0 {
   0% { opacity: 0; }
   4% { opacity: .9; }
@@ -791,9 +780,5 @@ html:has(.mint-dialog[open]) { overflow: hidden; }
   }
   .card:is(:hover, :has(:focus-visible))::after {
     opacity: 1;
-  }
-  .card.fee-alert-tone:is(:hover, :has(:focus-visible)) {
-    --card-tone: var(--fee-alert);
-    animation: none;
   }
 }
