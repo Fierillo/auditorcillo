@@ -10,6 +10,7 @@ import {
   formatScore,
   headerMorph,
   isHighlightedRank,
+  isScoredPart,
   matchesMint,
   mintTone,
   mintInitials,
@@ -18,6 +19,7 @@ import {
   parseLinkedText,
   partCell,
   pickIgnite,
+  plainText,
   scoreRing,
   scoreTier,
   splitChecks,
@@ -251,6 +253,9 @@ function metaItem(label, value) {
   return item;
 }
 
+/** How many runs saw the mint, and its software version: the dialog's meta row and the card's peek share them. */
+const runFacts = (m) => [el('span', t('runsCount', { runs: m.history?.length ?? 0 })), el('span', m.version || t('unknownVersion'), 'value')];
+
 const latencyItem = (m) => metaItem(t('latencyLabel'), formatMeasure(m.latencyMs, (latency) => t('latencyMs', { latency })));
 
 function mintTitle(m, options) {
@@ -306,17 +311,18 @@ function chipRow(chips) {
   return row;
 }
 
+/** «n of m checks» (with its FAQ link token) and its tier; tier null when the mint ran no checks. */
+function checksLine(m) {
+  const summary = checkSummary(m.checks, m.unrun);
+  return { tier: checkTier(summary.passed, summary.total), text: t('checksPassed', summary) };
+}
+
 function extraStatus(m) {
   const chips = [];
   if (m.noTime) chips.push(el('span', t('noTime'), 'chip mid'));
   else if (m.notMeasured) chips.push(el('span', t('notMeasured', { check: checkLabel(m.notMeasured) }), 'chip mid'));
-  const summary = checkSummary(m.checks, m.unrun);
-  const tier = checkTier(summary.passed, summary.total);
-  if (tier) {
-    const chip = el('span', '', `chip ${tier}`);
-    appendLinked(chip, t('checksPassed', summary), FAQ_HREFS);
-    chips.push(chip);
-  }
+  const checks = checksLine(m);
+  if (checks.tier) chips.push(appendLinked(el('span', '', `chip ${checks.tier}`), checks.text, FAQ_HREFS));
   return chips;
 }
 
@@ -398,10 +404,7 @@ function renderMintDetails(m, i, weights, view) {
   appendParts(root, m, weights, view.fee);
 
   const meta = el('div', '', 'meta');
-  meta.append(
-    el('span', t('runsCount', { runs: m.history?.length ?? 0 })),
-    el('span', m.version || t('unknownVersion'), 'value'),
-  );
+  meta.append(...runFacts(m));
   root.append(meta);
   appendChecks(root, m);
   return root;
@@ -447,7 +450,14 @@ function renderMint(m, i, weights, view) {
 
   const peek = el('div', '', 'card-peek');
   peek.setAttribute('aria-hidden', 'true');
-  peek.append(el('div', t(fee.key, fee.vars)), el('div', t('seeDetails'), 'peek-hint'));
+  const scores = el('div', '', 'meta');
+  scores.append(...PARTS.filter(([part]) => isScoredPart(weights[part]))
+    .map(([part, labelKey]) => metaItem(plainText(t(labelKey)), displayTen(scoreTen(m.score.parts[part], weights[part])))));
+  const facts = el('div', '', 'meta');
+  const checks = checksLine(m);
+  if (checks.tier) facts.append(el('span', plainText(checks.text)));
+  facts.append(...runFacts(m));
+  peek.append(el('div', t(fee.key, fee.vars)), scores, facts, el('div', t('seeDetails'), 'peek-hint'));
   button.append(badge, vitals, peek);
   button.addEventListener('click', () => openMintDialog(m, i, weights, view));
   card.append(head, button);

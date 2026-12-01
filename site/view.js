@@ -192,6 +192,11 @@ export function parseLinkedText(text) {
   return parts;
 }
 
+/** The words of an i18n string with its [id]label[/id] link tokens dropped, for places that cannot hold a link. */
+export function plainText(text) {
+  return parseLinkedText(text).map((part) => part.value).join('');
+}
+
 /** Opens the <details> that a #faq- hash points at and closes the rest. Returns whether one was opened. */
 export function openFaqTarget(hash, root) {
   if (typeof hash !== 'string' || !hash.startsWith('#faq-')) return false;

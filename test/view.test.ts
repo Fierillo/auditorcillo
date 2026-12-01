@@ -21,6 +21,7 @@ import {
   normalizeQuery,
   openFaqTarget,
   parseLinkedText,
+  plainText,
   partPercent,
   pickIgnite,
   scoreTier,
@@ -201,6 +202,16 @@ describe('parseLinkedText', () => {
     expect(parseLinkedText('[faq-cashu]Cashu')).toEqual([{ type: 'text', value: '[faq-cashu]Cashu' }]);
     expect(parseLinkedText('[faq-cashu]Cashu[/faq-score]')).toEqual([{ type: 'text', value: '[faq-cashu]Cashu[/faq-score]' }]);
     expect(parseLinkedText('<a href="https://evil">x</a>')).toEqual([{ type: 'text', value: '<a href="https://evil">x</a>' }]);
+  });
+});
+
+describe('plainText', () => {
+  it('keeps the words of [id]label[/id] links and drops the tokens, for places that cannot hold a link', () => {
+    expect(plainText('5 of 5 [faq-checks]checks[/faq-checks]')).toBe('5 of 5 checks');
+    expect(plainText('[faq-score]Availability[/faq-score]')).toBe('Availability');
+    expect(plainText('No links here')).toBe('No links here');
+    expect(plainText('')).toBe('');
+    expect(plainText(null)).toBe('');
   });
 });
 
