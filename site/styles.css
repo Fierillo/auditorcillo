@@ -309,8 +309,10 @@ a.faq-link:hover { color: var(--accent); }
 .card.fee-alert-tone:is(:hover, :focus-within) {
   animation: card-tone-end 1.6s ease-out forwards;
 }
-.card::after,
-.card-peek::after {
+.card::after {
+  content: "";
+  inset: 0;
+  border-radius: inherit;
   position: absolute;
   pointer-events: none;
   box-shadow:
@@ -318,11 +320,6 @@ a.faq-link:hover { color: var(--accent); }
     0 0 14px var(--card-tone),
     0 0 32px var(--card-tone);
   opacity: 0;
-}
-.card::after {
-  content: "";
-  inset: 0;
-  border-radius: inherit;
 }
 .score-ring-arc {
   color: var(--card-tone);
@@ -738,10 +735,10 @@ a.faq-link:hover { color: var(--accent); }
 .card:is(:hover, :focus-within) .score-ring-arc--1 { animation-delay: .08s; }
 .card:is(:hover, :focus-within) .score-ring-arc--2 { animation-delay: .16s; }
 @media (hover: hover) {
-  /* The card frame and the peek frame both run --seam past the joint and are clipped back to it, so their 1px
-   * horizontal edges sit well outside the clip and never bleed through at subpixel scale(1.04) positions. */
-  .card { --seam: 4px; }
+  /* The peek hangs below the card without moving the grid, and the card's one frame stretches down to the peek's
+   * bottom (anchor), so card and peek light up as a single box: one ring, one glow, no seam to clip. */
   .card-peek {
+    anchor-name: --peek;
     position: absolute;
     left: -1px;
     right: -1px;
@@ -749,34 +746,23 @@ a.faq-link:hover { color: var(--accent); }
     margin: 0;
     padding: .55rem 1.05rem .85rem;
     background: var(--bg-card);
-    border: 0;
     border-radius: 0 0 var(--radius) var(--radius);
-    box-shadow: var(--shadow);
     opacity: 0;
     pointer-events: none;
     transition: opacity .18s ease;
-    clip-path: inset(0 -40px -40px -40px);
   }
-  .card-peek::after {
-    content: "";
-    inset: calc(-1 * var(--seam)) 0 0;
-    border-radius: inherit;
-  }
-  .card:is(:hover, :focus-within),
-  .card:is(:hover, :focus-within)::after {
+  .card:is(:hover, :focus-within) {
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
+    box-shadow: none;
   }
   .card:is(:hover, :focus-within) .card-peek {
     opacity: 1;
     pointer-events: auto;
   }
   .card:is(:hover, :focus-within)::after {
-    bottom: calc(-1px - var(--seam));
-    clip-path: inset(-40px -40px var(--seam) -40px);
-  }
-  .card:is(:hover, :focus-within) .card-peek::after {
-    animation: var(--ignite) 1.6s ease-out forwards;
+    bottom: anchor(--peek bottom);
+    border-radius: var(--radius);
   }
 }
 @media (min-width: 40rem) {
@@ -793,8 +779,7 @@ a.faq-link:hover { color: var(--accent); }
     animation: none !important;
     transition: none !important;
   }
-  .card:is(:hover, :focus-within)::after,
-  .card:is(:hover, :focus-within) .card-peek::after {
+  .card:is(:hover, :focus-within)::after {
     opacity: 1;
   }
   .card.fee-alert-tone:is(:hover, :focus-within) {
