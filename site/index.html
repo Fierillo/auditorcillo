@@ -14,6 +14,12 @@
     <div class="topbar-inner">
       <a class="topbar-mark" href="#top" data-i18n-aria="heading">
       </a>
+      <div class="topbar-actions">
+      <button type="button" class="whats-new-open" id="whats-new-open" aria-haspopup="dialog" aria-controls="whats-new" aria-expanded="false" data-i18n-aria="whatsNewTitle" data-i18n-title="whatsNewTitle">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path fill="currentColor" d="M12 2.1 13.4 8.4 19.8 9.7 15.2 13.8 16.6 20.2 12 16.9 7.4 20.2 8.8 13.8 4.2 9.7 10.6 8.4z"/>
+        </svg>
+      </button>
       <nav class="langs" data-i18n-aria="language">
         <button type="button" data-lang="en" data-i18n-aria="langEn">
           <span>EN</span>
@@ -51,6 +57,7 @@
           <span>ES</span>
         </button>
       </nav>
+      </div>
     </div>
   </header>
   <div class="page">
@@ -117,10 +124,17 @@
     <p id="footer-credit">With 🧡 by <a href="https://github.com/Fierillo" target="_blank" rel="noopener noreferrer">Fierillo</a></p>
   </footer>
   </div>
-  <dialog id="mint-dialog" class="mint-dialog" aria-labelledby="mint-dialog-title">
-    <div class="mint-dialog-panel">
-      <button type="button" class="mint-dialog-close" id="mint-dialog-close" data-i18n-aria="closeMint">×</button>
+  <dialog id="mint-dialog" class="site-dialog mint-dialog" aria-labelledby="mint-dialog-title">
+    <div class="site-dialog-panel">
+      <button type="button" class="site-dialog-close" id="mint-dialog-close" data-i18n-aria="closeDialog">×</button>
       <div id="mint-dialog-body"></div>
+    </div>
+  </dialog>
+  <dialog id="whats-new" class="site-dialog" aria-labelledby="whats-new-title">
+    <div class="site-dialog-panel">
+      <button type="button" class="site-dialog-close" id="whats-new-close" data-i18n-aria="closeDialog">×</button>
+      <h2 id="whats-new-title" class="whats-new-title" data-i18n="whatsNewTitle">What's new</h2>
+      <ul id="whats-new-list" class="whats-new-list"></ul>
     </div>
   </dialog>
   <script type="module" src="app.js"></script>

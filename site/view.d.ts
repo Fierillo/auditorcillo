@@ -71,3 +71,18 @@ export function splitChecks<T>(checks: Record<string, T> | null | undefined): {
 export function formatBuenosAiresTime(iso: string | null | undefined, lang: string): string | null;
 export const IGNITE_VARIANTS: number;
 export function pickIgnite(previous: number | undefined, rng?: () => number): number;
+export const CHANGELOG_VERSION: string;
+export const CHANGELOG_STORAGE_KEY: string;
+export const CHANGELOG_KEYS: readonly ['whatsNewScore', 'whatsNewCards', 'whatsNewFees'];
+export function shouldShowChangelog(
+  storage: { getItem(key: string): string | null } | null | undefined,
+  version?: string,
+): boolean;
+export function markChangelogSeen(
+  storage: { setItem(key: string, value: string): void } | null | undefined,
+  version?: string,
+): void;
+export function isDialogBackdrop(
+  event: { target?: unknown; currentTarget?: unknown } | null | undefined,
+): boolean;
+

@@ -2,6 +2,7 @@ import { locale, MESSAGES, pickLanguage, translate } from './i18n.js';
 import {
   checkSummary,
   checkTier,
+  CHANGELOG_KEYS,
   feeStates,
   feeFlag,
   feeView,
@@ -12,9 +13,11 @@ import {
   formatScore,
   HOVER_MEDIA,
   headerMorph,
+  isDialogBackdrop,
   isHighlightedRank,
   isScoredPart,
   LIT_BY_FOCUS,
+  markChangelogSeen,
   matchesMint,
   mintInitials,
   normalizeQuery,
@@ -27,6 +30,7 @@ import {
   runFacts,
   scoreRing,
   scoreTier,
+  shouldShowChangelog,
   splitChecks,
   toggleExpanded,
 } from './view.js';
@@ -132,7 +136,9 @@ function applyStatic() {
   document.title = t('title');
   for (const node of document.querySelectorAll('[data-i18n]')) node.textContent = t(node.dataset.i18n);
   for (const node of document.querySelectorAll('[data-i18n-aria]')) node.setAttribute('aria-label', t(node.dataset.i18nAria));
+  for (const node of document.querySelectorAll('[data-i18n-title]')) node.setAttribute('title', t(node.dataset.i18nTitle));
   for (const node of document.querySelectorAll('[data-i18n-placeholder]')) node.setAttribute('placeholder', t(node.dataset.i18nPlaceholder));
+  fillWhatsNew();
   for (const btn of document.querySelectorAll('[data-lang]')) btn.setAttribute('aria-pressed', String(btn.dataset.lang === lang));
   const intro = document.querySelector('.tagline');
   if (intro) appendLinked(intro, t('intro'), FAQ_HREFS);
@@ -145,6 +151,13 @@ function applyStatic() {
   const credit = document.getElementById('footer-credit');
   if (credit) appendLinked(credit, t('footerCredit'), CREDIT_HREFS);
   fillScoreFaq();
+}
+
+/** The what's-new list is filled from CHANGELOG_KEYS so a language change updates it in place. */
+function fillWhatsNew() {
+  const list = document.getElementById('whats-new-list');
+  if (!list) return;
+  list.replaceChildren(...CHANGELOG_KEYS.map((key) => el('li', t(key))));
 }
 
 /** The fees FAQ lists the very texts a card shows, each with what it means. */
@@ -427,7 +440,7 @@ function fillMintDialog() {
 function openMintDialog(m, i, weights, view, pointer) {
   dialogMint = { m, i, weights, view, pointer };
   fillMintDialog();
-  if (!dialog.open) dialog.showModal();
+  openDialog(dialog);
 }
 
 /** What a hover card unfolds below itself: the fee, each scored part, checks, runs and software, and a hint to open the dialog. */
@@ -561,10 +574,32 @@ document.getElementById('search-clear').addEventListener('click', () => {
 });
 
 const dialog = document.getElementById('mint-dialog');
-document.getElementById('mint-dialog-close').addEventListener('click', () => dialog.close());
-dialog.addEventListener('click', (event) => {
-  if (event.target === dialog) dialog.close();
+const changelog = document.getElementById('whats-new');
+const changelogOpen = document.getElementById('whats-new-open');
+/** localStorage itself throws when the browser blocks storage; then the changelog never auto-opens. */
+const changelogStore = (() => { try { return window.localStorage; } catch { return null; } })();
+
+function bindDialog(node) {
+  node.querySelector('.site-dialog-close').addEventListener('click', () => node.close());
+  node.addEventListener('click', (event) => {
+    if (isDialogBackdrop(event)) node.close();
+  });
+}
+
+function openDialog(node) {
+  if (node !== dialog && dialog.open) dialog.close();
+  if (node !== changelog && changelog.open) changelog.close();
+  if (!node.open) node.showModal();
+  changelogOpen.setAttribute('aria-expanded', String(changelog.open));
+}
+
+bindDialog(dialog);
+bindDialog(changelog);
+changelog.addEventListener('close', () => {
+  markChangelogSeen(changelogStore);
+  changelogOpen.setAttribute('aria-expanded', 'false');
 });
+changelogOpen.addEventListener('click', () => openDialog(changelog));
 /** Turning a window between hover and touch re-renders the cards for the new mode, never leaving a dialog and an accordion open together. */
 hoverCapable.addEventListener('change', () => {
   expanded = expandedAfterModeChange(expanded, { hoverCapable: hoverCapable.matches, dialogUrl: dialog.open ? dialogMint?.m.url ?? null : null });
@@ -620,6 +655,7 @@ window.addEventListener('resize', () => { morphBase = null; scheduleMorph(); });
 scheduleMorph();
 applyStatic();
 revealFaqHash();
+if (shouldShowChangelog(changelogStore)) openDialog(changelog);
 fetch('ranking.json', { cache: 'no-store' })
   .then((r) => r.json())
   .then((data) => { ranking = data; render(); })

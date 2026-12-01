@@ -275,3 +275,32 @@ export function formatBuenosAiresTime(iso, lang) {
   if (!Number.isFinite(ms)) return null;
   return new Date(ms).toLocaleString(locale(lang), { timeZone: 'America/Argentina/Buenos_Aires' });
 }
+
+/** Bump this when the what's-new copy changes, so returning visitors see the modal again. */
+export const CHANGELOG_VERSION = '2026-12-01';
+export const CHANGELOG_STORAGE_KEY = 'auditorcillo-changelog';
+export const CHANGELOG_KEYS = ['whatsNewScore', 'whatsNewCards', 'whatsNewFees'];
+
+/** Whether the what's-new dialog should open on arrival. A blocked or missing store never auto-opens. */
+export function shouldShowChangelog(storage, version = CHANGELOG_VERSION) {
+  try {
+    return storage.getItem(CHANGELOG_STORAGE_KEY) !== version;
+  } catch {
+    return false;
+  }
+}
+
+/** Records that this changelog version has been seen. A blocked or missing store is ignored. */
+export function markChangelogSeen(storage, version = CHANGELOG_VERSION) {
+  try {
+    storage.setItem(CHANGELOG_STORAGE_KEY, version);
+  } catch {
+    /* storage blocked or missing */
+  }
+}
+
+/** A click on the <dialog> backdrop, not on the panel inside it. */
+export function isDialogBackdrop(event) {
+  return !!event && event.target === event.currentTarget;
+}
+

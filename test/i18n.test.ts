@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { locale, MESSAGES, pickLanguage, translate } from '../site/i18n.js';
-import { feeStates } from '../site/view.js';
+import { CHANGELOG_KEYS, feeStates } from '../site/view.js';
 
 describe('pickLanguage', () => {
   it('prefers a stored en or es over the browser language', () => {
@@ -184,4 +184,46 @@ describe('fee texts', () => {
     }
   });
 
+});
+
+describe('what\'s new', () => {
+  it('has a title, a close label and the changelog items in both languages, all non-empty', () => {
+    expect(MESSAGES.en.whatsNewTitle).toBe("What's new");
+    expect(MESSAGES.es.whatsNewTitle).toBe('Novedades');
+    expect(MESSAGES.en.closeDialog).toBe('Close');
+    expect(MESSAGES.es.closeDialog).toBe('Cerrar');
+    expect(MESSAGES.en).not.toHaveProperty('closeMint');
+    expect(MESSAGES.es).not.toHaveProperty('closeMint');
+    expect(CHANGELOG_KEYS.length).toBe(3);
+    for (const key of CHANGELOG_KEYS) {
+      expect(MESSAGES.en[key].length, `en.${key}`).toBeGreaterThan(0);
+      expect(MESSAGES.es[key].length, `es.${key}`).toBeGreaterThan(0);
+    }
+  });
+
+  it('summarizes the score ring, the card detail on desktop and touch, and the fee flags with the NUT-02 estimate', () => {
+    expect(MESSAGES.en.whatsNewScore).toMatch(/0 to 10/);
+    expect(MESSAGES.es.whatsNewScore).toMatch(/0 a 10/);
+    expect(MESSAGES.en.whatsNewCards.toLowerCase()).toMatch(/dialog|modal/);
+    expect(MESSAGES.en.whatsNewCards.toLowerCase()).toMatch(/accordion/);
+    expect(MESSAGES.es.whatsNewCards.toLowerCase()).toMatch(/modal/);
+    expect(MESSAGES.es.whatsNewCards.toLowerCase()).toMatch(/acorde[oó]n/);
+    expect(MESSAGES.en.whatsNewFees.toLowerCase()).toMatch(/estimated|unmeasured|measured/);
+    expect(MESSAGES.en.whatsNewFees).toMatch(/NUT-02/);
+    expect(MESSAGES.es.whatsNewFees.toLowerCase()).toMatch(/estimada|sin medir|medida/);
+    expect(MESSAGES.es.whatsNewFees).toMatch(/NUT-02/);
+  });
+
+  it('wires a header button and a shared what\'s-new dialog in index.html, with no hardcoded copy in the list', () => {
+    const html = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
+    expect(html).toMatch(/<button type="button" class="whats-new-open" id="whats-new-open"[^>]*data-i18n-aria="whatsNewTitle"[^>]*data-i18n-title="whatsNewTitle"/);
+    expect(html).toMatch(/<nav class="langs"/);
+    expect(html.indexOf('id="whats-new-open"')).toBeLessThan(html.indexOf('class="langs"'));
+    expect(html).toContain('id="whats-new"');
+    expect(html).toContain('id="whats-new-title"');
+    expect(html).toContain('data-i18n="whatsNewTitle"');
+    expect(html).toContain('id="whats-new-close"');
+    expect(html).toContain('data-i18n-aria="closeDialog"');
+    expect(html).toMatch(/<ul id="whats-new-list" class="whats-new-list"><\/ul>/);
+  });
 });

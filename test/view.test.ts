@@ -34,6 +34,12 @@ import {
   scoreRing,
   splitChecks,
   toggleExpanded,
+  CHANGELOG_KEYS,
+  CHANGELOG_STORAGE_KEY,
+  CHANGELOG_VERSION,
+  isDialogBackdrop,
+  markChangelogSeen,
+  shouldShowChangelog,
 } from '../site/view.js';
 
 describe('scoreTier', () => {
@@ -561,9 +567,25 @@ describe('dialog and chip layout', () => {
   const css = readFileSync(new URL('../site/styles.css', import.meta.url), 'utf8');
   const rule = (selector: string) => css.match(new RegExp(`^${selector.replace(/[.]/g, '\\.')} \\{[^}]*\\}`, 'm'))?.[0] ?? '';
 
-  it('scrolls the dialog in one box only: the panel inside never scrolls on its own', () => {
-    expect(rule('.mint-dialog')).toMatch(/overflow(-y)?: auto/);
-    expect(rule('.mint-dialog-panel')).not.toMatch(/overflow|max-height/);
+  it('scrolls any site dialog in one box only: the panel inside never scrolls on its own', () => {
+    expect(rule('.site-dialog')).toMatch(/overflow(-y)?: auto/);
+    expect(rule('.site-dialog-panel')).not.toMatch(/overflow|max-height/);
+  });
+
+  it('shares surface, backdrop, close button and scroll lock between the mint and what\'s-new dialogs', () => {
+    const html = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
+    expect(html).toMatch(/<dialog id="mint-dialog" class="[^"]*\bsite-dialog\b[^"]*\bmint-dialog\b/);
+    expect(html).toMatch(/<dialog id="whats-new" class="[^"]*\bsite-dialog\b/);
+    expect(html).toContain('class="site-dialog-panel"');
+    expect(html).toContain('class="site-dialog-close"');
+    expect(css).toContain('.site-dialog::backdrop');
+    expect(css).toContain('html:has(.site-dialog[open])');
+    expect(rule('.site-dialog-close')).toBeTruthy();
+    expect(css).not.toContain('.mint-dialog-close');
+    expect(css).not.toContain('.mint-dialog-panel');
+    expect(css).not.toContain('.mint-dialog::backdrop');
+    expect(css).not.toContain('.whats-new::backdrop');
+    expect(rule('.mint-dialog')).not.toMatch(/overflow|padding:|::backdrop/);
   });
 
   it('keeps chips as inline text so «5 of 5 checks» keeps the space before its FAQ link', () => {
@@ -596,5 +618,58 @@ describe('touch accordion', () => {
     expect([...expandedAfterModeChange(open, { hoverCapable: true, dialogUrl: null })]).toEqual([]);
     expect([...expandedAfterModeChange(new Set(), { hoverCapable: false, dialogUrl: 'https://b' })]).toEqual(['https://b']);
     expect([...expandedAfterModeChange(open, { hoverCapable: false, dialogUrl: null })]).toEqual(['https://a']);
+  });
+});
+
+describe('isDialogBackdrop', () => {
+  it('is true only when the click landed on the dialog itself, not on its panel', () => {
+    const dialog = {};
+    expect(isDialogBackdrop({ target: dialog, currentTarget: dialog })).toBe(true);
+    expect(isDialogBackdrop({ target: {}, currentTarget: dialog })).toBe(false);
+    expect(isDialogBackdrop(undefined)).toBe(false);
+  });
+});
+
+describe('changelog', () => {
+  const memory = (initial: Record<string, string> = {}) => {
+    const data = { ...initial };
+    return {
+      data,
+      getItem: (key: string) => (Object.hasOwn(data, key) ? data[key] : null),
+      setItem: (key: string, value: string) => { data[key] = value; },
+    };
+  };
+
+  it('opens on a first visit and stays closed after that version is marked seen', () => {
+    const storage = memory();
+    expect(CHANGELOG_VERSION.length).toBeGreaterThan(0);
+    expect(shouldShowChangelog(storage)).toBe(true);
+    markChangelogSeen(storage);
+    expect(storage.data[CHANGELOG_STORAGE_KEY]).toBe(CHANGELOG_VERSION);
+    expect(shouldShowChangelog(storage)).toBe(false);
+  });
+
+  it('opens again only after CHANGELOG_VERSION changes', () => {
+    const storage = memory({ [CHANGELOG_STORAGE_KEY]: 'older-than-current' });
+    expect(shouldShowChangelog(storage)).toBe(true);
+    markChangelogSeen(storage);
+    expect(shouldShowChangelog(storage)).toBe(false);
+  });
+
+  it('does not auto-open when storage is missing, blocked or throws, and marking seen never throws', () => {
+    expect(shouldShowChangelog(null)).toBe(false);
+    expect(shouldShowChangelog(undefined)).toBe(false);
+    const blocked = {
+      getItem: () => { throw new Error('blocked'); },
+      setItem: () => { throw new Error('blocked'); },
+    };
+    expect(shouldShowChangelog(blocked)).toBe(false);
+    expect(() => markChangelogSeen(blocked)).not.toThrow();
+    expect(() => markChangelogSeen(null)).not.toThrow();
+    expect(() => markChangelogSeen(undefined)).not.toThrow();
+  });
+
+  it('lists the versioned what\'s-new items from one set of keys', () => {
+    expect(CHANGELOG_KEYS).toEqual(['whatsNewScore', 'whatsNewCards', 'whatsNewFees']);
   });
 });
