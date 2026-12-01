@@ -624,7 +624,7 @@ soundToggle?.addEventListener('click', () => {
   igniteSound.setMuted(soundMuted);
   applySoundButton();
 });
-const unlockSound = () => { igniteSound.unlock(); };
+const unlockSound = () => { igniteSound.unlock().then(() => igniteSound.load()); };
 document.addEventListener('pointerdown', unlockSound);
 document.addEventListener('keydown', unlockSound);
 
