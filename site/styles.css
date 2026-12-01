@@ -737,6 +737,9 @@ a.faq-link:hover { color: var(--accent); }
 .card:is(:hover, :focus-within) .score-ring-arc--1 { animation-delay: .08s; }
 .card:is(:hover, :focus-within) .score-ring-arc--2 { animation-delay: .16s; }
 @media (hover: hover) {
+  /* The card frame and the peek frame both run --seam past the joint and are clipped back to it, so their 1px
+   * horizontal edges sit well outside the clip and never bleed through at subpixel scale(1.04) positions. */
+  .card { --seam: 4px; }
   .card-peek {
     position: absolute;
     left: -1px;
@@ -755,7 +758,7 @@ a.faq-link:hover { color: var(--accent); }
   }
   .card-peek::after {
     content: "";
-    inset: 0;
+    inset: calc(-1 * var(--seam)) 0 0;
     border-radius: inherit;
   }
   .card:is(:hover, :focus-within),
@@ -768,7 +771,8 @@ a.faq-link:hover { color: var(--accent); }
     pointer-events: auto;
   }
   .card:is(:hover, :focus-within)::after {
-    clip-path: inset(-40px -40px 0 -40px);
+    bottom: calc(-1px - var(--seam));
+    clip-path: inset(-40px -40px var(--seam) -40px);
   }
   .card:is(:hover, :focus-within) .card-peek::after {
     animation: var(--ignite) 1.6s ease-out forwards;
