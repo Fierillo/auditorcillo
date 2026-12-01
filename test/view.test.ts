@@ -358,14 +358,23 @@ describe('feeView', () => {
 });
 
 describe('feeFlag', () => {
-  it('gives every fee state its flag: estimated yellow, not measured red, measured green', () => {
+  it('gives every fee state its own flag and a distinct chip tier', () => {
     expect(feeFlag(feeView(null, 100, 'en'))).toEqual({ key: 'feeEstimated', tier: 'mid' });
-    expect(feeFlag(feeView(null, 0, 'en'))).toEqual({ key: 'feeEstimated', tier: 'mid' });
+    expect(feeFlag(feeView(null, 0, 'en'))).toEqual({ key: 'feeDeclaredFreeFlag', tier: 'info' });
     expect(feeFlag(feeView(null, null, 'en'))).toEqual({ key: 'feeNotMeasured', tier: 'fail' });
     expect(feeFlag(feeView({ keptPct: 2 }, 100, 'en'))).toEqual({ key: 'feeMeasuredFlag', tier: 'ok' });
+    const flags = feeStates('en').map((state) => feeFlag(state));
+    expect(new Set(flags.map((flag) => flag.tier)).size).toBe(flags.length);
+    expect(new Set(flags.map((flag) => flag.key)).size).toBe(flags.length);
     for (const lang of ['es', 'en'] as const) {
       for (const state of feeStates(lang)) expect(MESSAGES[lang][feeFlag(state).key], `${lang}.${state.key}`).toBeTruthy();
     }
+    const css = readFileSync(new URL('../site/styles.css', import.meta.url), 'utf8');
+    expect(css).toMatch(/\.chip:is\(\.ok, \.mid, \.fail, \.info\)/);
+    expect(css).toMatch(/\.chip\.ok \{ --chip-tone: var\(--high\); \}/);
+    expect(css).toMatch(/\.chip\.mid \{ --chip-tone: var\(--accent\); \}/);
+    expect(css).toMatch(/\.chip\.fail \{ --chip-tone: var\(--low\); \}/);
+    expect(css).toMatch(/\.chip\.info \{ --chip-tone: var\(--focus\); \}/);
   });
 
   it('colors only the flag: the ring and the card or dialog tone come from the score alone', () => {

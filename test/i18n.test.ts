@@ -156,6 +156,10 @@ describe('fee texts', () => {
     expect(MESSAGES.en.feeMeasuredFlag).toBe('Measured fee');
     expect(MESSAGES.es.feeMeasuredFlag).toBe('Comisión medida');
     expect(MESSAGES.es.feeNotMeasured).toBe('Comisión sin medir');
+    expect(MESSAGES.en.feeDeclaredFreeFlag).toBe('Fee left blank');
+    expect(MESSAGES.es.feeDeclaredFreeFlag).toBe('Comisión en blanco');
+    expect(MESSAGES.en.faqFeesExample).toBe('For example: {text}.');
+    expect(MESSAGES.es.faqFeesExample).toBe('Por ejemplo: {text}.');
   });
 
   it('has a fees FAQ in index.html that says how fees are measured with real sats', () => {
@@ -180,6 +184,9 @@ describe('fee texts', () => {
       for (const { key, vars } of feeStates(lang)) {
         expect(MESSAGES[lang][`${key}Faq`], `${lang}.${key}Faq`).toBeTruthy();
         expect(MESSAGES[lang].faqFeesA, `${lang}.${key}`).not.toContain(translate(MESSAGES, lang, key, vars));
+        const example = translate(MESSAGES, lang, 'faqFeesExample', { text: translate(MESSAGES, lang, key, vars) });
+        expect(example, `${lang}.${key} example`).toMatch(lang === 'es' ? /^Por ejemplo: / : /^For example: /);
+        expect(example).toContain(translate(MESSAGES, lang, key, vars));
       }
     }
   });

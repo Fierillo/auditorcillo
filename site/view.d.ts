@@ -23,7 +23,7 @@ export function feeView(
   inputFeePpk: unknown,
   lang: string,
 ): { key: 'feeMeasured' | 'feeDeclared' | 'feeDeclaredFree' | 'feeNotMeasured'; vars: Record<string, string> };
-export function feeFlag(fee: { key: string }): { key: 'feeEstimated' | 'feeNotMeasured' | 'feeMeasuredFlag'; tier: 'mid' | 'fail' | 'ok' };
+export function feeFlag(fee: { key: string }): { key: 'feeEstimated' | 'feeDeclaredFreeFlag' | 'feeNotMeasured' | 'feeMeasuredFlag'; tier: 'mid' | 'info' | 'fail' | 'ok' };
 export function feeStates(lang: string): Array<ReturnType<typeof feeView>>;
 export function partCell<F>(
   part: string,

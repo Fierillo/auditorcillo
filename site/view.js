@@ -102,10 +102,11 @@ export function pickIgnite(previous, rng = Math.random) {
 }
 
 /** The flag every fee state wears in the card and the dialog: its i18n key and chip tier. Only the flag takes the fee's
- * color (estimated yellow, not measured red, measured green); the ring and the tone come from the score alone. */
+ * color (estimated yellow, left blank blue, not measured red, measured green); the ring and the tone come from the score alone. */
 export function feeFlag(fee) {
   if (fee.key === 'feeMeasured') return { key: 'feeMeasuredFlag', tier: 'ok' };
   if (fee.key === 'feeNotMeasured') return { key: 'feeNotMeasured', tier: 'fail' };
+  if (fee.key === 'feeDeclaredFree') return { key: 'feeDeclaredFreeFlag', tier: 'info' };
   return { key: 'feeEstimated', tier: 'mid' };
 }
 

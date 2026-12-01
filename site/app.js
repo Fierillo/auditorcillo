@@ -168,13 +168,17 @@ function fillWhatsNew() {
   list.replaceChildren(...CHANGELOG_KEYS.map((key) => el('li', t(key))));
 }
 
-/** The fees FAQ lists the very texts a card shows, each with what it means. */
+/** The fees FAQ lists each state's tag, an example of the card text, and what it means. */
 function fillFeeStates() {
   const list = document.getElementById('faq-fees-states');
   if (!list) return;
-  list.replaceChildren(...feeStates(lang).map(({ key, vars }) => {
+  list.replaceChildren(...feeStates(lang).map((state) => {
+    const flag = feeFlag(state);
     const item = el('li');
-    item.append(el('strong', t(key, vars)), document.createTextNode(`: ${t(`${key}Faq`)}`));
+    item.append(
+      el('span', t(flag.key), `chip ${flag.tier}`),
+      document.createTextNode(`${t('faqFeesExample', { text: t(state.key, state.vars) })} ${t(`${state.key}Faq`)}`),
+    );
     return item;
   }));
 }

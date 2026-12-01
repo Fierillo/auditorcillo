@@ -261,9 +261,23 @@ a.faq-link:hover { color: var(--accent); }
 }
 .faq-a a { color: var(--accent); text-underline-offset: .15em; }
 .faq-a:has(+ .faq-states) { margin-bottom: .4rem; }
-.faq-states { padding-left: 1.2rem; }
-.faq-states li + li { margin-top: .3rem; }
-.faq-states strong { color: var(--text); font-weight: 600; }
+.faq-states {
+  margin: 0 0 1rem;
+  padding-left: 0;
+  list-style: none;
+  max-width: 46rem;
+}
+.faq-states li + li { margin-top: .55rem; }
+.faq-states li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .3rem .45rem;
+  color: var(--muted);
+  font-size: .92rem;
+  line-height: 1.5;
+}
+.faq-states .chip { flex: 0 0 auto; }
 .search {
   display: flex;
   gap: .45rem;
@@ -560,7 +574,7 @@ a.faq-link:hover { color: var(--accent); }
   background: var(--bg-chip);
 }
 /* A tier chip is one tone: its text, a tinted border and a faint fill. */
-.chip:is(.ok, .mid, .fail) {
+.chip:is(.ok, .mid, .fail, .info) {
   color: var(--chip-tone);
   border-color: color-mix(in srgb, var(--chip-tone) 35%, var(--line));
   background: color-mix(in srgb, var(--chip-tone) 12%, var(--bg-card));
@@ -568,6 +582,7 @@ a.faq-link:hover { color: var(--accent); }
 .chip.ok { --chip-tone: var(--high); }
 .chip.mid { --chip-tone: var(--accent); }
 .chip.fail { --chip-tone: var(--low); }
+.chip.info { --chip-tone: var(--focus); }
 .meta {
   display: flex;
   flex-wrap: wrap;
