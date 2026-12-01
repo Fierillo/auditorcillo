@@ -6,9 +6,28 @@ import {
   SOUND_STORAGE_KEY,
   createIgnitePlayer,
   igniteSchedule,
+  isSoundClickTarget,
   readSoundMuted,
   writeSoundMuted,
 } from '../site/sound.js';
+
+function output() {
+  const clicks: Array<{ at: number; intensity: number }> = [];
+  const hums: Array<{ at: number; hold: number; fade: number }> = [];
+  const taps: number[] = [];
+  const stops: number[] = [];
+  return {
+    clicks,
+    hums,
+    taps,
+    stops,
+    click: (at: number, intensity: number) => { clicks.push({ at, intensity }); },
+    hum: (at: number, envelope: { hold: number; fade: number }) => { hums.push({ at, ...envelope }); },
+    tap: (at: number) => { taps.push(at); },
+    stop: () => { stops.push(1); },
+  };
+}
+
 
 describe('igniteSchedule', () => {
   it('turns each pulse and the settle into times over the ignite duration', () => {
@@ -60,19 +79,6 @@ describe('sound mute storage', () => {
 });
 
 describe('createIgnitePlayer', () => {
-  const output = () => {
-    const clicks: Array<{ at: number; intensity: number }> = [];
-    const hums: Array<{ at: number; hold: number; fade: number }> = [];
-    const stops: number[] = [];
-    return {
-      clicks,
-      hums,
-      stops,
-      click: (at: number, intensity: number) => { clicks.push({ at, intensity }); },
-      hum: (at: number, envelope: { hold: number; fade: number }) => { hums.push({ at, ...envelope }); },
-      stop: () => { stops.push(1); },
-    };
-  };
 
   it('schedules the pattern clicks and a finite hum from a running clock', () => {
     const out = output();
@@ -186,5 +192,112 @@ describe('createIgnitePlayer', () => {
     player.stop();
     await player.unlock();
     expect(out.clicks).toEqual([]);
+  });
+});
+
+
+describe('ui tap', () => {
+
+  it('plays a ui tap on a running context, but not when muted or when motion is reduced', () => {
+    const out = output();
+    const player = createIgnitePlayer({ output: out, now: () => 4, getContext: () => ({ state: 'running' }) });
+    player.tap();
+    expect(out.taps).toEqual([4]);
+    expect(out.stops).toEqual([]);
+
+    const muted = output();
+    const quiet = createIgnitePlayer({ output: muted, now: () => 0, getContext: () => ({ state: 'running' }) });
+    quiet.setMuted(true);
+    quiet.tap();
+    expect(muted.taps).toEqual([]);
+    quiet.setMuted(false);
+    quiet.tap();
+    expect(muted.taps).toEqual([0]);
+
+    const still = output();
+    createIgnitePlayer({ output: still, now: () => 0, getContext: () => ({ state: 'running' }), reducedMotion: () => true }).tap();
+    expect(still.taps).toEqual([]);
+  });
+
+  it('lets a tap coexist with a neon ignite without stopping it', () => {
+    const out = output();
+    const player = createIgnitePlayer({ output: out, now: () => 0, getContext: () => ({ state: 'running' }) });
+    player.play(0);
+    const sparks = out.clicks.length;
+    const hums = out.hums.length;
+    const stops = out.stops.length;
+    player.tap();
+    expect(out.taps).toEqual([0]);
+    expect(out.clicks.length).toBe(sparks);
+    expect(out.hums.length).toBe(hums);
+    expect(out.stops.length).toBe(stops);
+  });
+
+  it('sounds the tap on the first gesture that unlocks a suspended context, without a second click', async () => {
+    const out = output();
+    let ctx: { state: string; resume: () => unknown } | null = null;
+    const player = createIgnitePlayer({ output: out, now: () => 1, getContext: () => ctx });
+    player.tap();
+    expect(out.taps).toEqual([]);
+
+    ctx = { state: 'suspended', resume: vi.fn(async () => { ctx!.state = 'running'; }) };
+    player.tap();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(out.taps).toEqual([1]);
+  });
+});
+
+describe('isSoundClickTarget', () => {
+
+  const node = (name: string, attrs: Record<string, unknown> = {}, parent: { parentElement: unknown } | null = null) => {
+    const el = {
+      localName: name,
+      tagName: name.toUpperCase(),
+      disabled: !!attrs.disabled,
+      type: attrs.type as string | undefined,
+      href: attrs.href as string | undefined,
+      control: attrs.control,
+      parentElement: parent,
+      getAttribute: (key: string) => {
+        if (key === 'href') return (attrs.href as string | undefined) ?? null;
+        if (key === 'role') return (attrs.role as string | undefined) ?? null;
+        if (key === 'aria-disabled') return (attrs.ariaDisabled as string | undefined) ?? null;
+        if (key === 'type') return (attrs.type as string | undefined) ?? null;
+        return null;
+      },
+    };
+    return el;
+  };
+
+  it('accepts real controls and their inner targets, but not the page background', () => {
+    const button = node('button');
+    expect(isSoundClickTarget(button)).toBe(true);
+    expect(isSoundClickTarget(node('span', {}, button))).toBe(true);
+    expect(isSoundClickTarget({ parentElement: button })).toBe(true);
+    expect(isSoundClickTarget(node('a', { href: '#faq-score' }))).toBe(true);
+    expect(isSoundClickTarget(node('summary'))).toBe(true);
+    expect(isSoundClickTarget(node('input', { type: 'search' }))).toBe(true);
+    expect(isSoundClickTarget(node('dialog'))).toBe(true);
+
+    expect(isSoundClickTarget(node('div'))).toBe(false);
+    expect(isSoundClickTarget(node('p'))).toBe(false);
+    expect(isSoundClickTarget(node('a'))).toBe(false);
+    expect(isSoundClickTarget(node('input', { type: 'hidden' }))).toBe(false);
+    expect(isSoundClickTarget(null)).toBe(false);
+    expect(isSoundClickTarget(undefined)).toBe(false);
+
+    const dialog = node('dialog');
+    expect(isSoundClickTarget(node('p', {}, dialog))).toBe(false);
+    expect(isSoundClickTarget(node('button', {}, dialog))).toBe(true);
+  });
+
+  it('skips disabled controls, and a label click that will also fire on its control', () => {
+    expect(isSoundClickTarget(node('button', { disabled: true }))).toBe(false);
+    expect(isSoundClickTarget(node('button', { ariaDisabled: 'true' }))).toBe(false);
+    const input = node('input', { type: 'checkbox' });
+    const label = node('label', { control: input });
+    expect(isSoundClickTarget(label)).toBe(false);
+    expect(isSoundClickTarget(input)).toBe(true);
   });
 });

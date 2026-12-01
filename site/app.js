@@ -38,6 +38,7 @@ import { scoreTen, scoreTotal } from './score.js';
 import { isHttpsUrl } from './urls.js';
 import {
   createIgnitePlayer,
+  isSoundClickTarget,
   openAudioContext,
   readSoundMuted,
   writeSoundMuted,
@@ -627,6 +628,11 @@ const unlockSound = () => {
 };
 document.addEventListener('pointerdown', unlockSound);
 document.addEventListener('keydown', unlockSound);
+document.addEventListener('click', (event) => {
+  if (!isSoundClickTarget(event.target)) return;
+  unlockSound();
+  igniteSound.tap();
+});
 
 function bindDialog(node) {
   node.querySelector('.site-dialog-close').addEventListener('click', () => node.close());

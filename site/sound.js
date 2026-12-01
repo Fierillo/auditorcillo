@@ -39,6 +39,64 @@ export function openAudioContext(Ctor = globalThis.AudioContext || globalThis.we
   }
 }
 
+function tagName(node) {
+  return (node?.localName || node?.tagName || '').toLowerCase();
+}
+
+function attr(node, name) {
+  if (typeof node?.getAttribute === 'function') {
+    const value = node.getAttribute(name);
+    if (value != null) return value;
+  }
+  return node?.[name];
+}
+
+function isDisabled(node) {
+  return !!(node?.disabled || attr(node, 'aria-disabled') === 'true');
+}
+
+function isInteractiveControl(node) {
+  const name = tagName(node);
+  if (!name || isDisabled(node)) return false;
+  if (name === 'button' || name === 'select' || name === 'textarea' || name === 'summary') return true;
+  if (name === 'a' && attr(node, 'href')) return true;
+  if (name === 'input' && attr(node, 'type') !== 'hidden') return true;
+  const role = attr(node, 'role');
+  return role === 'button' || role === 'link' || role === 'tab' || role === 'checkbox'
+    || role === 'radio' || role === 'switch' || role === 'menuitem' || role === 'option';
+}
+
+/** True when a click landed on a real control (or a dialog backdrop), not on the page background. */
+export function isSoundClickTarget(target) {
+  let node = target;
+  if (node && tagName(node) === '' && node.parentElement) node = node.parentElement;
+  if (!node) return false;
+
+  let cursor = node;
+  while (cursor) {
+    if (tagName(cursor) === 'label' && cursor.control && node !== cursor.control) {
+      let inside = node;
+      let inControl = false;
+      while (inside) {
+        if (inside === cursor.control) { inControl = true; break; }
+        inside = inside.parentElement;
+      }
+      if (!inControl) return false;
+    }
+    cursor = cursor.parentElement;
+  }
+
+  let first = true;
+  cursor = node;
+  while (cursor) {
+    if (tagName(cursor) === 'dialog') return first;
+    if (isInteractiveControl(cursor)) return true;
+    first = false;
+    cursor = cursor.parentElement;
+  }
+  return false;
+}
+
 function safeResume(ctx) {
   try {
     if (ctx && ctx.state === 'suspended' && typeof ctx.resume === 'function') {
@@ -125,6 +183,24 @@ function webAudioOutput(ctx) {
       track(src);
       track(tick);
     },
+    tap(time) {
+      const ping = (freq, peak, end) => {
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        const gain = ctx.createGain();
+        setGain(gain.gain, time, 0.0001);
+        rampGain(gain.gain, time + 0.004, peak);
+        rampGain(gain.gain, time + end, 0.0001);
+        osc.connect(gain);
+        gain.connect(bus());
+        osc.start(time);
+        osc.stop(time + end + 0.01);
+        track(osc);
+      };
+      ping(2100, 0.05, 0.045);
+      ping(3150, 0.012, 0.03);
+    },
     hum(time, { hold, fade }) {
       const tone = (freq, level) => {
         const osc = ctx.createOscillator();
@@ -208,8 +284,32 @@ export function createIgnitePlayer({
     start(index);
   }
 
+  function fireTap() {
+    if (silent()) return;
+    const ctx = getContext?.() ?? null;
+    if (!out) {
+      if (!ctx) return;
+      out = webAudioOutput(ctx);
+    }
+    const t0 = now?.() ?? ctx?.currentTime ?? 0;
+    out.tap?.(t0);
+  }
+
   return {
     play: arm,
+    tap() {
+      if (silent()) return;
+      const ctx = getContext?.() ?? null;
+      if (!ctx) return;
+      if (ctx.state === 'suspended') {
+        safeResume(ctx).then((ok) => {
+          if (ok === false || silent()) return;
+          fireTap();
+        }, () => undefined);
+        return;
+      }
+      fireTap();
+    },
     stop() {
       pending = null;
       out?.stop?.();

@@ -13,9 +13,11 @@ export function writeSoundMuted(
   muted: boolean,
 ): void;
 export function openAudioContext(Ctor?: new () => AudioContext): AudioContext | null;
+export function isSoundClickTarget(target: EventTarget | { parentElement?: unknown } | null | undefined): boolean;
 export type IgniteSoundOutput = {
   click(at: number, intensity: number): void;
   hum(at: number, envelope: { hold: number; fade: number }): void;
+  tap?(at: number): void;
   stop(): void;
 };
 export function createIgnitePlayer(options?: {
@@ -28,6 +30,7 @@ export function createIgnitePlayer(options?: {
   reducedMotion?: () => boolean;
 }): {
   play(index: number): void;
+  tap(): void;
   stop(): void;
   setMuted(muted: boolean): void;
   unlock(): Promise<unknown>;
