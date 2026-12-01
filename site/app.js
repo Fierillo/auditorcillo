@@ -35,8 +35,8 @@ const PARTS = [
   ['availability', 'colAvailability'],
   ['nuts', 'colNuts'],
   ['keysets', 'colKeysets'],
-  ['fees', 'colFees'],
   ['info', 'colInfo'],
+  ['fees', 'colFees'],
 ];
 const FAQ_HREFS = {
   'faq-score': '#faq-score',

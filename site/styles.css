@@ -524,6 +524,8 @@ a.faq-link:hover { color: var(--accent); }
   margin-top: .8rem;
 }
 .parts .meter { margin-top: 0; }
+/* A part shown as text (no bar), like the fee, takes the whole row so its words never squeeze into a column. */
+.parts .meter:not(:has(.track)) { grid-column: 1 / -1; }
 .parts .track { height: .3rem; }
 .chips {
   display: flex;
@@ -597,6 +599,10 @@ a.faq-link:hover { color: var(--accent); }
   max-height: min(90vh, 56rem);
   margin: auto;
   padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
   color: var(--text);
   border-color: var(--card-tone);
   box-shadow: var(--shadow), 0 0 24px color-mix(in srgb, var(--card-tone) 30%, transparent);
@@ -608,9 +614,9 @@ a.faq-link:hover { color: var(--accent); }
 .mint-dialog-panel {
   position: relative;
   padding: 1.2rem 1.2rem 1.5rem;
-  overflow: auto;
-  max-height: min(90vh, 56rem);
 }
+/* While the dialog is open the page behind it does not scroll, so only the dialog shows a scrollbar. */
+html:has(.mint-dialog[open]) { overflow: hidden; }
 .mint-dialog-close {
   position: sticky;
   top: 0;

@@ -553,6 +553,11 @@ describe('dialog and chip layout', () => {
   const css = readFileSync(new URL('../site/styles.css', import.meta.url), 'utf8');
   const rule = (selector: string) => css.match(new RegExp(`^${selector.replace(/[.]/g, '\\.')} \\{[^}]*\\}`, 'm'))?.[0] ?? '';
 
+  it('scrolls the dialog in one box only: the panel inside never scrolls on its own', () => {
+    expect(rule('.mint-dialog')).toMatch(/overflow(-y)?: auto/);
+    expect(rule('.mint-dialog-panel')).not.toMatch(/overflow|max-height/);
+  });
+
   it('keeps chips as inline text so «5 of 5 checks» keeps the space before its FAQ link', () => {
     expect(rule('.chip')).toBeTruthy();
     expect(rule('.chip')).not.toMatch(/display:\s*(inline-)?flex/);
