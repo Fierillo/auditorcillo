@@ -34,7 +34,7 @@ export const MESSAGES = {
     faqFeesExample: 'For example: {text}.',
     feeDeclaredFaq: 'The mint publishes what it charges for every token (NUT-02) and we estimate the fee from it; we have not checked it with real sats, so it does not count toward the score yet.',
     feeDeclaredFreeFaq: 'The mint leaves the fee blank and the protocol counts it as 0.',
-    feeMeasuredFaq: 'How many of the 100 sats the mint kept on a real withdrawal; this one will count toward the score.',
+    feeMeasuredFaq: 'It shows how many of the 100 sats the mint kept on a real withdrawal; this one will count toward the score.',
     feeNotMeasuredFaq: 'We could not read the fee the mint declares yet.',
     faqCashuQ: 'What is Cashu, and what is a mint?',
     faqCashuA:
@@ -135,7 +135,7 @@ export const MESSAGES = {
     faqFeesExample: 'Por ejemplo: {text}.',
     feeDeclaredFaq: 'El mint publica cuánto cobra por cada token (NUT-02) y con eso estimamos la comisión; no la comprobamos con sats reales, así que todavía no suma al puntaje.',
     feeDeclaredFreeFaq: 'El mint deja la comisión en blanco y el protocolo la cuenta como 0.',
-    feeMeasuredFaq: 'Con cuántos de los 100 sats se quedó el mint en un retiro real; esta sí va a sumar al puntaje.',
+    feeMeasuredFaq: 'Indica con cuántos de los 100 sats se quedó el mint en un retiro real; esta sí va a sumar al puntaje.',
     feeNotMeasuredFaq: 'Todavía no pudimos leer la comisión que declara el mint.',
     faqCashuQ: '¿Qué es Cashu y qué es un mint?',
     faqCashuA:

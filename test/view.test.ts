@@ -6,6 +6,7 @@ import {
   checkSummary,
   checkTier,
   feeFlag,
+  feeFaqCaption,
   feeStates,
   feeView,
   partCell,
@@ -394,6 +395,30 @@ describe('feeStates', () => {
     for (const kept of inputs) {
       for (const ppk of inputs) expect(keys, `${String(kept)} ${String(ppk)}`).toContain(feeView({ keptPct: kept }, ppk, 'en').key);
     }
+  });
+});
+
+describe('feeFaqCaption', () => {
+  const t = (key: string, vars: Record<string, string> = {}) => {
+    if (key === 'faqFeesExample') return `For example: ${vars.text}.`;
+    if (key.endsWith('Faq')) return `meaning-${key}`;
+    return `${key}:${JSON.stringify(vars)}`;
+  };
+
+  it('adds a sample only after the explanation, and only when the card text has a value', () => {
+    const declared = feeView(null, 100, 'en');
+    const declaredLine = feeFaqCaption(declared, t);
+    expect(declaredLine.startsWith('meaning-feeDeclaredFaq ')).toBe(true);
+    expect(declaredLine).toContain(` For example: feeDeclared:${JSON.stringify(declared.vars)}.`);
+    expect(declaredLine.indexOf('For example:')).toBeGreaterThan(declaredLine.indexOf('meaning-feeDeclaredFaq'));
+
+    expect(feeFaqCaption(feeView(null, 0, 'en'), t)).toBe('meaning-feeDeclaredFreeFaq');
+    expect(feeFaqCaption(feeView(null, null, 'en'), t)).toBe('meaning-feeNotMeasuredFaq');
+
+    const measured = feeView({ keptPct: 2 }, null, 'en');
+    const measuredLine = feeFaqCaption(measured, t);
+    expect(measuredLine.startsWith('meaning-feeMeasuredFaq ')).toBe(true);
+    expect(measuredLine).toContain(` For example: feeMeasured:${JSON.stringify(measured.vars)}.`);
   });
 });
 

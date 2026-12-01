@@ -4,6 +4,7 @@ import {
   checkTier,
   CHANGELOG_KEYS,
   feeStates,
+  feeFaqCaption,
   feeFlag,
   feeView,
   formatBuenosAiresTime,
@@ -168,17 +169,14 @@ function fillWhatsNew() {
   list.replaceChildren(...CHANGELOG_KEYS.map((key) => el('li', t(key))));
 }
 
-/** The fees FAQ lists each state's tag, an example of the card text, and what it means. */
+/** The fees FAQ lists each state's tag, what it means, and a card-text sample when there is one. */
 function fillFeeStates() {
   const list = document.getElementById('faq-fees-states');
   if (!list) return;
   list.replaceChildren(...feeStates(lang).map((state) => {
     const flag = feeFlag(state);
     const item = el('li');
-    item.append(
-      el('span', t(flag.key), `chip ${flag.tier}`),
-      document.createTextNode(`${t('faqFeesExample', { text: t(state.key, state.vars) })} ${t(`${state.key}Faq`)}`),
-    );
+    item.append(el('span', t(flag.key), `chip ${flag.tier}`), document.createTextNode(feeFaqCaption(state, t)));
     return item;
   }));
 }

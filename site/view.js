@@ -115,6 +115,13 @@ export function feeStates(lang) {
   return [feeView(null, 100, lang), feeView(null, 0, lang), feeView({ keptPct: 2 }, null, lang), feeView(null, null, lang)];
 }
 
+/** FAQ caption: the explanation, then a card-text sample only when that text has a value. */
+export function feeFaqCaption(state, t) {
+  const meaning = t(`${state.key}Faq`);
+  if (!Object.keys(state?.vars ?? {}).length) return meaning;
+  return `${meaning} ${t('faqFeesExample', { text: t(state.key, state.vars) })}`;
+}
+
 /** A score part's cell: fees always show `fee` (a feeView); the bar shows only when the part weighs in the score.
  * `text` null means show the part's own score. */
 export function partCell(part, value, weight, fee) {

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { locale, MESSAGES, pickLanguage, translate } from '../site/i18n.js';
-import { CHANGELOG_KEYS, feeStates } from '../site/view.js';
+import { CHANGELOG_KEYS, feeFaqCaption, feeStates } from '../site/view.js';
 
 describe('pickLanguage', () => {
   it('prefers a stored en or es over the browser language', () => {
@@ -181,12 +181,23 @@ describe('fee texts', () => {
       expect(feeStates(lang).map((state) => state.key)).toEqual(keys);
       const explained = Object.keys(MESSAGES[lang]).filter((key) => /^fee\w*Faq$/.test(key));
       expect(explained.sort(), lang).toEqual(keys.map((key) => `${key}Faq`).sort());
-      for (const { key, vars } of feeStates(lang)) {
+      const t = (key: string, vars?: Record<string, string>) => translate(MESSAGES, lang, key, vars);
+      const exampleMark = lang === 'es' ? 'Por ejemplo: ' : 'For example: ';
+      for (const state of feeStates(lang)) {
+        const { key, vars } = state;
         expect(MESSAGES[lang][`${key}Faq`], `${lang}.${key}Faq`).toBeTruthy();
-        expect(MESSAGES[lang].faqFeesA, `${lang}.${key}`).not.toContain(translate(MESSAGES, lang, key, vars));
-        const example = translate(MESSAGES, lang, 'faqFeesExample', { text: translate(MESSAGES, lang, key, vars) });
-        expect(example, `${lang}.${key} example`).toMatch(lang === 'es' ? /^Por ejemplo: / : /^For example: /);
-        expect(example).toContain(translate(MESSAGES, lang, key, vars));
+        expect(MESSAGES[lang].faqFeesA, `${lang}.${key}`).not.toContain(t(key, vars));
+        const line = feeFaqCaption(state, t);
+        expect(line.startsWith(MESSAGES[lang][`${key}Faq`]), `${lang}.${key} caption`).toBe(true);
+        const hasValue = Object.keys(vars).length > 0;
+        if (hasValue) {
+          expect(line, `${lang}.${key}`).toContain(exampleMark);
+          expect(line.indexOf(exampleMark)).toBeGreaterThan(MESSAGES[lang][`${key}Faq`].length);
+          expect(line).toContain(t(key, vars));
+        } else {
+          expect(line, `${lang}.${key}`).toBe(MESSAGES[lang][`${key}Faq`]);
+          expect(line, `${lang}.${key}`).not.toContain(exampleMark);
+        }
       }
     }
   });
