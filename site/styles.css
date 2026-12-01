@@ -14,6 +14,11 @@
   --on-accent: #1a140c;
   --shadow: 0 10px 28px rgba(0, 0, 0, .35);
   --radius: 16px;
+  --bg-chip: #241f1a;
+  --card-pad-x: 1.05rem;
+  --card-pad: 1rem var(--card-pad-x) .85rem;
+  --ring-size: 8.75rem;
+  --ignite-time: 1.6s;
   --topbar-h: 2.75rem;
   --page-w: 58rem;
 }
@@ -204,22 +209,14 @@ a.faq-link:hover { color: var(--accent); }
   color: var(--muted);
   font-size: .85rem;
 }
-.faq {
-  margin: 2.4rem 0 1rem;
-  scroll-margin-top: calc(var(--topbar-h) + env(safe-area-inset-top, 0px) + .4rem);
-}
-.faq details {
-  scroll-margin-top: calc(var(--topbar-h) + env(safe-area-inset-top, 0px) + .4rem);
-}
+.faq { margin: 2.4rem 0 1rem; }
 .faq h2 {
   margin: 0 0 .7rem;
   font-size: 1.15rem;
   font-weight: 700;
   letter-spacing: -.02em;
 }
-.faq details {
-  border-top: 1px solid var(--line);
-}
+.faq details { border-top: 1px solid var(--line); }
 .faq details:last-of-type { border-bottom: 1px solid var(--line); }
 .faq summary {
   cursor: pointer;
@@ -302,12 +299,12 @@ a.faq-link:hover { color: var(--accent); }
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 1rem 1.05rem .85rem;
+  padding: var(--card-pad);
   transform-origin: top center;
   transition: transform .4s cubic-bezier(.22, .61, .36, 1), border-color .2s ease;
 }
 .card.fee-alert-tone:is(:hover, :has(:focus-visible)) {
-  animation: card-tone-end 1.6s ease-out forwards;
+  animation: card-tone-end var(--ignite-time) ease-out forwards;
 }
 .card::after {
   content: "";
@@ -422,14 +419,14 @@ a.faq-link:hover { color: var(--accent); }
   display: flex;
   flex-direction: column;
   align-items: center;
-  width: 8.75rem;
+  width: var(--ring-size);
   margin: .95rem auto .15rem;
   flex: 0 0 auto;
 }
 .score-ring-frame {
   position: relative;
-  width: 8.75rem;
-  height: 8.75rem;
+  width: var(--ring-size);
+  height: var(--ring-size);
 }
 .score-ring {
   display: block;
@@ -460,7 +457,7 @@ a.faq-link:hover { color: var(--accent); }
   font-weight: 700;
   letter-spacing: .02em;
   color: var(--accent);
-  background: #241f1a;
+  background: var(--bg-chip);
 }
 .score-readout {
   display: flex;
@@ -496,7 +493,6 @@ a.faq-link:hover { color: var(--accent); }
   font-weight: 600;
   margin-top: .2rem;
 }
-.meter { margin-top: .85rem; }
 .meter-label {
   display: flex;
   justify-content: space-between;
@@ -509,7 +505,7 @@ a.faq-link:hover { color: var(--accent); }
 .track {
   display: block;
   width: 100%;
-  height: .4rem;
+  height: .3rem;
   border-radius: 999px;
   background: var(--track);
   overflow: hidden;
@@ -523,10 +519,8 @@ a.faq-link:hover { color: var(--accent); }
   gap: .55rem 1rem;
   margin-top: .8rem;
 }
-.parts .meter { margin-top: 0; }
 /* A part shown as text (no bar), like the fee, takes the whole row so its words never squeeze into a column. */
 .parts .meter:not(:has(.track)) { grid-column: 1 / -1; }
-.parts .track { height: .3rem; }
 .chips {
   display: flex;
   flex-wrap: wrap;
@@ -541,23 +535,17 @@ a.faq-link:hover { color: var(--accent); }
   padding: .3rem .5rem;
   border-radius: 999px;
   border: 1px solid var(--line);
-  background: #241f1a;
+  background: var(--bg-chip);
 }
-.chip.ok {
-  color: var(--high);
-  border-color: color-mix(in srgb, var(--high) 35%, var(--line));
-  background: color-mix(in srgb, var(--high) 12%, var(--bg-card));
+/* A tier chip is one tone: its text, a tinted border and a faint fill. */
+.chip:is(.ok, .mid, .fail) {
+  color: var(--chip-tone);
+  border-color: color-mix(in srgb, var(--chip-tone) 35%, var(--line));
+  background: color-mix(in srgb, var(--chip-tone) 12%, var(--bg-card));
 }
-.chip.mid {
-  color: var(--accent);
-  border-color: color-mix(in srgb, var(--accent) 35%, var(--line));
-  background: color-mix(in srgb, var(--accent) 12%, var(--bg-card));
-}
-.chip.fail {
-  color: var(--low);
-  border-color: color-mix(in srgb, var(--low) 40%, var(--line));
-  background: color-mix(in srgb, var(--low) 12%, var(--bg-card));
-}
+.chip.ok { --chip-tone: var(--high); }
+.chip.mid { --chip-tone: var(--accent); }
+.chip.fail { --chip-tone: var(--low); }
 .meta {
   display: flex;
   flex-wrap: wrap;
@@ -731,11 +719,11 @@ html:has(.mint-dialog[open]) { overflow: hidden; }
 .card[data-ignite="4"] { --ignite: neon-4; }
 .card:is(:hover, :has(:focus-visible))::after {
   inset: -1px;
-  animation: var(--ignite) 1.6s ease-out forwards;
+  animation: var(--ignite) var(--ignite-time) ease-out forwards;
 }
 .card:is(:hover, :has(:focus-visible)) .score-ring-arc {
   filter: drop-shadow(0 0 4px var(--card-tone)) drop-shadow(0 0 10px var(--card-tone)) brightness(1.2);
-  animation: var(--ignite) 1.6s ease-out forwards;
+  animation: var(--ignite) var(--ignite-time) ease-out forwards;
 }
 .card:is(:hover, :has(:focus-visible)) .score-ring-arc--1 { animation-delay: .08s; }
 .card:is(:hover, :has(:focus-visible)) .score-ring-arc--2 { animation-delay: .16s; }
@@ -749,7 +737,7 @@ html:has(.mint-dialog[open]) { overflow: hidden; }
     right: -1px;
     top: 100%;
     margin: 0;
-    padding: .55rem 1.05rem .85rem;
+    padding: .55rem var(--card-pad-x) .85rem;
     background: var(--bg-card);
     border-radius: 0 0 var(--radius) var(--radius);
     opacity: 0;

@@ -160,12 +160,16 @@ function fillScoreFaq() {
 /** A whole 0–10 score as «n/10», or a dash when there is none. */
 const displayTen = (value) => (value == null ? '—' : t('scoreOutOfTen', { score: formatScore(value) }));
 
-function portrait(m, className) {
-  const fallback = el('div', mintInitials(m.name, m.url), `${className}-fallback`);
+/** The mint's display name: its declared name, or its URL. */
+const mintName = (m) => m.name || m.url;
+
+/** The mint's logo, or its initials when it has no safe https icon or the icon fails to load. */
+function portrait(m) {
+  const fallback = el('div', mintInitials(m.name, m.url), 'score-logo-img-fallback');
   fallback.setAttribute('aria-hidden', 'true');
   if (!isHttpsUrl(m.iconUrl)) return fallback;
   const img = document.createElement('img');
-  img.className = className;
+  img.className = 'score-logo-img';
   img.referrerPolicy = 'no-referrer';
   img.loading = 'lazy';
   img.decoding = 'async';
@@ -222,7 +226,7 @@ function scoreBadge(ring, ariaLabel, m) {
   });
   const logo = el('div', '', 'score-logo');
   logo.setAttribute('aria-hidden', 'true');
-  logo.append(portrait(m, 'score-logo-img'));
+  logo.append(portrait(m));
   frame.append(svg, logo);
   const readout = el('div', '', 'score-readout');
   readout.setAttribute('aria-hidden', 'true');
@@ -261,18 +265,15 @@ const runItems = (m) => runFacts(m).map(({ key, value }) => metaItem(t(key), val
 
 const latencyItem = (m) => metaItem(t('latencyLabel'), formatMeasure(m.latencyMs, (latency) => t('latencyMs', { latency })));
 
-function mintTitle(m, options) {
-  const linked = options?.linked === true;
-  const nameText = m.name || m.url;
-  const name = el(linked && isHttpsUrl(m.websiteUrl) ? 'span' : 'div', nameText, 'name');
+/** The mint's name, linked to its website when it has a safe one, and its URL unless `url` is false. */
+function mintTitle(m, { url }) {
+  const linked = isHttpsUrl(m.websiteUrl);
+  const name = el(linked ? 'span' : 'div', mintName(m), 'name');
   const mint = el('div', '', 'mint');
-  if (linked && isHttpsUrl(m.websiteUrl)) {
-    const site = document.createElement('a');
+  if (linked) {
+    const site = linkTo('', m.websiteUrl);
     site.className = 'mint-site';
-    site.href = m.websiteUrl;
-    site.target = '_blank';
-    site.rel = 'noopener noreferrer';
-    site.setAttribute('aria-label', t('openMintSite', { name: nameText }));
+    site.setAttribute('aria-label', t('openMintSite', { name: mintName(m) }));
     const hint = el('span', '↗', 'ext');
     hint.setAttribute('aria-hidden', 'true');
     name.append(hint);
@@ -283,7 +284,7 @@ function mintTitle(m, options) {
     plain.append(name);
     mint.append(plain);
   }
-  if (options?.url !== false) mint.append(el('div', m.url, 'url'));
+  if (url) mint.append(el('div', m.url, 'url'));
   return mint;
 }
 
@@ -322,8 +323,8 @@ function checksLine(m) {
 
 function extraStatus(m) {
   const chips = [];
-  if (m.noTime) chips.push(el('span', t('noTime'), 'chip mid'));
-  else if (m.notMeasured) chips.push(el('span', t('notMeasured', { check: checkLabel(m.notMeasured) }), 'chip mid'));
+  if (m.noTime) chips.push(statusChip({ text: t('noTime'), tier: 'mid' }));
+  else if (m.notMeasured) chips.push(statusChip({ text: t('notMeasured', { check: checkLabel(m.notMeasured) }), tier: 'mid' }));
   const checks = checksLine(m);
   if (checks.tier) chips.push(appendLinked(el('span', '', `chip ${checks.tier}`), checks.text, FAQ_HREFS));
   return chips;
@@ -342,14 +343,15 @@ function appendChecks(root, m) {
     section.append(ul);
   };
   const paidTime = formatBuenosAiresTime(m.paidCheckedAt, lang);
+  const paidNote = () => section.append(el('p', t('paidCheckedAt', { time: paidTime }), 'checks-paid'));
   const { publicChecks, cycleChecks } = splitChecks(m.checks);
   if (paidTime && cycleChecks.length) {
     if (publicChecks.length) appendList(publicChecks);
-    section.append(el('p', t('paidCheckedAt', { time: paidTime }), 'checks-paid'));
+    paidNote();
     appendList(cycleChecks);
   } else {
     appendList(names);
-    if (paidTime) section.append(el('p', t('paidCheckedAt', { time: paidTime }), 'checks-paid'));
+    if (paidTime) paidNote();
   }
   root.append(section);
 }
@@ -377,7 +379,7 @@ function applyTone(node, view) {
 function mintSummary(m, i, view, { url, chips, ariaLabel }) {
   const who = el('div', '', 'who');
   if (isHighlightedRank(i, view.total)) who.classList.add(`place-${i + 1}`);
-  const title = mintTitle(m, { url, linked: true });
+  const title = mintTitle(m, { url });
   title.append(chipRow(chips));
   who.append(el('div', String(i + 1), 'rank'), title);
   const head = el('div', '', 'card-head');
@@ -390,7 +392,7 @@ function mintSummary(m, i, view, { url, chips, ariaLabel }) {
 
 function renderMintDetails(m, i, weights, view) {
   const root = el('div');
-  const nameText = m.name || m.url;
+  const nameText = mintName(m);
   if (m.score.alerts.length) {
     const banner = el('div', '', 'banner');
     appendLinked(banner, t('fraud', { alerts: m.score.alerts.map(checkLabel).join(', ') }), FAQ_HREFS);
@@ -438,7 +440,7 @@ function renderMint(m, i, weights, view) {
     if (card.matches(LIT_BY_FOCUS) && !card.contains(event.relatedTarget) && !card.matches(':hover')) reignite();
   });
 
-  const nameText = m.name || m.url;
+  const nameText = mintName(m);
   const { ring, fee } = view;
   applyTone(card, view);
   const statuses = keyStatuses(m, fee);
