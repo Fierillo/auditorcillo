@@ -142,10 +142,14 @@ describe('fee texts', () => {
       expect(MESSAGES[lang].feesLegend).toMatch(/\[faq-fees\].+\[\/faq-fees\]/);
       expect(MESSAGES[lang]).not.toHaveProperty('feeDeclaredNote');
     }
-    expect(MESSAGES.es.feeDeclared).toContain('declarada');
-    expect(MESSAGES.en.feeDeclared).toContain('declared');
-    expect(MESSAGES.es.feeMeasured).toContain('medida');
-    expect(MESSAGES.en.feeMeasured).toContain('measured');
+    for (const key of ['feeDeclared', 'feeDeclaredFree'] as const) {
+      expect(MESSAGES.es[key], `es.${key}`).toMatch(/^Comisión estimada: .+ · declarada por el mint, aún sin medir$/);
+      expect(MESSAGES.en[key], `en.${key}`).toMatch(/^Estimated fee: .+ · declared by the mint, not measured yet$/);
+    }
+    expect(MESSAGES.es.feesLegend).toMatch(/^Las comisiones «estimadas» /);
+    expect(MESSAGES.en.feesLegend).toMatch(/^“Estimated” fees /);
+    expect(MESSAGES.es.feeMeasured).toMatch(/^Comisión real: .+ · medida con sats reales$/);
+    expect(MESSAGES.en.feeMeasured).toMatch(/^Real fee: .+ · measured with real sats$/);
     expect(MESSAGES.en.feeNotMeasured).toBe('Fee not measured');
     expect(MESSAGES.es.feeNotMeasured).toBe('Comisión sin medir');
   });
