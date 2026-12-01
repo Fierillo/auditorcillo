@@ -276,9 +276,14 @@ export function formatBuenosAiresTime(iso, lang) {
   return new Date(ms).toLocaleString(locale(lang), { timeZone: 'America/Argentina/Buenos_Aires' });
 }
 
-/** Bump this when the what's-new copy changes, so returning visitors see the modal again. */
+/**
+ * What's-new copy for the current dev → master pass only. On each release,
+ * replace the previous entries (do not append a history) and bump this so
+ * returning visitors see the new list once.
+ */
 export const CHANGELOG_VERSION = '2026-12-01';
 export const CHANGELOG_STORAGE_KEY = 'auditorcillo-changelog';
+/** i18n keys of the items shown in this pass; drop the previous pass's keys. */
 export const CHANGELOG_KEYS = ['whatsNewScore', 'whatsNewCards', 'whatsNewFees'];
 
 /** Whether the what's-new dialog should open on arrival. A blocked or missing store never auto-opens. */

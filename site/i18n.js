@@ -52,6 +52,7 @@ export const MESSAGES = {
     footerCredit: 'With 🧡 by [author]Fierillo[/author]',
     openMintSite: 'Open {name} website',
     closeDialog: 'Close',
+    // What's new: only the current dev → master pass. Replace these entries on the next release; do not append.
     whatsNewTitle: "What's new",
     whatsNewScore: 'The new board shows each mint with a score ring from 0 to 10: only a mint that passes everything gets 10, and any failure is rounded down.',
     whatsNewCards: 'Cards are interactive: on a computer they open a detail dialog, and on a phone they expand in place as a compact accordion.',
@@ -148,6 +149,7 @@ export const MESSAGES = {
     footerCredit: 'Con 🧡 por [author]Fierillo[/author]',
     openMintSite: 'Abrir el sitio de {name}',
     closeDialog: 'Cerrar',
+    // What's new: only the current dev → master pass. Replace these entries on the next release; do not append.
     whatsNewTitle: 'Novedades',
     whatsNewScore: 'El nuevo tablero muestra cada mint con un anillo de puntaje de 0 a 10: solo un mint que cumple todo llega a 10, y cualquier falla se redondea hacia abajo.',
     whatsNewCards: 'Las tarjetas son interactivas: en una computadora abren un detalle en un modal, y en el celular se despliegan en el lugar como un acordeón compacto.',

@@ -71,8 +71,10 @@ export function splitChecks<T>(checks: Record<string, T> | null | undefined): {
 export function formatBuenosAiresTime(iso: string | null | undefined, lang: string): string | null;
 export const IGNITE_VARIANTS: number;
 export function pickIgnite(previous: number | undefined, rng?: () => number): number;
+/** Bumped when the what's-new list is replaced for a new dev → master pass. */
 export const CHANGELOG_VERSION: string;
 export const CHANGELOG_STORAGE_KEY: string;
+/** i18n keys of the items for the current pass only; not a running history. */
 export const CHANGELOG_KEYS: readonly ['whatsNewScore', 'whatsNewCards', 'whatsNewFees'];
 export function shouldShowChangelog(
   storage: { getItem(key: string): string | null } | null | undefined,
