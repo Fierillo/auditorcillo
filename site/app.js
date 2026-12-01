@@ -1,9 +1,7 @@
 import { locale, MESSAGES, pickLanguage, translate } from './i18n.js';
 import {
-  barPercent,
   checkSummary,
   checkTier,
-  endsInFeeAlert,
   feeStates,
   feeView,
   formatBuenosAiresTime,
@@ -13,6 +11,7 @@ import {
   headerMorph,
   isHighlightedRank,
   matchesMint,
+  mintTone,
   mintInitials,
   normalizeQuery,
   openFaqTarget,
@@ -210,7 +209,6 @@ function scoreBadge(ring, ariaLabel, m) {
     svg.append(svgEl('circle', {
       class: `score-ring-arc score-ring-arc--${index % 3}`,
       ...common,
-      color: ring.stroke,
       stroke: 'currentColor',
       'stroke-dasharray': ring.dashArray,
       'stroke-dashoffset': segment.dashOffset,
@@ -232,8 +230,7 @@ function scoreBadge(ring, ariaLabel, m) {
 function meter(label, valueText, percent, tier) {
   const wrap = el('div', '', 'meter');
   const lab = el('div', '', 'meter-label');
-  const name = label instanceof Node ? label : el('span', label);
-  lab.append(name, el('span', valueText, 'value'));
+  lab.append(label, el('span', valueText, 'value'));
   wrap.append(lab);
   if (percent == null) return wrap;
   const track = svgEl('svg', {
@@ -359,33 +356,48 @@ function appendParts(root, m, weights, fee) {
   root.append(parts);
 }
 
+/** Gives a card or the dialog the mint's tone: ring color and, where allowed, the unmeasured-fee yellow end. */
+function applyTone(node, view) {
+  const { ringColor, feeAlert } = mintTone(view);
+  node.setAttribute('data-ring-color', ringColor);
+  node.classList.toggle('fee-alert-tone', feeAlert);
+}
+
+/** What the card and the dialog both show: rank, title and status chips, the score ring, and uptime and latency. */
+function mintSummary(m, i, view, { url, chips, ariaLabel }) {
+  const who = el('div', '', 'who');
+  if (isHighlightedRank(i, view.total)) who.classList.add(`place-${i + 1}`);
+  const title = mintTitle(m, { url, linked: true });
+  title.append(chipRow(chips));
+  who.append(el('div', String(i + 1), 'rank'), title);
+  const head = el('div', '', 'card-head');
+  head.append(who);
+  const badge = scoreBadge(view.ring, ariaLabel, m);
+  const vitals = el('div', '', 'meta card-vitals');
+  vitals.append(metaItem(t('uptime'), formatPercent(m.uptime)), latencyItem(m));
+  return { head, badge, vitals };
+}
+
 function renderMintDetails(m, i, weights, view) {
-  const root = el('div', '', 'mint-detail');
+  const root = el('div');
   const nameText = m.name || m.url;
   if (m.score.alerts.length) {
     const banner = el('div', '', 'banner');
     appendLinked(banner, t('fraud', { alerts: m.score.alerts.map(checkLabel).join(', ') }), FAQ_HREFS);
     root.append(banner);
   }
-  const who = el('div', '', 'who');
-  who.append(el('div', String(i + 1), 'rank'), mintTitle(m, { linked: true }));
-  const aria = `${t('colScore')}: ${displayTen(view.total)}`;
-  const head = el('div', '', 'card-head');
   const title = el('h2', nameText, 'sr-only');
   title.id = 'mint-dialog-title';
-  head.append(who, scoreBadge(view.ring, aria, m));
-  root.append(title, head);
-
-  const chips = chipRow([...keyStatuses(m, view.fee).map(statusChip), ...extraStatus(m)]);
-  if (chips.childElementCount) root.append(chips);
-
-  const uptimeTier = typeof m.uptime === 'number' ? scoreTier(m.uptime) : '';
-  root.append(meter(linkTo(t('uptime'), FAQ_HREFS['faq-score']), formatPercent(m.uptime), barPercent(m.uptime), uptimeTier));
+  const { head, badge, vitals } = mintSummary(m, i, view, {
+    url: true,
+    chips: [...keyStatuses(m, view.fee).map(statusChip), ...extraStatus(m)],
+    ariaLabel: `${t('colScore')}: ${displayTen(view.total)}`,
+  });
+  root.append(title, head, badge, vitals);
   appendParts(root, m, weights, view.fee);
 
   const meta = el('div', '', 'meta');
   meta.append(
-    latencyItem(m),
     el('span', t('runsCount', { runs: m.history?.length ?? 0 })),
     el('span', m.version || t('unknownVersion'), 'value'),
   );
@@ -397,6 +409,7 @@ function renderMintDetails(m, i, weights, view) {
 function fillMintDialog() {
   if (!dialogMint) return;
   const { m, i, weights, view } = dialogMint;
+  applyTone(dialog, view);
   document.getElementById('mint-dialog-body').replaceChildren(renderMintDetails(m, i, weights, view));
 }
 
@@ -408,32 +421,22 @@ function openMintDialog(m, i, weights, view) {
 
 function renderMint(m, i, weights, view) {
   const card = el('li', '', 'card');
-  if (isHighlightedRank(i, view.total)) card.classList.add(`place-${i + 1}`);
   if (m.score.alerts.length) card.classList.add('has-fraud');
   card.dataset.url = m.url;
 
   const nameText = m.name || m.url;
   const { ring, fee } = view;
-  card.setAttribute('data-ring-color', ring.stroke);
+  applyTone(card, view);
   const statuses = keyStatuses(m, fee);
-  if (endsInFeeAlert(view.total, fee)) card.classList.add('card--fee-unmeasured');
   const openLabel = t('openMintDetails', { name: nameText, score: ring.label });
   const statusText = statuses.map((item) => item.text).join(', ');
-  const vitals = el('div', '', 'meta card-vitals');
-  vitals.append(metaItem(t('uptime'), formatPercent(m.uptime)), latencyItem(m));
+  const { head, badge, vitals } = mintSummary(m, i, view, { url: false, chips: statuses.map(statusChip), ariaLabel: '' });
   const vitalsText = [...vitals.children].map((item) => item.textContent).join(', ');
   const button = el('button', '', 'card-open');
   button.type = 'button';
   button.setAttribute('aria-haspopup', 'dialog');
   button.setAttribute('aria-label', [openLabel, statusText, vitalsText].filter(Boolean).join('. '));
 
-  const who = el('div', '', 'who');
-  who.append(el('div', String(i + 1), 'rank'), mintTitle(m, { url: false, linked: true }));
-  who.querySelector('.mint').append(chipRow(statuses.map(statusChip)));
-
-  const head = el('div', '', 'card-head');
-  head.append(who);
-  const badge = scoreBadge(ring, '', m);
   badge.setAttribute('aria-hidden', 'true');
 
   const peek = el('div', '', 'card-peek');

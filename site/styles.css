@@ -279,7 +279,7 @@ a.faq-link:hover { color: var(--accent); }
   align-items: start;
   gap: 1rem;
 }
-.status, .card {
+.status, .card, .mint-dialog {
   background: var(--bg-card);
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -292,20 +292,21 @@ a.faq-link:hover { color: var(--accent); }
   color: var(--muted);
 }
 .status.error { color: var(--low); font-weight: 600; }
+.card, .mint-dialog {
+  --ring-color: var(--line);
+  --ring-color: attr(data-ring-color type(<color>), var(--line));
+  --card-tone: var(--ring-color);
+}
 .card {
   position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
   padding: 1rem 1.05rem .85rem;
-  --ring-color: var(--line);
-  --ring-color: attr(data-ring-color type(<color>), var(--line));
-  --card-tone: var(--ring-color);
-  border-color: var(--line);
   transform-origin: top center;
   transition: transform .4s cubic-bezier(.22, .61, .36, 1), border-color .2s ease;
 }
-.card--fee-unmeasured:is(:hover, :focus-within) {
+.card.fee-alert-tone:is(:hover, :focus-within) {
   animation: card-tone-end 1.6s ease-out forwards;
 }
 .card::after,
@@ -323,7 +324,7 @@ a.faq-link:hover { color: var(--accent); }
   inset: 0;
   border-radius: inherit;
 }
-.card .score-ring-arc {
+.score-ring-arc {
   color: var(--card-tone);
 }
 .card-open {
@@ -371,9 +372,9 @@ a.faq-link:hover { color: var(--accent); }
   padding-top: .2rem;
   min-width: 1.5rem;
 }
-.card.place-1 .rank { color: var(--accent); }
-.card.place-2 .rank { color: #c8c8d0; }
-.card.place-3 .rank { color: #d09a6a; }
+.place-1 .rank { color: var(--accent); }
+.place-2 .rank { color: #c8c8d0; }
+.place-3 .rank { color: #d09a6a; }
 .name {
   font-weight: 600;
   font-size: 1.02rem;
@@ -397,7 +398,8 @@ a.faq-link:hover { color: var(--accent); }
   border-radius: 8px;
 }
 .mint-site:hover .name { color: var(--accent); }
-.card .mint .chips { margin-top: .4rem; }
+.mint .chips { margin-top: .4rem; }
+.mint .chips:empty { display: none; }
 .ext {
   margin-left: .2em;
   color: var(--muted);
@@ -598,12 +600,11 @@ a.faq-link:hover { color: var(--accent); }
   max-height: min(90vh, 56rem);
   margin: auto;
   padding: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--bg-card);
   color: var(--text);
-  box-shadow: var(--shadow);
+  border-color: var(--card-tone);
+  box-shadow: var(--shadow), 0 0 24px color-mix(in srgb, var(--card-tone) 30%, transparent);
 }
+.mint-dialog.fee-alert-tone { --card-tone: var(--fee-alert); }
 .mint-dialog::backdrop {
   background: rgba(8, 6, 4, .72);
 }
@@ -631,16 +632,6 @@ a.faq-link:hover { color: var(--accent); }
   cursor: pointer;
 }
 .mint-dialog-close:hover { border-color: var(--accent); color: var(--accent); }
-.mint-detail .score-badge {
-  width: 9.5rem;
-  margin: 0;
-}
-.mint-detail .score-ring-frame {
-  width: 9.5rem;
-  height: 9.5rem;
-}
-.mint-detail .card-head { align-items: center; }
-.mint-detail .chips { margin-top: .9rem; }
 @keyframes card-tone-end {
   0%, 93% { --card-tone: var(--ring-color); }
   100% { --card-tone: var(--fee-alert); }
@@ -771,7 +762,7 @@ a.faq-link:hover { color: var(--accent); }
   .card:is(:hover, :focus-within) .score-ring-arc {
     filter: drop-shadow(0 0 4px var(--card-tone)) drop-shadow(0 0 10px var(--card-tone)) brightness(1.2);
   }
-  .card--fee-unmeasured:is(:hover, :focus-within) {
+  .card.fee-alert-tone:is(:hover, :focus-within) {
     --card-tone: var(--fee-alert);
     animation: none;
   }

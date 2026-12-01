@@ -1,5 +1,4 @@
 export function scoreTier(score: number): 'high' | 'mid' | 'low';
-export function barPercent(value: number | null | undefined): number;
 export function scoreRing(score: number | null | undefined): {
   hue: number;
   stroke: string;
@@ -25,6 +24,7 @@ export function feeView(
   lang: string,
 ): { key: 'feeMeasured' | 'feeDeclared' | 'feeDeclaredFree' | 'feeNotMeasured'; vars: Record<string, string> };
 export function endsInFeeAlert(total: number, fee: ReturnType<typeof feeView>): boolean;
+export function mintTone(view: { total: number; ring: { stroke: string }; fee: ReturnType<typeof feeView> }): { ringColor: string; feeAlert: boolean };
 export function feeStates(lang: string): Array<ReturnType<typeof feeView>>;
 export function partCell<F>(
   part: string,

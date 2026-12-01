@@ -8,7 +8,7 @@ export function scoreTier(score) {
   return 'low';
 }
 
-export function barPercent(value) {
+function barPercent(value) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return 0;
   return Math.min(100, Math.max(0, value));
 }
@@ -76,6 +76,11 @@ export function feeView(fees, inputFeePpk, lang) {
  * (low tier), so nothing ever paints over a red rating, fraud and 0 included. */
 export function endsInFeeAlert(total, fee) {
   return fee.key === 'feeNotMeasured' && scoreTier(total * 10) !== 'low';
+}
+
+/** The tone the card and the dialog both wear: the ring color, and whether it ends in the unmeasured-fee yellow. */
+export function mintTone({ total, ring, fee }) {
+  return { ringColor: ring.stroke, feeAlert: endsInFeeAlert(total, fee) };
 }
 
 /** One example of every state feeView shows, in the order the fees FAQ explains them. */

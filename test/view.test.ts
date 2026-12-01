@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  barPercent,
   checkSummary,
   checkTier,
   endsInFeeAlert,
@@ -15,6 +14,7 @@ import {
   isHighlightedRank,
   isScoredPart,
   matchesMint,
+  mintTone,
   mintInitials,
   normalizeQuery,
   openFaqTarget,
@@ -36,23 +36,6 @@ describe('scoreTier', () => {
   });
 });
 
-describe('barPercent', () => {
-  it('clamps a finite number to the 0–100 range used as a CSS width', () => {
-    expect(barPercent(0)).toBe(0);
-    expect(barPercent(50)).toBe(50);
-    expect(barPercent(100)).toBe(100);
-    expect(barPercent(120)).toBe(100);
-    expect(barPercent(-10)).toBe(0);
-  });
-
-  it('treats missing or non-finite values as an empty bar', () => {
-    expect(barPercent(null)).toBe(0);
-    expect(barPercent(undefined)).toBe(0);
-    expect(barPercent(Number.NaN)).toBe(0);
-    expect(barPercent(Number.POSITIVE_INFINITY)).toBe(0);
-  });
-});
-
 describe('isScoredPart', () => {
   it('is true only for a part with a positive weight, so a 0 or missing weight reads as not measured', () => {
     expect(isScoredPart(15)).toBe(true);
@@ -69,6 +52,13 @@ describe('partPercent', () => {
     expect(partPercent(20, 40)).toBe(50);
     expect(partPercent(40, 40)).toBe(100);
     expect(partPercent(0, 40)).toBe(0);
+  });
+
+  it('clamps to the 0–100 range used as a bar width, and treats non-finite parts as empty', () => {
+    expect(partPercent(48, 40)).toBe(100);
+    expect(partPercent(-4, 40)).toBe(0);
+    expect(partPercent(Number.NaN, 40)).toBe(0);
+    expect(partPercent(Number.POSITIVE_INFINITY, 40)).toBe(0);
   });
 
   it('returns 0 when the weight is missing or not positive', () => {
@@ -352,6 +342,21 @@ describe('endsInFeeAlert', () => {
   it('ends yellow only for an unmeasured fee on a score that is not red', () => {
     for (const total of [5, 7, 9, 10]) expect(endsInFeeAlert(total, unmeasured), String(total)).toBe(true);
     for (const key of ['feeDeclared', 'feeDeclaredFree', 'feeMeasured'] as const) expect(endsInFeeAlert(9, { key, vars: {} }), key).toBe(false);
+  });
+});
+
+describe('mintTone', () => {
+  const unmeasured = { key: 'feeNotMeasured', vars: {} } as const;
+  const declared = { key: 'feeDeclared', vars: { sats: '0.1' } } as const;
+  const tone = (total: number, fee: typeof unmeasured | typeof declared) => mintTone({ total, ring: scoreRing(total), fee });
+
+  it('gives the card and the dialog the ring color, and the fee-alert end only where endsInFeeAlert allows it', () => {
+    expect(tone(9, declared)).toEqual({ ringColor: scoreRing(9).stroke, feeAlert: false });
+    expect(tone(9, unmeasured)).toEqual({ ringColor: scoreRing(9).stroke, feeAlert: true });
+  });
+
+  it('keeps a red score red: no fee-alert end, whatever the fee', () => {
+    for (const total of [0, 2, 4]) expect(tone(total, unmeasured), String(total)).toEqual({ ringColor: scoreRing(total).stroke, feeAlert: false });
   });
 });
 
