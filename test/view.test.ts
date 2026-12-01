@@ -548,3 +548,13 @@ describe('openedByPointer', () => {
     expect(openedByPointer(undefined)).toBe(false);
   });
 });
+
+describe('dialog and chip layout', () => {
+  const css = readFileSync(new URL('../site/styles.css', import.meta.url), 'utf8');
+  const rule = (selector: string) => css.match(new RegExp(`^${selector.replace(/[.]/g, '\\.')} \\{[^}]*\\}`, 'm'))?.[0] ?? '';
+
+  it('keeps chips as inline text so «5 of 5 checks» keeps the space before its FAQ link', () => {
+    expect(rule('.chip')).toBeTruthy();
+    expect(rule('.chip')).not.toMatch(/display:\s*(inline-)?flex/);
+  });
+});

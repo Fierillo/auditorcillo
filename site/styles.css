@@ -532,8 +532,7 @@ a.faq-link:hover { color: var(--accent); }
   margin-top: .8rem;
 }
 .chip {
-  display: inline-flex;
-  align-items: center;
+  display: inline-block;
   font-size: .72rem;
   font-weight: 600;
   line-height: 1;
