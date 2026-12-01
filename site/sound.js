@@ -175,8 +175,8 @@ export function createIgnitePlayer({
   reducedMotion = () => false,
 } = {}) {
   let muted = false;
-  let token = 0;
   let out = output ?? null;
+  let pending = null;
 
   const silent = () => muted || isMuted() || reducedMotion();
 
@@ -195,33 +195,40 @@ export function createIgnitePlayer({
     out.hum(t0 + schedule.humAt, { hold: HUM_HOLD_S, fade: HUM_FADE_S });
   }
 
+  function arm(index) {
+    out?.stop?.();
+    if (silent()) {
+      pending = null;
+      return;
+    }
+    pending = index;
+    const ctx = getContext?.() ?? null;
+    if (!ctx || ctx.state === 'suspended') return;
+    pending = null;
+    start(index);
+  }
+
   return {
-    play(index) {
-      token += 1;
-      const id = token;
-      out?.stop?.();
-      if (silent()) return;
-      const ctx = getContext?.() ?? null;
-      const go = (ok) => {
-        if (id !== token || ok === false) return;
-        start(index);
-      };
-      if (ctx?.state === 'suspended') safeResume(ctx).then(go);
-      else go(true);
-    },
+    play: arm,
     stop() {
-      token += 1;
+      pending = null;
       out?.stop?.();
     },
     setMuted(value) {
       muted = !!value;
       if (muted) {
-        token += 1;
         out?.stop?.();
+        return;
       }
+      if (pending != null) arm(pending);
     },
     unlock() {
-      return safeResume(getContext?.() ?? null).then(() => undefined, () => undefined);
+      return safeResume(getContext?.() ?? null).then((ok) => {
+        if (ok === false || pending == null || silent()) return;
+        const index = pending;
+        pending = null;
+        start(index);
+      }, () => undefined).then(() => undefined, () => undefined);
     },
   };
 }

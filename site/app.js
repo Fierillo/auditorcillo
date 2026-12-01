@@ -600,10 +600,7 @@ const changelogStore = (() => { try { return window.localStorage; } catch { retu
 const soundStore = changelogStore;
 let soundMuted = readSoundMuted(soundStore);
 let audioCtx = null;
-const getAudioContext = () => {
-  if (!audioCtx) audioCtx = openAudioContext();
-  return audioCtx;
-};
+const getAudioContext = () => audioCtx;
 const igniteSound = createIgnitePlayer({
   getContext: getAudioContext,
   now: () => getAudioContext()?.currentTime ?? 0,
@@ -624,7 +621,10 @@ soundToggle?.addEventListener('click', () => {
   igniteSound.setMuted(soundMuted);
   applySoundButton();
 });
-const unlockSound = () => { igniteSound.unlock(); };
+const unlockSound = () => {
+  if (!audioCtx) audioCtx = openAudioContext();
+  igniteSound.unlock();
+};
 document.addEventListener('pointerdown', unlockSound);
 document.addEventListener('keydown', unlockSound);
 

@@ -144,4 +144,47 @@ describe('createIgnitePlayer', () => {
     await Promise.resolve();
     expect(out.clicks).toEqual([]);
   });
+
+  it('starts the waiting ignite on the first successful unlock, without a mute toggle or a second play', async () => {
+    const out = output();
+    let ctx: { state: string; resume: () => unknown } | null = null;
+    const player = createIgnitePlayer({
+      output: out,
+      now: () => 10,
+      getContext: () => ctx,
+    });
+    player.play(0);
+    expect(out.clicks).toEqual([]);
+    expect(out.hums).toEqual([]);
+
+    ctx = { state: 'suspended', resume: vi.fn(async () => { ctx!.state = 'running'; }) };
+    await player.unlock();
+    const schedule = igniteSchedule(IGNITE_PATTERNS[0], IGNITE_TIME_MS / 1000);
+    expect(out.clicks).toEqual(schedule.clicks.map((click) => ({ at: 10 + click.at, intensity: click.intensity })));
+    expect(out.hums).toEqual([{ at: 10 + schedule.humAt, hold: HUM_HOLD_S, fade: HUM_FADE_S }]);
+
+    const clicks = out.clicks.length;
+    await player.unlock();
+    expect(out.clicks.length).toBe(clicks);
+  });
+
+  it('does not start a waiting ignite after stop, or when unlock cannot resume', async () => {
+    const out = output();
+    const resume = vi.fn().mockRejectedValue(new Error('blocked'));
+    let ctx: { state: string; resume: () => unknown } | null = { state: 'suspended', resume };
+    const player = createIgnitePlayer({
+      output: out,
+      now: () => 0,
+      getContext: () => ctx,
+    });
+    player.play(0);
+    await player.unlock();
+    expect(out.clicks).toEqual([]);
+
+    ctx = { state: 'suspended', resume: vi.fn(async () => { ctx!.state = 'running'; }) };
+    player.play(1);
+    player.stop();
+    await player.unlock();
+    expect(out.clicks).toEqual([]);
+  });
 });
