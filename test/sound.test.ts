@@ -1,15 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { IGNITE_PATTERNS, IGNITE_TIME_MS } from '../site/view.js';
-import { existsSync, readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import {
   HUM_FADE_S,
   HUM_HOLD_S,
   SOUND_STORAGE_KEY,
-  SOUND_URLS,
   createIgnitePlayer,
   igniteSchedule,
-  loadSoundBuffers,
   readSoundMuted,
   writeSoundMuted,
 } from '../site/sound.js';
@@ -147,79 +143,5 @@ describe('createIgnitePlayer', () => {
     await Promise.resolve();
     await Promise.resolve();
     expect(out.clicks).toEqual([]);
-  });
-});
-
-describe('sound samples', () => {
-  const site = new URL('../site/', import.meta.url);
-
-  it('ships same-origin CC0 click and hum files at the URLs the player loads', () => {
-    expect(SOUND_URLS).toEqual({ click: 'sounds/starter.wav', hum: 'sounds/hum.wav' });
-    for (const url of Object.values(SOUND_URLS)) {
-      const path = fileURLToPath(new URL(url, site));
-      expect(existsSync(path), url).toBe(true);
-      const bytes = readFileSync(path);
-      expect(bytes.length, url).toBeGreaterThan(100);
-      expect(bytes.length, url).toBeLessThan(80_000);
-      expect(bytes.subarray(0, 4).toString()).toBe('RIFF');
-    }
-    const sources = readFileSync(fileURLToPath(new URL('sounds/SOURCES.md', site)), 'utf8');
-    expect(sources).toContain('creativecommons.org/publicdomain/zero/1.0');
-    expect(sources).toContain('125064');
-    expect(sources).toContain('454097');
-  });
-
-  it('lets the page fetch and decode those buffers, and stays quiet if loading fails', async () => {
-    const decode = vi.fn(async (data: ArrayBuffer) => ({ id: new TextDecoder().decode(data) }));
-    const fetchFn = vi.fn(async (url: string) => ({
-      ok: true,
-      arrayBuffer: async () => new TextEncoder().encode(url).buffer,
-    }));
-    const buffers = await loadSoundBuffers({ fetch: fetchFn, decode });
-    expect(fetchFn).toHaveBeenCalledWith('sounds/starter.wav');
-    expect(fetchFn).toHaveBeenCalledWith('sounds/hum.wav');
-    expect(buffers).toEqual({ click: { id: 'sounds/starter.wav' }, hum: { id: 'sounds/hum.wav' } });
-
-    await expect(loadSoundBuffers({
-      fetch: async () => { throw new Error('offline'); },
-      decode,
-    })).resolves.toBeNull();
-    await expect(loadSoundBuffers({
-      fetch: async () => ({ ok: false, arrayBuffer: async () => new ArrayBuffer(0) }),
-      decode,
-    })).resolves.toBeNull();
-    await expect(loadSoundBuffers({
-      fetch: async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(4) }),
-      decode: async () => { throw new Error('bad'); },
-    })).resolves.toBeNull();
-  });
-
-  it('loads buffers on the player without throwing, and play stays silent when load failed', async () => {
-    const out = {
-      clicks: [] as Array<{ at: number; intensity: number }>,
-      hums: [] as unknown[],
-      click(at: number, intensity: number) { this.clicks.push({ at, intensity }); },
-      hum() { this.hums.push(1); },
-      stop() {},
-    };
-    const player = createIgnitePlayer({
-      output: out,
-      now: () => 0,
-      getContext: () => ({ state: 'running' }),
-      fetch: async () => { throw new Error('offline'); },
-      decode: async () => null,
-    });
-    await expect(player.load()).resolves.toBeUndefined();
-    expect(() => player.play(0)).not.toThrow();
-  });
-
-  it('declares same-origin media and connect sources in the CSP', () => {
-    const csp = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8'))
-      .headers[0].headers.find((h: { key: string }) => h.key === 'Content-Security-Policy').value as string;
-    expect(csp).toContain("default-src 'self'");
-    expect(csp).toContain("media-src 'self'");
-    expect(csp).toContain("connect-src 'self'");
-    expect(csp).toContain("style-src 'self'");
-    expect(csp).toContain("script-src 'self'");
   });
 });

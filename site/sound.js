@@ -3,10 +3,6 @@ import { IGNITE_PATTERNS, IGNITE_TIME_MS } from './view.js';
 export const SOUND_STORAGE_KEY = 'auditorcillo-sound';
 export const HUM_HOLD_S = 0.5;
 export const HUM_FADE_S = 0.35;
-export const SOUND_URLS = Object.freeze({
-  click: 'sounds/starter.wav',
-  hum: 'sounds/hum.wav',
-});
 
 /** Clicks and hum for one ignite, in seconds from the start of the pattern. */
 export function igniteSchedule(pattern, durationSec) {
@@ -43,23 +39,6 @@ export function openAudioContext(Ctor = globalThis.AudioContext || globalThis.we
   }
 }
 
-/** Fetch and decode the same-origin click/hum samples. Returns null if anything fails. */
-export async function loadSoundBuffers({ fetch, decode, urls = SOUND_URLS } = {}) {
-  try {
-    if (typeof fetch !== 'function' || typeof decode !== 'function') return null;
-    const entries = await Promise.all(Object.entries(urls).map(async ([name, url]) => {
-      const response = await fetch(url);
-      if (!response?.ok) throw new Error('fetch');
-      const buffer = await decode(await response.arrayBuffer());
-      if (!buffer) throw new Error('decode');
-      return [name, buffer];
-    }));
-    return Object.fromEntries(entries);
-  } catch {
-    return null;
-  }
-}
-
 function safeResume(ctx) {
   try {
     if (ctx && ctx.state === 'suspended' && typeof ctx.resume === 'function') {
@@ -83,23 +62,16 @@ function rampGain(param, time, value) {
   else param.value = value;
 }
 
-function decodeWithContext(ctx, data) {
-  return new Promise((resolve, reject) => {
-    let settled = false;
-    const ok = (buffer) => { if (!settled) { settled = true; resolve(buffer); } };
-    const fail = (error) => { if (!settled) { settled = true; reject(error ?? new Error('decode')); } };
-    try {
-      const copy = data.slice(0);
-      const result = ctx.decodeAudioData(copy, ok, fail);
-      if (result && typeof result.then === 'function') result.then(ok, fail);
-    } catch (error) {
-      fail(error);
-    }
-  });
+function noiseBuffer(ctx, seconds) {
+  const length = Math.max(1, Math.floor((ctx.sampleRate || 44100) * seconds));
+  const buffer = ctx.createBuffer(1, length, ctx.sampleRate || 44100);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < length; i += 1) data[i] = Math.random() * 2 - 1;
+  return buffer;
 }
 
-/** Plays the trimmed CC0 starter crack and looping neon hum on a Web Audio context. */
-function webAudioOutput(ctx, buffers) {
+/** Subtle fluorescent sparks and a 50/100 Hz hum, scheduled on a Web Audio context. */
+function webAudioOutput(ctx) {
   let master = null;
   const live = [];
 
@@ -121,34 +93,56 @@ function webAudioOutput(ctx, buffers) {
     };
   }
 
-  function playBuffer(buffer, time, { loop = false, gain, hold, fade, duration } = {}) {
-    if (!buffer) return;
-    const src = ctx.createBufferSource();
-    src.buffer = buffer;
-    if (loop) src.loop = true;
-    const amp = ctx.createGain();
-    if (hold != null && fade != null) {
-      setGain(amp.gain, time, 0.0001);
-      rampGain(amp.gain, time + 0.05, gain);
-      setGain(amp.gain, time + hold, gain);
-      rampGain(amp.gain, time + hold + fade, 0.0001);
-    } else {
-      setGain(amp.gain, time, gain);
-    }
-    src.connect(amp);
-    amp.connect(bus());
-    src.start(time);
-    const stopAt = duration ?? (hold != null && fade != null ? hold + fade + 0.02 : (buffer.duration || 0.14) + 0.01);
-    src.stop(time + stopAt);
-    track(src);
-  }
-
   return {
     click(time, intensity) {
-      playBuffer(buffers.click, time, { gain: 0.7 * Math.max(0, intensity) });
+      const level = Math.max(0, intensity);
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuffer(ctx, 0.03);
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 2400;
+      filter.Q.value = 1.2;
+      const noiseGain = ctx.createGain();
+      setGain(noiseGain.gain, time, 0.0001);
+      rampGain(noiseGain.gain, time + 0.002, 0.045 * level);
+      rampGain(noiseGain.gain, time + 0.018, 0.0001);
+      src.connect(filter);
+      filter.connect(noiseGain);
+      noiseGain.connect(bus());
+      const tick = ctx.createOscillator();
+      tick.type = 'square';
+      tick.frequency.value = 720;
+      const tickGain = ctx.createGain();
+      setGain(tickGain.gain, time, 0.0001);
+      rampGain(tickGain.gain, time + 0.001, 0.02 * level);
+      rampGain(tickGain.gain, time + 0.012, 0.0001);
+      tick.connect(tickGain);
+      tickGain.connect(bus());
+      src.start(time);
+      src.stop(time + 0.03);
+      tick.start(time);
+      tick.stop(time + 0.014);
+      track(src);
+      track(tick);
     },
     hum(time, { hold, fade }) {
-      playBuffer(buffers.hum, time, { loop: true, gain: 0.4, hold, fade });
+      const tone = (freq, level) => {
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        const gain = ctx.createGain();
+        setGain(gain.gain, time, 0.0001);
+        rampGain(gain.gain, time + 0.04, level);
+        setGain(gain.gain, time + hold, level);
+        rampGain(gain.gain, time + hold + fade, 0.0001);
+        osc.connect(gain);
+        gain.connect(bus());
+        osc.start(time);
+        osc.stop(time + hold + fade + 0.02);
+        track(osc);
+      };
+      tone(50, 0.007);
+      tone(100, 0.01);
     },
     stop() {
       const now = ctx.currentTime;
@@ -179,36 +173,12 @@ export function createIgnitePlayer({
   durationMs = IGNITE_TIME_MS,
   isMuted = () => false,
   reducedMotion = () => false,
-  fetch: fetchFn = globalThis.fetch?.bind(globalThis),
-  decode: decodeFn,
 } = {}) {
   let muted = false;
   let token = 0;
   let out = output ?? null;
-  let buffers = null;
-  let loading = null;
 
   const silent = () => muted || isMuted() || reducedMotion();
-
-  async function load() {
-    if (buffers || output) return;
-    if (!loading) {
-      const decode = decodeFn ?? ((data) => {
-        const ctx = getContext?.() ?? null;
-        if (!ctx || typeof ctx.decodeAudioData !== 'function') return Promise.reject(new Error('decode'));
-        return decodeWithContext(ctx, data);
-      });
-      loading = loadSoundBuffers({ fetch: fetchFn, decode }).then((loaded) => {
-        buffers = loaded;
-        loading = null;
-      }, () => { loading = null; });
-    }
-    try {
-      await loading;
-    } catch {
-      /* loadSoundBuffers already swallows errors */
-    }
-  }
 
   function start(index) {
     if (silent()) return;
@@ -216,8 +186,8 @@ export function createIgnitePlayer({
     if (!pattern) return;
     const ctx = getContext?.() ?? null;
     if (!out) {
-      if (!ctx || !buffers) return;
-      out = webAudioOutput(ctx, buffers);
+      if (!ctx) return;
+      out = webAudioOutput(ctx);
     }
     const t0 = now?.() ?? ctx?.currentTime ?? 0;
     const schedule = igniteSchedule(pattern, durationMs / 1000);
@@ -234,9 +204,7 @@ export function createIgnitePlayer({
       const ctx = getContext?.() ?? null;
       const go = (ok) => {
         if (id !== token || ok === false) return;
-        const run = () => { if (id === token) start(index); };
-        if (!output && !buffers) load().then(run, run);
-        else run();
+        start(index);
       };
       if (ctx?.state === 'suspended') safeResume(ctx).then(go);
       else go(true);
@@ -255,6 +223,5 @@ export function createIgnitePlayer({
     unlock() {
       return safeResume(getContext?.() ?? null).then(() => undefined, () => undefined);
     },
-    load,
   };
 }
