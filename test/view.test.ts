@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { MESSAGES } from '../site/i18n.js';
 import {
   checkSummary,
   checkTier,
@@ -24,6 +25,7 @@ import {
   openFaqTarget,
   parseLinkedText,
   plainText,
+  runFacts,
   partPercent,
   pickIgnite,
   scoreTier,
@@ -546,6 +548,22 @@ describe('openedByPointer', () => {
     expect(openedByPointer({ detail: 2 })).toBe(true);
     expect(openedByPointer({ detail: 0 })).toBe(false);
     expect(openedByPointer(undefined)).toBe(false);
+  });
+});
+
+describe('runFacts', () => {
+  it('labels the run count and the mint software, so a bare «Nutshell/0.22.1» never shows alone', () => {
+    expect(runFacts({ history: [1, 2, 3], version: 'Nutshell/0.22.1' })).toEqual([
+      { key: 'runs', value: '3' },
+      { key: 'software', value: 'Nutshell/0.22.1' },
+    ]);
+    expect(runFacts({})).toEqual([
+      { key: 'runs', value: '0' },
+      { key: 'software', value: null },
+    ]);
+    for (const lang of ['es', 'en'] as const) {
+      for (const { key } of runFacts({})) expect(MESSAGES[lang][key], `${lang}.${key}`).toBeTruthy();
+    }
   });
 });
 

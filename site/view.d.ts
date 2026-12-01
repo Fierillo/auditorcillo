@@ -52,6 +52,7 @@ export type LinkedTextPart =
   | { type: 'text'; value: string }
   | { type: 'link'; id: string; value: string };
 export function parseLinkedText(text: string | null | undefined): LinkedTextPart[];
+export function runFacts(m: { history?: readonly unknown[]; version?: string | null }): Array<{ key: string; value: string | null }>;
 export const LIT_BY_FOCUS: string;
 export function openedByPointer(event: { detail?: number } | null | undefined): boolean;
 export function plainText(text: string | null | undefined): string;

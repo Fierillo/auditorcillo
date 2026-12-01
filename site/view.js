@@ -192,6 +192,14 @@ export function parseLinkedText(text) {
   return parts;
 }
 
+/** The run count and the mint's software, each with its i18n label key; value null when the mint did not say its software. */
+export function runFacts(m) {
+  return [
+    { key: 'runs', value: String(m.history?.length ?? 0) },
+    { key: 'software', value: m.version || null },
+  ];
+}
+
 /** A card lights up under the pointer or with keyboard focus inside it; never for focus a mouse click or a closing dialog left behind. */
 export const LIT_BY_FOCUS = ':has(:focus-visible)';
 

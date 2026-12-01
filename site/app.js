@@ -22,6 +22,7 @@ import {
   partCell,
   pickIgnite,
   plainText,
+  runFacts,
   scoreRing,
   scoreTier,
   splitChecks,
@@ -255,8 +256,8 @@ function metaItem(label, value) {
   return item;
 }
 
-/** How many runs saw the mint, and its software version: the dialog's meta row and the card's peek share them. */
-const runFacts = (m) => [el('span', t('runsCount', { runs: m.history?.length ?? 0 })), el('span', m.version || t('unknownVersion'), 'value')];
+/** How many runs saw the mint, and its software, labelled: the dialog's meta row and the card's peek share them. */
+const runItems = (m) => runFacts(m).map(({ key, value }) => metaItem(t(key), value ?? t('unknownVersion')));
 
 const latencyItem = (m) => metaItem(t('latencyLabel'), formatMeasure(m.latencyMs, (latency) => t('latencyMs', { latency })));
 
@@ -406,7 +407,7 @@ function renderMintDetails(m, i, weights, view) {
   appendParts(root, m, weights, view.fee);
 
   const meta = el('div', '', 'meta');
-  meta.append(...runFacts(m));
+  meta.append(...runItems(m));
   root.append(meta);
   appendChecks(root, m);
   return root;
@@ -460,7 +461,7 @@ function renderMint(m, i, weights, view) {
   const facts = el('div', '', 'meta');
   const checks = checksLine(m);
   if (checks.tier) facts.append(el('span', plainText(checks.text)));
-  facts.append(...runFacts(m));
+  facts.append(...runItems(m));
   peek.append(el('div', t(fee.key, fee.vars)), scores, facts, el('div', t('seeDetails'), 'peek-hint'));
   button.append(badge, vitals, peek);
   button.addEventListener('click', (event) => openMintDialog(m, i, weights, view, openedByPointer(event)));
