@@ -85,22 +85,12 @@ export function pickIgnite(previous, rng = Math.random) {
   return hasPrevious && pick >= previous ? pick + 1 : pick;
 }
 
-/** Only a fee measured with real sats is trusted. Any other fee gets a yellow flag: the i18n key of its chip
- * (an estimate from the declared fee, or no fee data at all), or null for a measured fee. */
+/** The flag every fee state wears in the card and the dialog: its i18n key and chip tier. Only the flag takes the fee's
+ * color (estimated yellow, not measured red, measured green); the ring and the tone come from the score alone. */
 export function feeFlag(fee) {
-  if (fee.key === 'feeMeasured') return null;
-  return fee.key === 'feeNotMeasured' ? 'feeNotMeasured' : 'feeEstimated';
-}
-
-/** Whether a mint wears the fee-alert yellow: for any fee not measured with real sats, on a whole score that is not
- * red (low tier), so nothing ever paints over a red rating, fraud and 0 included. Green needs a measured fee. */
-export function endsInFeeAlert(total, fee) {
-  return feeFlag(fee) !== null && scoreTier(total * 10) !== 'low';
-}
-
-/** The tone the card and the dialog both wear: the ring color, or the fee-alert yellow where endsInFeeAlert allows it. */
-export function mintTone({ total, ring, fee }) {
-  return { ringColor: ring.stroke, feeAlert: endsInFeeAlert(total, fee) };
+  if (fee.key === 'feeMeasured') return { key: 'feeMeasuredFlag', tier: 'ok' };
+  if (fee.key === 'feeNotMeasured') return { key: 'feeNotMeasured', tier: 'fail' };
+  return { key: 'feeEstimated', tier: 'mid' };
 }
 
 /** One example of every state feeView shows, in the order the fees FAQ explains them. */

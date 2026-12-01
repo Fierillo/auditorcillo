@@ -153,6 +153,8 @@ describe('fee texts', () => {
     expect(MESSAGES.en.feeNotMeasured).toBe('Fee not measured');
     expect(MESSAGES.en.feeEstimated).toBe('Estimated fee');
     expect(MESSAGES.es.feeEstimated).toBe('Comisión estimada');
+    expect(MESSAGES.en.feeMeasuredFlag).toBe('Measured fee');
+    expect(MESSAGES.es.feeMeasuredFlag).toBe('Comisión medida');
     expect(MESSAGES.es.feeNotMeasured).toBe('Comisión sin medir');
   });
 

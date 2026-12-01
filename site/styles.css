@@ -9,7 +9,6 @@
   --accent: #e8b44c;
   --high: #3dcc7a;
   --low: #ee6d5f;
-  --fee-alert: #ffe44d;
   --focus: #7ec8ff;
   --on-accent: #1a140c;
   --shadow: 0 10px 28px rgba(0, 0, 0, .35);
@@ -585,8 +584,6 @@ a.faq-link:hover { color: var(--accent); }
   border-color: var(--card-tone);
   box-shadow: var(--shadow), 0 0 24px color-mix(in srgb, var(--card-tone) 30%, transparent);
 }
-/* A fee not measured with real sats (mintTone) turns the card and the dialog yellow, at rest and lit alike. */
-.fee-alert-tone { --card-tone: var(--fee-alert); }
 .mint-dialog::backdrop {
   background: rgba(8, 6, 4, .72);
 }

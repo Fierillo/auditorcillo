@@ -16,7 +16,6 @@ import {
   isScoredPart,
   LIT_BY_FOCUS,
   matchesMint,
-  mintTone,
   mintInitials,
   normalizeQuery,
   openedByPointer,
@@ -304,7 +303,7 @@ function keyStatuses(m, fee) {
   else if (!m.online) items.push({ text: t('offline'), tier: 'fail' });
   else if (!m.scam && !m.score.alerts.length) items.push({ text: t('online'), tier: 'ok' });
   const flag = feeFlag(fee);
-  if (flag) items.push({ text: t(flag), tier: 'mid', faq: 'faq-fees' });
+  items.push({ text: t(flag.key), tier: flag.tier, faq: 'faq-fees' });
   return items;
 }
 
@@ -374,12 +373,8 @@ function appendParts(root, m, weights, fee) {
   root.append(parts);
 }
 
-/** Gives a card or the dialog the mint's tone: its ring color, or the fee-alert yellow for a fee not measured with real sats. */
-function applyTone(node, view) {
-  const { ringColor, feeAlert } = mintTone(view);
-  node.setAttribute('data-ring-color', ringColor);
-  node.classList.toggle('fee-alert-tone', feeAlert);
-}
+/** Gives a card or the dialog the mint's tone: its score's ring color, nothing else. */
+const applyTone = (node, view) => node.setAttribute('data-ring-color', view.ring.stroke);
 
 /** What the card and the dialog both show: rank, title and status chips, the score ring, and uptime and latency. */
 function mintSummary(m, i, view, { url, chips, ariaLabel }) {

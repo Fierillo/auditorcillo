@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { MESSAGES } from '../site/i18n.js';
+import * as view from '../site/view.js';
 import {
   checkSummary,
   checkTier,
-  endsInFeeAlert,
   feeFlag,
   feeStates,
   feeView,
@@ -21,7 +21,6 @@ import {
   isScoredPart,
   LIT_BY_FOCUS,
   matchesMint,
-  mintTone,
   mintInitials,
   normalizeQuery,
   openedByPointer,
@@ -350,49 +349,22 @@ describe('feeView', () => {
   });
 });
 
-describe('fee trust', () => {
-  const declared = feeView(null, 100, 'en');
-  const free = feeView(null, 0, 'en');
-  const unmeasured = feeView(null, null, 'en');
-  const measured = feeView({ keptPct: 2 }, 100, 'en');
-  const untrusted = [declared, free, unmeasured];
-
-  it('flags every fee not measured with real sats: an estimate as estimated, no data as not measured, a real one not at all', () => {
-    expect(feeFlag(declared)).toBe('feeEstimated');
-    expect(feeFlag(free)).toBe('feeEstimated');
-    expect(feeFlag(unmeasured)).toBe('feeNotMeasured');
-    expect(feeFlag(measured)).toBeNull();
-  });
-
-  it('turns a card yellow for any fee that is not a real measurement, unless its score is red', () => {
-    for (const fee of untrusted) {
-      for (let total = 0; total <= 10; total += 1) {
-        expect(endsInFeeAlert(total, fee), `${fee.key} ${total}`).toBe(scoreTier(total * 10) !== 'low');
-      }
+describe('feeFlag', () => {
+  it('gives every fee state its flag: estimated yellow, not measured red, measured green', () => {
+    expect(feeFlag(feeView(null, 100, 'en'))).toEqual({ key: 'feeEstimated', tier: 'mid' });
+    expect(feeFlag(feeView(null, 0, 'en'))).toEqual({ key: 'feeEstimated', tier: 'mid' });
+    expect(feeFlag(feeView(null, null, 'en'))).toEqual({ key: 'feeNotMeasured', tier: 'fail' });
+    expect(feeFlag(feeView({ keptPct: 2 }, 100, 'en'))).toEqual({ key: 'feeMeasuredFlag', tier: 'ok' });
+    for (const lang of ['es', 'en'] as const) {
+      for (const state of feeStates(lang)) expect(MESSAGES[lang][feeFlag(state).key], `${lang}.${state.key}`).toBeTruthy();
     }
-    for (let total = 0; total <= 10; total += 1) expect(endsInFeeAlert(total, measured), String(total)).toBe(false);
-  });
-});
-
-describe('mintTone', () => {
-  const tone = (total: number, fee: ReturnType<typeof feeView>) => mintTone({ total, ring: scoreRing(total), fee });
-
-  it('lets a card or dialog be green only with a measured fee; estimates and missing fees wear yellow', () => {
-    expect(tone(10, feeView({ keptPct: 2 }, null, 'en'))).toEqual({ ringColor: scoreRing(10).stroke, feeAlert: false });
-    expect(tone(10, feeView(null, 100, 'en'))).toEqual({ ringColor: scoreRing(10).stroke, feeAlert: true });
-    expect(tone(10, feeView(null, 0, 'en'))).toEqual({ ringColor: scoreRing(10).stroke, feeAlert: true });
-    expect(tone(10, feeView(null, null, 'en'))).toEqual({ ringColor: scoreRing(10).stroke, feeAlert: true });
   });
 
-  it('keeps a red score red: no fee alert, whatever the fee', () => {
-    for (const total of [0, 2, 4]) expect(tone(total, feeView(null, 100, 'en')), String(total)).toEqual({ ringColor: scoreRing(total).stroke, feeAlert: false });
-  });
-
-  it('wears the fee-alert yellow at rest, lit and in the dialog alike, with no green-to-yellow animation', () => {
+  it('colors only the flag: the ring and the card or dialog tone come from the score alone', () => {
+    expect(view).not.toHaveProperty('endsInFeeAlert');
+    expect(view).not.toHaveProperty('mintTone');
     const css = readFileSync(new URL('../site/styles.css', import.meta.url), 'utf8');
-    expect(css).toMatch(/^\.fee-alert-tone \{ --card-tone: var\(--fee-alert\); \}$/m);
-    expect(css).not.toContain('card-tone-end');
-    expect(css.match(/fee-alert-tone/g)).toHaveLength(1);
+    expect(css).not.toMatch(/fee-alert/);
   });
 });
 
