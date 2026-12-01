@@ -69,6 +69,10 @@ export function splitChecks<T>(checks: Record<string, T> | null | undefined): {
   cycleChecks: Array<[string, T]>;
 };
 export function formatBuenosAiresTime(iso: string | null | undefined, lang: string): string | null;
+export const IGNITE_TIME_MS: number;
+export type IgnitePulse = { at: number; intensity: number };
+export type IgnitePattern = { pulses: IgnitePulse[]; settle: number };
+export const IGNITE_PATTERNS: readonly IgnitePattern[];
 export const IGNITE_VARIANTS: number;
 export function pickIgnite(previous: number | undefined, rng?: () => number): number;
 /** Bumped when the what's-new list is replaced for a new dev → master pass. */

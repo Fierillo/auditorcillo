@@ -16,6 +16,8 @@ import {
   expandedAfterModeChange,
   HOVER_MEDIA,
   headerMorph,
+  IGNITE_PATTERNS,
+  IGNITE_TIME_MS,
   IGNITE_VARIANTS,
   isHighlightedRank,
   isScoredPart,
@@ -523,6 +525,76 @@ describe('pickIgnite', () => {
       expect(css, `data-ignite ${k}`).toContain(`[data-ignite="${k}"] { --ignite: neon-${k}; }`);
     }
     expect(css).not.toContain(`@keyframes neon-${IGNITE_VARIANTS} {`);
+  });
+});
+
+function keyframeFrames(css: string, name: string) {
+  const start = css.indexOf(`@keyframes ${name} {`);
+  if (start < 0) return [];
+  const open = css.indexOf('{', start);
+  let depth = 0;
+  let end = open;
+  for (let i = open; i < css.length; i += 1) {
+    if (css[i] === '{') depth += 1;
+    else if (css[i] === '}') {
+      depth -= 1;
+      if (depth === 0) {
+        end = i;
+        break;
+      }
+    }
+  }
+  const text = css.slice(open, end + 1);
+  return [...text.matchAll(/(\d+(?:\.\d+)?)%\s*\{\s*opacity:\s*(\d*\.?\d+)/g)].map((match) => ({
+    at: Number(match[1]) / 100,
+    opacity: Number(match[2]),
+  }));
+}
+
+describe('IGNITE_PATTERNS', () => {
+  const css = readFileSync(new URL('../site/styles.css', import.meta.url), 'utf8');
+
+  it('is the one table of five ignite patterns, with pulses in [0, 1] and a settle at or after the last pulse', () => {
+    expect(IGNITE_PATTERNS).toHaveLength(5);
+    expect(IGNITE_VARIANTS).toBe(IGNITE_PATTERNS.length);
+    for (const [index, pattern] of IGNITE_PATTERNS.entries()) {
+      expect(pattern.pulses.length, `neon-${index}`).toBeGreaterThan(0);
+      let previous = -1;
+      for (const pulse of pattern.pulses) {
+        expect(pulse.at, `neon-${index} at`).toBeGreaterThanOrEqual(0);
+        expect(pulse.at, `neon-${index} at`).toBeLessThanOrEqual(1);
+        expect(pulse.at, `neon-${index} order`).toBeGreaterThan(previous);
+        expect(pulse.intensity, `neon-${index} intensity`).toBeGreaterThan(0);
+        expect(pulse.intensity, `neon-${index} intensity`).toBeLessThanOrEqual(1);
+        previous = pulse.at;
+      }
+      expect(pattern.settle, `neon-${index} settle`).toBeGreaterThanOrEqual(pattern.pulses.at(-1)!.at);
+      expect(pattern.settle, `neon-${index} settle`).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('matches --ignite-time and the keyframe pulse times in styles.css', () => {
+    expect(css).toContain(`--ignite-time: ${IGNITE_TIME_MS / 1000}s`);
+    expect(IGNITE_TIME_MS).toBeGreaterThan(0);
+    for (const [index, pattern] of IGNITE_PATTERNS.entries()) {
+      const frames = keyframeFrames(css, `neon-${index}`);
+      expect(frames.length, `neon-${index} frames`).toBeGreaterThan(0);
+      for (const pulse of pattern.pulses) {
+        const frame = frames.find((item) => Math.abs(item.at - pulse.at) < 1e-9);
+        expect(frame, `neon-${index} pulse at ${pulse.at}`).toBeTruthy();
+        expect(frame?.opacity, `neon-${index} opacity at ${pulse.at}`).toBeCloseTo(pulse.intensity, 5);
+      }
+      const settled = frames.filter((item) => item.at + 1e-9 >= pattern.settle);
+      expect(settled.length, `neon-${index} after settle`).toBeGreaterThan(0);
+      for (const frame of settled) expect(frame.opacity, `neon-${index} stay on`).toBe(1);
+    }
+  });
+
+  it('ignites every lit ring segment at the same time as the card frame, with no staggered delay', () => {
+    expect(css).not.toMatch(/score-ring-arc--/);
+    expect(css).not.toMatch(/score-ring-arc[^;{}]*animation-delay/);
+    const app = readFileSync(new URL('../site/app.js', import.meta.url), 'utf8');
+    expect(app).not.toMatch(/score-ring-arc--/);
   });
 });
 

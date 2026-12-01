@@ -650,84 +650,60 @@ html:has(.site-dialog[open]) { overflow: hidden; }
   display: grid;
   gap: .7rem;
 }
+/* Classic flicker: two short feints, a brief pause, then it catches. */
 @keyframes neon-0 {
   0% { opacity: 0; }
   4% { opacity: .9; }
-  7% { opacity: 0; }
-  11% { opacity: .35; }
+  8% { opacity: 0; }
+  14% { opacity: .7; }
   18% { opacity: 0; }
-  21% { opacity: .7; }
-  24% { opacity: 0; }
-  26% { opacity: 1; }
-  33% { opacity: .15; }
-  41% { opacity: 0; }
-  46% { opacity: .55; }
-  50% { opacity: .1; }
-  53% { opacity: .85; }
-  58% { opacity: 0; }
-  61% { opacity: 1; }
-  68% { opacity: .3; }
-  71% { opacity: 0; }
-  74% { opacity: .6; }
-  77% { opacity: 1; }
-  84% { opacity: .45; }
-  88% { opacity: 1; }
-  93% { opacity: .8; }
+  32% { opacity: 1; }
   100% { opacity: 1; }
 }
-/* Quick start with a double spark. */
+/* Quick double spark, then it comes on firmly. */
 @keyframes neon-1 {
   0% { opacity: 0; }
   3% { opacity: 1; }
   6% { opacity: 0; }
   10% { opacity: 1; }
-  14% { opacity: .2; }
-  20% { opacity: 1; }
+  13% { opacity: 0; }
+  16% { opacity: 1; }
   100% { opacity: 1; }
 }
-/* Old tube that takes a while to catch. */
+/* Old tube: three weak tries before it catches. */
 @keyframes neon-2 {
   0% { opacity: 0; }
-  10% { opacity: .2; }
-  14% { opacity: 0; }
-  30% { opacity: .3; }
-  34% { opacity: 0; }
-  50% { opacity: .5; }
-  53% { opacity: .1; }
-  70% { opacity: .7; }
-  74% { opacity: .3; }
-  85% { opacity: 1; }
-  88% { opacity: .6; }
+  12% { opacity: .25; }
+  18% { opacity: 0; }
+  32% { opacity: .35; }
+  38% { opacity: 0; }
+  52% { opacity: .5; }
+  58% { opacity: 0; }
+  78% { opacity: 1; }
   100% { opacity: 1; }
 }
 /* Short buzz, then it settles. */
 @keyframes neon-3 {
   0% { opacity: 0; }
-  5% { opacity: .6; }
-  8% { opacity: .3; }
-  11% { opacity: .7; }
-  14% { opacity: .35; }
-  17% { opacity: .8; }
-  20% { opacity: .4; }
-  23% { opacity: .85; }
-  26% { opacity: .5; }
-  30% { opacity: 1; }
-  45% { opacity: .85; }
-  60% { opacity: 1; }
+  4% { opacity: .6; }
+  7% { opacity: .25; }
+  10% { opacity: .75; }
+  13% { opacity: .3; }
+  16% { opacity: .85; }
+  19% { opacity: .4; }
+  24% { opacity: 1; }
   100% { opacity: 1; }
 }
-/* Two failed strikes, then it pops on. */
+/* Two missed strikes, then it pops on and stays. */
 @keyframes neon-4 {
   0% { opacity: 0; }
   8% { opacity: 1; }
-  10% { opacity: 0; }
-  40% { opacity: 0; }
+  12% { opacity: 0; }
+  38% { opacity: 0; }
   42% { opacity: .9; }
-  44% { opacity: 0; }
+  46% { opacity: 0; }
   70% { opacity: 0; }
-  72% { opacity: 1; }
-  75% { opacity: .4; }
-  78% { opacity: 1; }
+  74% { opacity: 1; }
   100% { opacity: 1; }
 }
 .card[data-ignite="0"] { --ignite: neon-0; }
@@ -743,8 +719,6 @@ html:has(.site-dialog[open]) { overflow: hidden; }
   filter: drop-shadow(0 0 4px var(--card-tone)) drop-shadow(0 0 10px var(--card-tone)) brightness(1.2);
   animation: var(--ignite) var(--ignite-time) ease-out forwards;
 }
-.card:is(:hover, :has(:focus-visible)) .score-ring-arc--1 { animation-delay: .08s; }
-.card:is(:hover, :has(:focus-visible)) .score-ring-arc--2 { animation-delay: .16s; }
 @media (hover: hover) {
   /* The peek hangs below the card without moving the grid, and the card's one frame stretches down to the peek's
    * bottom (anchor), so card and peek light up as a single box: one ring, one glow, no seam to clip. */

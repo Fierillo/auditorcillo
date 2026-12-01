@@ -72,8 +72,24 @@ export function feeView(fees, inputFeePpk, lang) {
   return { key: 'feeNotMeasured', vars: {} };
 }
 
+/** Duration of one ignite, the same as --ignite-time in styles.css. */
+export const IGNITE_TIME_MS = 1600;
+
+/**
+ * The five neon ignitions, in time over [0, 1] of IGNITE_TIME_MS: each pulse is a
+ * spark, and settle is when the tube stays on. styles.css @keyframes neon-N follow this table.
+ * 0 classic flicker, 1 double spark, 2 old tube, 3 buzz then settle, 4 two misses then a hit.
+ */
+export const IGNITE_PATTERNS = [
+  { pulses: [{ at: 0.04, intensity: 0.9 }, { at: 0.14, intensity: 0.7 }], settle: 0.32 },
+  { pulses: [{ at: 0.03, intensity: 1 }, { at: 0.1, intensity: 1 }], settle: 0.16 },
+  { pulses: [{ at: 0.12, intensity: 0.25 }, { at: 0.32, intensity: 0.35 }, { at: 0.52, intensity: 0.5 }], settle: 0.78 },
+  { pulses: [{ at: 0.04, intensity: 0.6 }, { at: 0.1, intensity: 0.75 }, { at: 0.16, intensity: 0.85 }], settle: 0.24 },
+  { pulses: [{ at: 0.08, intensity: 1 }, { at: 0.42, intensity: 0.9 }, { at: 0.74, intensity: 1 }], settle: 0.74 },
+];
+
 /** How many neon ignitions styles.css defines (`neon-0`…, picked through `data-ignite`). */
-export const IGNITE_VARIANTS = 5;
+export const IGNITE_VARIANTS = IGNITE_PATTERNS.length;
 
 /** A random neon ignition for a card, never the one it just used. `rng` returns a number in [0, 1). */
 export function pickIgnite(previous, rng = Math.random) {
