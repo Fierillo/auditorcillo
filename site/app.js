@@ -11,10 +11,12 @@ import {
   headerMorph,
   isHighlightedRank,
   isScoredPart,
+  LIT_BY_FOCUS,
   matchesMint,
   mintTone,
   mintInitials,
   normalizeQuery,
+  openedByPointer,
   openFaqTarget,
   parseLinkedText,
   partCell,
@@ -417,8 +419,8 @@ function fillMintDialog() {
   document.getElementById('mint-dialog-body').replaceChildren(renderMintDetails(m, i, weights, view));
 }
 
-function openMintDialog(m, i, weights, view) {
-  dialogMint = { m, i, weights, view };
+function openMintDialog(m, i, weights, view, pointer) {
+  dialogMint = { m, i, weights, view, pointer };
   fillMintDialog();
   if (!dialog.open) dialog.showModal();
 }
@@ -430,8 +432,10 @@ function renderMint(m, i, weights, view) {
   /** The card starts with a random neon ignition and picks a new one each time it lights up (not while it already is). */
   const reignite = () => { card.dataset.ignite = String(pickIgnite(Number(card.dataset.ignite))); };
   reignite();
-  card.addEventListener('mouseenter', () => { if (!card.matches(':focus-within')) reignite(); });
-  card.addEventListener('focusin', (event) => { if (!card.contains(event.relatedTarget) && !card.matches(':hover')) reignite(); });
+  card.addEventListener('mouseenter', () => { if (!card.matches(LIT_BY_FOCUS)) reignite(); });
+  card.addEventListener('focusin', (event) => {
+    if (card.matches(LIT_BY_FOCUS) && !card.contains(event.relatedTarget) && !card.matches(':hover')) reignite();
+  });
 
   const nameText = m.name || m.url;
   const { ring, fee } = view;
@@ -459,7 +463,7 @@ function renderMint(m, i, weights, view) {
   facts.append(...runFacts(m));
   peek.append(el('div', t(fee.key, fee.vars)), scores, facts, el('div', t('seeDetails'), 'peek-hint'));
   button.append(badge, vitals, peek);
-  button.addEventListener('click', () => openMintDialog(m, i, weights, view));
+  button.addEventListener('click', (event) => openMintDialog(m, i, weights, view, openedByPointer(event)));
   card.append(head, button);
   return card;
 }
@@ -499,7 +503,7 @@ function render() {
   if (dialogMint) {
     const index = mints.findIndex((mint) => mint.url === dialogMint.m.url);
     if (index >= 0) {
-      dialogMint = { m: mints[index], i: index, weights, view: views[index] };
+      dialogMint = { ...dialogMint, m: mints[index], i: index, weights, view: views[index] };
       fillMintDialog();
     }
   }
@@ -530,7 +534,10 @@ document.getElementById('mint-dialog-close').addEventListener('click', () => dia
 dialog.addEventListener('click', (event) => {
   if (event.target === dialog) dialog.close();
 });
+/** The dialog hands focus back to the card that opened it; after a mouse or tap open, drop it so the card does not stay lit. */
 dialog.addEventListener('close', () => {
+  const focused = document.activeElement;
+  if (dialogMint?.pointer && focused instanceof HTMLElement && focused.closest('.card')) focused.blur();
   dialogMint = null;
 });
 

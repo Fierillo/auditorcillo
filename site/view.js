@@ -192,6 +192,14 @@ export function parseLinkedText(text) {
   return parts;
 }
 
+/** A card lights up under the pointer or with keyboard focus inside it; never for focus a mouse click or a closing dialog left behind. */
+export const LIT_BY_FOCUS = ':has(:focus-visible)';
+
+/** Whether a click came from a mouse or a tap (detail counts the presses) rather than Enter or Space on the button (detail 0). */
+export function openedByPointer(event) {
+  return (event?.detail ?? 0) > 0;
+}
+
 /** The words of an i18n string with its [id]label[/id] link tokens dropped, for places that cannot hold a link. */
 export function plainText(text) {
   return parseLinkedText(text).map((part) => part.value).join('');

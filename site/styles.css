@@ -306,7 +306,7 @@ a.faq-link:hover { color: var(--accent); }
   transform-origin: top center;
   transition: transform .4s cubic-bezier(.22, .61, .36, 1), border-color .2s ease;
 }
-.card.fee-alert-tone:is(:hover, :focus-within) {
+.card.fee-alert-tone:is(:hover, :has(:focus-visible)) {
   animation: card-tone-end 1.6s ease-out forwards;
 }
 .card::after {
@@ -714,7 +714,7 @@ a.faq-link:hover { color: var(--accent); }
   78% { opacity: 1; }
   100% { opacity: 1; }
 }
-.card:is(:hover, :focus-within) {
+.card:is(:hover, :has(:focus-visible)) {
   z-index: 3;
   border-color: transparent;
   transform: scale(1.04);
@@ -724,16 +724,16 @@ a.faq-link:hover { color: var(--accent); }
 .card[data-ignite="2"] { --ignite: neon-2; }
 .card[data-ignite="3"] { --ignite: neon-3; }
 .card[data-ignite="4"] { --ignite: neon-4; }
-.card:is(:hover, :focus-within)::after {
+.card:is(:hover, :has(:focus-visible))::after {
   inset: -1px;
   animation: var(--ignite) 1.6s ease-out forwards;
 }
-.card:is(:hover, :focus-within) .score-ring-arc {
+.card:is(:hover, :has(:focus-visible)) .score-ring-arc {
   filter: drop-shadow(0 0 4px var(--card-tone)) drop-shadow(0 0 10px var(--card-tone)) brightness(1.2);
   animation: var(--ignite) 1.6s ease-out forwards;
 }
-.card:is(:hover, :focus-within) .score-ring-arc--1 { animation-delay: .08s; }
-.card:is(:hover, :focus-within) .score-ring-arc--2 { animation-delay: .16s; }
+.card:is(:hover, :has(:focus-visible)) .score-ring-arc--1 { animation-delay: .08s; }
+.card:is(:hover, :has(:focus-visible)) .score-ring-arc--2 { animation-delay: .16s; }
 @media (hover: hover) {
   /* The peek hangs below the card without moving the grid, and the card's one frame stretches down to the peek's
    * bottom (anchor), so card and peek light up as a single box: one ring, one glow, no seam to clip. */
@@ -751,16 +751,16 @@ a.faq-link:hover { color: var(--accent); }
     pointer-events: none;
     transition: opacity .18s ease;
   }
-  .card:is(:hover, :focus-within) {
+  .card:is(:hover, :has(:focus-visible)) {
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
     box-shadow: none;
   }
-  .card:is(:hover, :focus-within) .card-peek {
+  .card:is(:hover, :has(:focus-visible)) .card-peek {
     opacity: 1;
     pointer-events: auto;
   }
-  .card:is(:hover, :focus-within)::after {
+  .card:is(:hover, :has(:focus-visible))::after {
     bottom: anchor(--peek bottom);
     border-radius: var(--radius);
   }
@@ -779,10 +779,10 @@ a.faq-link:hover { color: var(--accent); }
     animation: none !important;
     transition: none !important;
   }
-  .card:is(:hover, :focus-within)::after {
+  .card:is(:hover, :has(:focus-visible))::after {
     opacity: 1;
   }
-  .card.fee-alert-tone:is(:hover, :focus-within) {
+  .card.fee-alert-tone:is(:hover, :has(:focus-visible)) {
     --card-tone: var(--fee-alert);
     animation: none;
   }

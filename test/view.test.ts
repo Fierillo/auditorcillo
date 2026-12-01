@@ -15,10 +15,12 @@ import {
   IGNITE_VARIANTS,
   isHighlightedRank,
   isScoredPart,
+  LIT_BY_FOCUS,
   matchesMint,
   mintTone,
   mintInitials,
   normalizeQuery,
+  openedByPointer,
   openFaqTarget,
   parseLinkedText,
   plainText,
@@ -523,5 +525,26 @@ describe('pickIgnite', () => {
       expect(css, `data-ignite ${k}`).toContain(`[data-ignite="${k}"] { --ignite: neon-${k}; }`);
     }
     expect(css).not.toContain(`@keyframes neon-${IGNITE_VARIANTS} {`);
+  });
+});
+
+describe('card lighting', () => {
+  const css = readFileSync(new URL('../site/styles.css', import.meta.url), 'utf8');
+
+  it('lights a card only under the pointer or with keyboard focus, so a mouse click never leaves it stuck lit', () => {
+    expect(LIT_BY_FOCUS).toBe(':has(:focus-visible)');
+    expect(css).not.toContain(':focus-within');
+    const lit = css.match(/\.card(?:\.[\w-]+)?:is\([^)]*\)\)?/g) ?? [];
+    expect(lit.length).toBeGreaterThan(0);
+    for (const selector of lit) expect(selector).toContain(`:is(:hover, ${LIT_BY_FOCUS})`);
+  });
+});
+
+describe('openedByPointer', () => {
+  it('tells a mouse or touch click (detail > 0) from Enter or Space on the button (detail 0)', () => {
+    expect(openedByPointer({ detail: 1 })).toBe(true);
+    expect(openedByPointer({ detail: 2 })).toBe(true);
+    expect(openedByPointer({ detail: 0 })).toBe(false);
+    expect(openedByPointer(undefined)).toBe(false);
   });
 });

@@ -52,6 +52,8 @@ export type LinkedTextPart =
   | { type: 'text'; value: string }
   | { type: 'link'; id: string; value: string };
 export function parseLinkedText(text: string | null | undefined): LinkedTextPart[];
+export const LIT_BY_FOCUS: string;
+export function openedByPointer(event: { detail?: number } | null | undefined): boolean;
 export function plainText(text: string | null | undefined): string;
 export function openFaqTarget(hash: string, root: { getElementById?: (id: string) => { tagName: string; closest?: (selector: string) => { open: boolean } | null } | null; querySelectorAll?: (selector: string) => Iterable<{ open: boolean }> }): boolean;
 export function headerMorph(
