@@ -72,6 +72,19 @@ export function feeView(fees, inputFeePpk, lang) {
   return { key: 'feeNotMeasured', vars: {} };
 }
 
+/** How many neon ignitions styles.css defines (`neon-0`…, picked through `data-ignite`). */
+export const IGNITE_VARIANTS = 5;
+
+/** A random neon ignition for a card, never the one it just used. `rng` returns a number in [0, 1). */
+export function pickIgnite(previous, rng = Math.random) {
+  const hasPrevious = Number.isInteger(previous) && previous >= 0 && previous < IGNITE_VARIANTS;
+  const choices = hasPrevious ? IGNITE_VARIANTS - 1 : IGNITE_VARIANTS;
+  const r = rng();
+  const unit = Number.isFinite(r) ? Math.min(Math.max(r, 0), 1 - Number.EPSILON) : 0;
+  const pick = Math.floor(unit * choices);
+  return hasPrevious && pick >= previous ? pick + 1 : pick;
+}
+
 /** Whether a lit card ends in the unmeasured-fee yellow: only for an unmeasured fee on a whole score that is not red
  * (low tier), so nothing ever paints over a red rating, fraud and 0 included. */
 export function endsInFeeAlert(total, fee) {

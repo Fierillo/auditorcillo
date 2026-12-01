@@ -636,7 +636,7 @@ a.faq-link:hover { color: var(--accent); }
   0%, 93% { --card-tone: var(--ring-color); }
   100% { --card-tone: var(--fee-alert); }
 }
-@keyframes fluorescent-ignite {
+@keyframes neon-0 {
   0% { opacity: 0; }
   4% { opacity: .9; }
   7% { opacity: 0; }
@@ -661,45 +661,78 @@ a.faq-link:hover { color: var(--accent); }
   93% { opacity: .8; }
   100% { opacity: 1; }
 }
-@keyframes fluorescent-tube {
-  0% { opacity: 0; filter: drop-shadow(0 0 0 var(--card-tone)) brightness(1); }
-  4% { opacity: .9; filter: drop-shadow(0 0 5px var(--card-tone)) brightness(1.2); }
-  7% { opacity: 0; filter: drop-shadow(0 0 0 var(--card-tone)) brightness(1); }
-  11% { opacity: .35; filter: drop-shadow(0 0 2px var(--card-tone)) brightness(1.05); }
-  18% { opacity: 0; filter: drop-shadow(0 0 0 var(--card-tone)) brightness(1); }
-  21% { opacity: .7; filter: drop-shadow(0 0 4px var(--card-tone)) brightness(1.15); }
-  24% { opacity: 0; filter: drop-shadow(0 0 0 var(--card-tone)) brightness(1); }
-  26% { opacity: 1; filter: drop-shadow(0 0 6px var(--card-tone)) brightness(1.25); }
-  33% { opacity: .15; filter: drop-shadow(0 0 1px var(--card-tone)) brightness(1); }
-  41% { opacity: 0; filter: drop-shadow(0 0 0 var(--card-tone)) brightness(1); }
-  46% { opacity: .55; filter: drop-shadow(0 0 3px var(--card-tone)) brightness(1.1); }
-  50% { opacity: .1; filter: drop-shadow(0 0 0 var(--card-tone)) brightness(1); }
-  53% { opacity: .85; filter: drop-shadow(0 0 5px var(--card-tone)) brightness(1.2); }
-  58% { opacity: 0; filter: drop-shadow(0 0 0 var(--card-tone)) brightness(1); }
-  61% { opacity: 1; filter: drop-shadow(0 0 6px var(--card-tone)) brightness(1.25); }
-  68% { opacity: .3; filter: drop-shadow(0 0 2px var(--card-tone)) brightness(1.05); }
-  71% { opacity: 0; filter: drop-shadow(0 0 0 var(--card-tone)) brightness(1); }
-  74% { opacity: .6; filter: drop-shadow(0 0 3px var(--card-tone)) brightness(1.1); }
-  77% { opacity: 1; filter: drop-shadow(0 0 5px var(--card-tone)) brightness(1.2); }
-  84% { opacity: .45; filter: drop-shadow(0 0 2px var(--card-tone)) brightness(1.08); }
-  88% { opacity: 1; filter: drop-shadow(0 0 6px var(--card-tone)) brightness(1.22); }
-  93% { opacity: .8; filter: drop-shadow(0 0 4px var(--card-tone)) brightness(1.15); }
-  100% {
-    opacity: 1;
-    filter: drop-shadow(0 0 4px var(--card-tone)) drop-shadow(0 0 10px var(--card-tone)) brightness(1.2);
-  }
+/* Quick start with a double spark. */
+@keyframes neon-1 {
+  0% { opacity: 0; }
+  3% { opacity: 1; }
+  6% { opacity: 0; }
+  10% { opacity: 1; }
+  14% { opacity: .2; }
+  20% { opacity: 1; }
+  100% { opacity: 1; }
+}
+/* Old tube that takes a while to catch. */
+@keyframes neon-2 {
+  0% { opacity: 0; }
+  10% { opacity: .2; }
+  14% { opacity: 0; }
+  30% { opacity: .3; }
+  34% { opacity: 0; }
+  50% { opacity: .5; }
+  53% { opacity: .1; }
+  70% { opacity: .7; }
+  74% { opacity: .3; }
+  85% { opacity: 1; }
+  88% { opacity: .6; }
+  100% { opacity: 1; }
+}
+/* Short buzz, then it settles. */
+@keyframes neon-3 {
+  0% { opacity: 0; }
+  5% { opacity: .6; }
+  8% { opacity: .3; }
+  11% { opacity: .7; }
+  14% { opacity: .35; }
+  17% { opacity: .8; }
+  20% { opacity: .4; }
+  23% { opacity: .85; }
+  26% { opacity: .5; }
+  30% { opacity: 1; }
+  45% { opacity: .85; }
+  60% { opacity: 1; }
+  100% { opacity: 1; }
+}
+/* Two failed strikes, then it pops on. */
+@keyframes neon-4 {
+  0% { opacity: 0; }
+  8% { opacity: 1; }
+  10% { opacity: 0; }
+  40% { opacity: 0; }
+  42% { opacity: .9; }
+  44% { opacity: 0; }
+  70% { opacity: 0; }
+  72% { opacity: 1; }
+  75% { opacity: .4; }
+  78% { opacity: 1; }
+  100% { opacity: 1; }
 }
 .card:is(:hover, :focus-within) {
   z-index: 3;
   border-color: transparent;
   transform: scale(1.04);
 }
+.card[data-ignite="0"] { --ignite: neon-0; }
+.card[data-ignite="1"] { --ignite: neon-1; }
+.card[data-ignite="2"] { --ignite: neon-2; }
+.card[data-ignite="3"] { --ignite: neon-3; }
+.card[data-ignite="4"] { --ignite: neon-4; }
 .card:is(:hover, :focus-within)::after {
   inset: -1px;
-  animation: fluorescent-ignite 1.6s ease-out forwards;
+  animation: var(--ignite) 1.6s ease-out forwards;
 }
 .card:is(:hover, :focus-within) .score-ring-arc {
-  animation: fluorescent-tube 1.6s ease-out forwards;
+  filter: drop-shadow(0 0 4px var(--card-tone)) drop-shadow(0 0 10px var(--card-tone)) brightness(1.2);
+  animation: var(--ignite) 1.6s ease-out forwards;
 }
 .card:is(:hover, :focus-within) .score-ring-arc--1 { animation-delay: .08s; }
 .card:is(:hover, :focus-within) .score-ring-arc--2 { animation-delay: .16s; }
@@ -738,7 +771,7 @@ a.faq-link:hover { color: var(--accent); }
     clip-path: inset(-40px -40px 0 -40px);
   }
   .card:is(:hover, :focus-within) .card-peek::after {
-    animation: fluorescent-ignite 1.6s ease-out forwards;
+    animation: var(--ignite) 1.6s ease-out forwards;
   }
 }
 @media (min-width: 40rem) {
@@ -758,9 +791,6 @@ a.faq-link:hover { color: var(--accent); }
   .card:is(:hover, :focus-within)::after,
   .card:is(:hover, :focus-within) .card-peek::after {
     opacity: 1;
-  }
-  .card:is(:hover, :focus-within) .score-ring-arc {
-    filter: drop-shadow(0 0 4px var(--card-tone)) drop-shadow(0 0 10px var(--card-tone)) brightness(1.2);
   }
   .card.fee-alert-tone:is(:hover, :focus-within) {
     --card-tone: var(--fee-alert);

@@ -17,6 +17,7 @@ import {
   openFaqTarget,
   parseLinkedText,
   partCell,
+  pickIgnite,
   scoreRing,
   scoreTier,
   splitChecks,
@@ -423,6 +424,11 @@ function renderMint(m, i, weights, view) {
   const card = el('li', '', 'card');
   if (m.score.alerts.length) card.classList.add('has-fraud');
   card.dataset.url = m.url;
+  /** The card starts with a random neon ignition and picks a new one each time it lights up (not while it already is). */
+  const reignite = () => { card.dataset.ignite = String(pickIgnite(Number(card.dataset.ignite))); };
+  reignite();
+  card.addEventListener('mouseenter', () => { if (!card.matches(':focus-within')) reignite(); });
+  card.addEventListener('focusin', (event) => { if (!card.contains(event.relatedTarget) && !card.matches(':hover')) reignite(); });
 
   const nameText = m.name || m.url;
   const { ring, fee } = view;

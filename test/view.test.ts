@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   checkSummary,
@@ -11,6 +12,7 @@ import {
   formatPercent,
   formatScore,
   headerMorph,
+  IGNITE_VARIANTS,
   isHighlightedRank,
   isScoredPart,
   matchesMint,
@@ -20,6 +22,7 @@ import {
   openFaqTarget,
   parseLinkedText,
   partPercent,
+  pickIgnite,
   scoreTier,
   scoreRing,
   splitChecks,
@@ -469,5 +472,45 @@ describe('scoreRing', () => {
     expect(segment).toBeLessThan(circumference / 10);
     expect(empty.dashArray).toBe(full.dashArray);
     full.segments.forEach((s, index) => expect(s.dashOffset).toBeCloseTo((-index * circumference) / 10));
+  });
+});
+
+describe('pickIgnite', () => {
+  const sequence = (...values: number[]) => () => values.shift() ?? 0;
+
+  it('offers at least five neon ignitions', () => {
+    expect(IGNITE_VARIANTS).toBeGreaterThanOrEqual(5);
+  });
+
+  it('always returns a valid variant, whatever the rng gives', () => {
+    for (const r of [0, 0.2, 0.5, 0.999999, 1, -0.1, Number.NaN]) {
+      for (const previous of [undefined, 0, 2, IGNITE_VARIANTS - 1, 99, Number.NaN]) {
+        const pick = pickIgnite(previous, () => r);
+        expect(Number.isInteger(pick), `${r} ${previous}`).toBe(true);
+        expect(pick).toBeGreaterThanOrEqual(0);
+        expect(pick).toBeLessThan(IGNITE_VARIANTS);
+      }
+    }
+  });
+
+  it('never repeats the variant a card just used', () => {
+    for (let previous = 0; previous < IGNITE_VARIANTS; previous += 1) {
+      for (let k = 0; k < 50; k += 1) expect(pickIgnite(previous, () => k / 50)).not.toBe(previous);
+    }
+  });
+
+  it('reaches every variant: all of them on a first pick, every other one after a previous pick', () => {
+    const steps = (n: number) => Array.from({ length: n }, (_, k) => (k + 0.5) / n);
+    expect(new Set(steps(IGNITE_VARIANTS).map((r) => pickIgnite(undefined, sequence(r)))).size).toBe(IGNITE_VARIANTS);
+    expect(new Set(steps(IGNITE_VARIANTS - 1).map((r) => pickIgnite(0, sequence(r)))).size).toBe(IGNITE_VARIANTS - 1);
+  });
+
+  it('has a neon keyframe and a data-ignite rule in styles.css for every variant', () => {
+    const css = readFileSync(new URL('../site/styles.css', import.meta.url), 'utf8');
+    for (let k = 0; k < IGNITE_VARIANTS; k += 1) {
+      expect(css, `neon-${k}`).toContain(`@keyframes neon-${k} {`);
+      expect(css, `data-ignite ${k}`).toContain(`[data-ignite="${k}"] { --ignite: neon-${k}; }`);
+    }
+    expect(css).not.toContain(`@keyframes neon-${IGNITE_VARIANTS} {`);
   });
 });

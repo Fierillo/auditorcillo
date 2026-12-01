@@ -63,3 +63,5 @@ export function splitChecks<T>(checks: Record<string, T> | null | undefined): {
   cycleChecks: Array<[string, T]>;
 };
 export function formatBuenosAiresTime(iso: string | null | undefined, lang: string): string | null;
+export const IGNITE_VARIANTS: number;
+export function pickIgnite(previous: number | undefined, rng?: () => number): number;
