@@ -200,6 +200,22 @@ export function runFacts(m) {
   ];
 }
 
+/** The one query that splits devices: with hover a card peeks and opens the dialog; without it (touch) it opens in place. */
+export const HOVER_MEDIA = '(hover: hover)';
+
+/** The set of open accordion cards with `url` opened or closed; the old set is left as it was. */
+export function toggleExpanded(expanded, url) {
+  const next = new Set(expanded);
+  if (!next.delete(url)) next.add(url);
+  return next;
+}
+
+/** Open accordion cards after the device mode changes: none on a hover device, and on touch the dialog's mint opens in place. */
+export function expandedAfterModeChange(expanded, { hoverCapable, dialogUrl }) {
+  if (hoverCapable) return new Set();
+  return dialogUrl ? new Set([...expanded, dialogUrl]) : new Set(expanded);
+}
+
 /** A card lights up under the pointer or with keyboard focus inside it; never for focus a mouse click or a closing dialog left behind. */
 export const LIT_BY_FOCUS = ':has(:focus-visible)';
 

@@ -12,6 +12,8 @@ import {
   formatMeasure,
   formatPercent,
   formatScore,
+  expandedAfterModeChange,
+  HOVER_MEDIA,
   headerMorph,
   IGNITE_VARIANTS,
   isHighlightedRank,
@@ -31,6 +33,7 @@ import {
   scoreTier,
   scoreRing,
   splitChecks,
+  toggleExpanded,
 } from '../site/view.js';
 
 describe('scoreTier', () => {
@@ -579,5 +582,32 @@ describe('dialog and chip layout', () => {
   it('keeps chips as inline text so «5 of 5 checks» keeps the space before its FAQ link', () => {
     expect(rule('.chip')).toBeTruthy();
     expect(rule('.chip')).not.toMatch(/display:\s*(inline-)?flex/);
+  });
+});
+
+describe('touch accordion', () => {
+  const css = readFileSync(new URL('../site/styles.css', import.meta.url), 'utf8');
+
+  it('splits desktop and touch with one hover query, the same in the CSS and the script', () => {
+    expect(HOVER_MEDIA).toBe('(hover: hover)');
+    const hoverQueries = [...css.matchAll(/@media ([^{]*hover[^{]*)\{/g)].map((match) => match[1].trim());
+    expect(hoverQueries.length).toBeGreaterThan(1);
+    for (const query of hoverQueries) expect([HOVER_MEDIA, '(hover: none)']).toContain(query);
+  });
+
+  it('opens and closes one card by its URL without touching the others', () => {
+    const one = toggleExpanded(new Set(), 'https://a');
+    expect([...one]).toEqual(['https://a']);
+    const two = toggleExpanded(one, 'https://b');
+    expect([...two].sort()).toEqual(['https://a', 'https://b']);
+    expect([...toggleExpanded(two, 'https://a')]).toEqual(['https://b']);
+    expect([...one]).toEqual(['https://a']);
+  });
+
+  it('never leaves a dialog and an accordion open together when the device mode changes', () => {
+    const open = new Set(['https://a']);
+    expect([...expandedAfterModeChange(open, { hoverCapable: true, dialogUrl: null })]).toEqual([]);
+    expect([...expandedAfterModeChange(new Set(), { hoverCapable: false, dialogUrl: 'https://b' })]).toEqual(['https://b']);
+    expect([...expandedAfterModeChange(open, { hoverCapable: false, dialogUrl: null })]).toEqual(['https://a']);
   });
 });

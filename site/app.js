@@ -7,7 +7,9 @@ import {
   formatBuenosAiresTime,
   formatMeasure,
   formatPercent,
+  expandedAfterModeChange,
   formatScore,
+  HOVER_MEDIA,
   headerMorph,
   isHighlightedRank,
   isScoredPart,
@@ -26,6 +28,7 @@ import {
   scoreRing,
   scoreTier,
   splitChecks,
+  toggleExpanded,
 } from './view.js';
 import { scoreTen, scoreTotal } from './score.js';
 import { isHttpsUrl } from './urls.js';
@@ -112,7 +115,10 @@ let ranking = null;
 let loadFailed = false;
 let query = '';
 let dialogMint = null;
+/** URLs of the cards open in place (touch only). */
+let expanded = new Set();
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+const hoverCapable = window.matchMedia(HOVER_MEDIA);
 
 const t = (key, vars) => translate(MESSAGES, lang, key, vars);
 const checkLabel = (name) => {
@@ -390,29 +396,30 @@ function mintSummary(m, i, view, { url, chips, ariaLabel }) {
   return { head, badge, vitals };
 }
 
-function renderMintDetails(m, i, weights, view) {
-  const root = el('div');
-  const nameText = mintName(m);
+/** The mint's full detail below its summary: fraud alert, parts, runs and software, and checks. The dialog and the touch accordion both show it. */
+function appendMintDetail(root, m, weights, view) {
   if (m.score.alerts.length) {
-    const banner = el('div', '', 'banner');
-    appendLinked(banner, t('fraud', { alerts: m.score.alerts.map(checkLabel).join(', ') }), FAQ_HREFS);
-    root.append(banner);
+    root.append(appendLinked(el('div', '', 'banner'), t('fraud', { alerts: m.score.alerts.map(checkLabel).join(', ') }), FAQ_HREFS));
   }
-  const title = el('h2', nameText, 'sr-only');
+  appendParts(root, m, weights, view.fee);
+  const meta = el('div', '', 'meta');
+  meta.append(...runItems(m));
+  root.append(meta);
+  appendChecks(root, m);
+  return root;
+}
+
+function renderMintDetails(m, i, weights, view) {
+  const title = el('h2', mintName(m), 'sr-only');
   title.id = 'mint-dialog-title';
   const { head, badge, vitals } = mintSummary(m, i, view, {
     url: true,
     chips: [...keyStatuses(m, view.fee).map(statusChip), ...extraStatus(m)],
     ariaLabel: `${t('colScore')}: ${displayTen(view.total)}`,
   });
+  const root = el('div');
   root.append(title, head, badge, vitals);
-  appendParts(root, m, weights, view.fee);
-
-  const meta = el('div', '', 'meta');
-  meta.append(...runItems(m));
-  root.append(meta);
-  appendChecks(root, m);
-  return root;
+  return appendMintDetail(root, m, weights, view);
 }
 
 function fillMintDialog() {
@@ -426,6 +433,21 @@ function openMintDialog(m, i, weights, view, pointer) {
   dialogMint = { m, i, weights, view, pointer };
   fillMintDialog();
   if (!dialog.open) dialog.showModal();
+}
+
+/** What a hover card unfolds below itself: the fee, each scored part, checks, runs and software, and a hint to open the dialog. */
+function cardPeek(m, weights, fee) {
+  const peek = el('div', '', 'card-peek');
+  peek.setAttribute('aria-hidden', 'true');
+  const scores = el('div', '', 'meta');
+  scores.append(...PARTS.filter(([part]) => isScoredPart(weights[part]))
+    .map(([part, labelKey]) => metaItem(plainText(t(labelKey)), displayTen(scoreTen(m.score.parts[part], weights[part])))));
+  const facts = el('div', '', 'meta');
+  const checks = checksLine(m);
+  if (checks.tier) facts.append(el('span', plainText(checks.text)));
+  facts.append(...runItems(m));
+  peek.append(el('div', t(fee.key, fee.vars)), scores, facts, el('div', t('seeDetails'), 'peek-hint'));
+  return peek;
 }
 
 function renderMint(m, i, weights, view) {
@@ -450,24 +472,35 @@ function renderMint(m, i, weights, view) {
   const vitalsText = [...vitals.children].map((item) => item.textContent).join(', ');
   const button = el('button', '', 'card-open');
   button.type = 'button';
-  button.setAttribute('aria-haspopup', 'dialog');
   button.setAttribute('aria-label', [openLabel, statusText, vitalsText].filter(Boolean).join('. '));
 
   badge.setAttribute('aria-hidden', 'true');
 
-  const peek = el('div', '', 'card-peek');
-  peek.setAttribute('aria-hidden', 'true');
-  const scores = el('div', '', 'meta');
-  scores.append(...PARTS.filter(([part]) => isScoredPart(weights[part]))
-    .map(([part, labelKey]) => metaItem(plainText(t(labelKey)), displayTen(scoreTen(m.score.parts[part], weights[part])))));
-  const facts = el('div', '', 'meta');
-  const checks = checksLine(m);
-  if (checks.tier) facts.append(el('span', plainText(checks.text)));
-  facts.append(...runItems(m));
-  peek.append(el('div', t(fee.key, fee.vars)), scores, facts, el('div', t('seeDetails'), 'peek-hint'));
-  button.append(badge, vitals, peek);
-  button.addEventListener('click', (event) => openMintDialog(m, i, weights, view, openedByPointer(event)));
+  button.append(badge, vitals);
   card.append(head, button);
+  if (hoverCapable.matches) {
+    button.append(cardPeek(m, weights, fee));
+    button.setAttribute('aria-haspopup', 'dialog');
+    button.addEventListener('click', (event) => openMintDialog(m, i, weights, view, openedByPointer(event)));
+    return card;
+  }
+  /** On touch the card opens in place with the dialog's detail, built only while it is open. */
+  const detail = el('div', '', 'card-detail');
+  detail.id = `mint-detail-${i}`;
+  button.setAttribute('aria-controls', detail.id);
+  const show = (open) => {
+    button.setAttribute('aria-expanded', String(open));
+    card.classList.toggle('expanded', open);
+    detail.replaceChildren();
+    if (open) appendMintDetail(detail, m, weights, view);
+    detail.hidden = !open;
+  };
+  card.append(detail);
+  show(expanded.has(m.url));
+  button.addEventListener('click', () => {
+    expanded = toggleExpanded(expanded, m.url);
+    show(expanded.has(m.url));
+  });
   return card;
 }
 
@@ -536,6 +569,12 @@ const dialog = document.getElementById('mint-dialog');
 document.getElementById('mint-dialog-close').addEventListener('click', () => dialog.close());
 dialog.addEventListener('click', (event) => {
   if (event.target === dialog) dialog.close();
+});
+/** Turning a window between hover and touch re-renders the cards for the new mode, never leaving a dialog and an accordion open together. */
+hoverCapable.addEventListener('change', () => {
+  expanded = expandedAfterModeChange(expanded, { hoverCapable: hoverCapable.matches, dialogUrl: dialog.open ? dialogMint?.m.url ?? null : null });
+  if (!hoverCapable.matches && dialog.open) dialog.close();
+  render();
 });
 /** The dialog hands focus back to the card that opened it; after a mouse or tap open, drop it so the card does not stay lit. */
 dialog.addEventListener('close', () => {

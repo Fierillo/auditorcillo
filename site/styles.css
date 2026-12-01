@@ -480,8 +480,6 @@ a.faq-link:hover { color: var(--accent); }
   font-weight: 600;
 }
 .card-peek {
-  margin-top: .5rem;
-  padding-top: .45rem;
   display: grid;
   gap: .15rem;
   font-size: .8rem;
@@ -707,11 +705,6 @@ html:has(.mint-dialog[open]) { overflow: hidden; }
   78% { opacity: 1; }
   100% { opacity: 1; }
 }
-.card:is(:hover, :has(:focus-visible)) {
-  z-index: 3;
-  border-color: transparent;
-  transform: scale(1.04);
-}
 .card[data-ignite="0"] { --ignite: neon-0; }
 .card[data-ignite="1"] { --ignite: neon-1; }
 .card[data-ignite="2"] { --ignite: neon-2; }
@@ -736,7 +729,6 @@ html:has(.mint-dialog[open]) { overflow: hidden; }
     left: -1px;
     right: -1px;
     top: 100%;
-    margin: 0;
     padding: .55rem var(--card-pad-x) .85rem;
     background: var(--bg-card);
     border-radius: 0 0 var(--radius) var(--radius);
@@ -745,6 +737,9 @@ html:has(.mint-dialog[open]) { overflow: hidden; }
     transition: opacity .18s ease;
   }
   .card:is(:hover, :has(:focus-visible)) {
+    z-index: 3;
+    border-color: transparent;
+    transform: scale(1.04);
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
     box-shadow: none;
@@ -757,6 +752,28 @@ html:has(.mint-dialog[open]) { overflow: hidden; }
     bottom: anchor(--peek bottom);
     border-radius: var(--radius);
   }
+}
+/* Touch: a compact card that opens in place (accordion) instead of peeking and opening the dialog. */
+@media (hover: none) {
+  :root {
+    --card-pad-x: .85rem;
+    --card-pad: .7rem var(--card-pad-x) .65rem;
+    --ring-size: 5.5rem;
+  }
+  .ranking { gap: .65rem; }
+  .score-badge { margin: .45rem auto 0; }
+  .score-value { font-size: 1.05rem; }
+  .score-logo-img-fallback { font-size: 1.1rem; }
+  .card-vitals { margin-top: .3rem; }
+  .card.expanded { border-color: var(--card-tone); }
+  .card-detail {
+    margin-top: .6rem;
+    border-top: 1px solid var(--line);
+    animation: detail-open .25s ease-out;
+  }
+}
+@keyframes detail-open {
+  from { opacity: 0; transform: translateY(-.25rem); }
 }
 @media (min-width: 40rem) {
   .page { padding: 1.5rem max(1.5rem, env(safe-area-inset-right, 0px)) max(3rem, env(safe-area-inset-bottom, 0px)) max(1.5rem, env(safe-area-inset-left, 0px)); }

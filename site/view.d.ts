@@ -53,6 +53,9 @@ export type LinkedTextPart =
   | { type: 'link'; id: string; value: string };
 export function parseLinkedText(text: string | null | undefined): LinkedTextPart[];
 export function runFacts(m: { history?: readonly unknown[]; version?: string | null }): Array<{ key: string; value: string | null }>;
+export const HOVER_MEDIA: string;
+export function toggleExpanded(expanded: ReadonlySet<string>, url: string): Set<string>;
+export function expandedAfterModeChange(expanded: ReadonlySet<string>, mode: { hoverCapable: boolean; dialogUrl: string | null }): Set<string>;
 export const LIT_BY_FOCUS: string;
 export function openedByPointer(event: { detail?: number } | null | undefined): boolean;
 export function plainText(text: string | null | undefined): string;
