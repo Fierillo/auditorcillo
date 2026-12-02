@@ -714,22 +714,62 @@ describe('dialog and chip layout', () => {
   });
 });
 
-describe('sticky topbar', () => {
+describe('fixed topbar', () => {
   const css = readFileSync(new URL('../site/styles.css', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
   const rule = (pattern: RegExp) => css.match(pattern)?.[0] ?? '';
   const zIndex = (pattern: RegExp) => Number(rule(pattern).match(/z-index:\s*(-?\d+)/)?.[1]);
+  const REM = 16;
+  const MOBILE_WIDTH = 360;
 
-  it('is position sticky at the top, and no ancestor creates an overflow box that would cancel it', () => {
-    const topbar = rule(/\.topbar \{[^}]*\}/);
-    expect(topbar).toMatch(/position:\s*sticky/);
-    expect(topbar).toMatch(/top:\s*0/);
-    for (const [name, pattern] of [
-      ['html', /^html \{[^}]*\}/m],
-      ['body', /^body \{[^}]*\}/m],
-      ['page', /^\.page \{[^}]*\}/m],
-    ] as const) {
-      expect(rule(pattern), name).not.toMatch(/overflow(-[xy])?:\s*(hidden|auto|scroll|clip)/);
+  const cssBlock = (source: string, start: RegExp) => {
+    const at = source.search(start);
+    if (at < 0) return '';
+    const open = source.indexOf('{', at);
+    let depth = 0;
+    for (let i = open; i < source.length; i++) {
+      if (source[i] === '{') depth += 1;
+      else if (source[i] === '}') {
+        depth -= 1;
+        if (depth === 0) return source.slice(at, i + 1);
+      }
     }
+    return '';
+  };
+  const decl = (block: string, selector: string, prop: string) => {
+    const body = block.match(new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
+    return body.match(new RegExp(`${prop}\\s*:\\s*([^;]+)`))?.[1]?.trim() ?? '';
+  };
+  const rem = (value: string) => {
+    const match = value.match(/([\d.]+)rem/);
+    expect(match, value).toBeTruthy();
+    return Number(match?.[1]) * REM;
+  };
+  const wordmarkWidth = (value: string) => {
+    const match = value.match(/calc\(\s*([\d.]+)rem\s*\*\s*([\d.]+)\s*\/\s*([\d.]+)\s*\)/);
+    expect(match, value).toBeTruthy();
+    return (Number(match?.[1]) * REM * Number(match?.[2])) / Number(match?.[3]);
+  };
+  // Conservative advances so a 360px phone still fits even with wide system fonts.
+  const textWidth = (chars: number, fontRem: number, letterSpacingEm: number, padRem: number, em = 0.7) =>
+    chars * em * fontRem * REM + letterSpacingEm * fontRem * REM * Math.max(0, chars - 1) + padRem * REM * 2;
+
+  it('is position fixed to the viewport edges, with the header height reserved in the document flow', () => {
+    const topbar = rule(/\.topbar \{[^}]*\}/);
+    expect(topbar).toMatch(/position:\s*fixed/);
+    expect(topbar).toMatch(/top:\s*0/);
+    expect(topbar).toMatch(/left:\s*0/);
+    expect(topbar).toMatch(/right:\s*0/);
+    expect(topbar).toMatch(/overflow-x:\s*clip/);
+    expect(rule(/^body \{[^}]*\}/m)).toMatch(
+      /padding-top:\s*calc\(\s*var\(--topbar-h\)\s*\+\s*env\(safe-area-inset-top,\s*0px\)\s*\)/,
+    );
+  });
+
+  it('keeps id="top" on a flow element so the docked mark still scrolls to the top of the page', () => {
+    expect(html).toMatch(/<body[^>]*\sid="top"/);
+    expect(html).not.toMatch(/<header[^>]*id="top"/);
+    expect(html).toMatch(/class="topbar-mark"[^>]*href="#top"/);
   });
 
   it('stays above the flying hero wordmark, so the bar, the version and the docked mark remain visible while scrolling', () => {
@@ -738,10 +778,40 @@ describe('sticky topbar', () => {
     expect(bar).toBeGreaterThan(0);
     expect(mark).toBeGreaterThan(0);
     expect(bar).toBeGreaterThan(mark);
-    const html = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
     const topbar = html.slice(html.indexOf('class="topbar"'), html.indexOf('class="page"'));
     expect(topbar).toContain('topbar-version');
     expect(topbar).toContain('topbar-mark');
+  });
+
+  it('fits the docked header row into a 360px viewport without cutting the mark, version, icons or language switch', () => {
+    const mobile = cssBlock(css, /@media \(max-width:\s*30rem\)/);
+    expect(mobile.length).toBeGreaterThan(0);
+    const inner = cssBlock(css, /\.topbar-inner \{/);
+    const version = cssBlock(css, /\.topbar-version \{/);
+    const actions = cssBlock(css, /\.topbar-actions \{/);
+    const langsBtn = cssBlock(css, /\.langs button \{/);
+    const langsFlag = cssBlock(css, /\.langs \.flag \{/);
+    const langsSpan = cssBlock(css, /\.langs span \{/);
+    const pad = rem(decl(mobile, '.topbar-inner', 'padding') || decl(inner, '.topbar-inner', 'padding'));
+    const gap = rem(decl(mobile, '.topbar-inner', 'gap') || decl(inner, '.topbar-inner', 'gap'));
+    const mark = wordmarkWidth(decl(mobile, '.topbar-mark .wordmark', 'width'));
+    const versionFont = rem(decl(mobile, '.topbar-version', 'font-size') || decl(version, '.topbar-version', 'font'));
+    const versionTracking = Number((decl(mobile, '.topbar-version', 'letter-spacing') || decl(version, '.topbar-version', 'letter-spacing')).replace('em', ''));
+    const versionW = textWidth(6, versionFont / REM, versionTracking, 0, 0.7);
+    const icon = rem(decl(mobile, '.whats-new-open,\n  .sound-toggle', 'width') || decl(mobile, '.whats-new-open, .sound-toggle', 'width'));
+    const actionGap = rem(decl(mobile, '.topbar-actions', 'gap') || decl(actions, '.topbar-actions', 'gap'));
+    const flag = rem(decl(mobile, '.langs .flag', 'width') || decl(langsFlag, '.langs .flag', 'width'));
+    const btnGap = rem(decl(mobile, '.langs button', 'gap') || decl(langsBtn, '.langs button', 'gap'));
+    const btnPad = rem(decl(mobile, '.langs button', 'padding') || decl(langsBtn, '.langs button', 'padding'));
+    const spanFont = rem(decl(mobile, '.langs span', 'font-size') || decl(langsSpan, '.langs span', 'font-size'));
+    const spanTrack = Number((decl(mobile, '.langs span', 'letter-spacing') || decl(langsSpan, '.langs span', 'letter-spacing')).replace('em', ''));
+    const spanPad = rem(decl(mobile, '.langs span', 'padding') || decl(langsSpan, '.langs span', 'padding'));
+    const label = textWidth(2, spanFont / REM, spanTrack, spanPad / REM, 0.8);
+    const langBtn = btnPad + flag + btnGap + label;
+    const total = pad * 2 + mark + gap * 2 + versionW + icon * 2 + actionGap * 2 + langBtn * 2;
+    expect(icon).toBeGreaterThan(0);
+    expect(mark).toBeGreaterThan(0);
+    expect(total).toBeLessThanOrEqual(MOBILE_WIDTH);
   });
 });
 

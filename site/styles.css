@@ -34,14 +34,18 @@ body {
     radial-gradient(1100px 460px at 50% -8%, #2a2116 0%, transparent 62%),
     var(--bg);
   min-height: 100vh;
+  padding-top: calc(var(--topbar-h) + env(safe-area-inset-top, 0px));
 }
 .topbar {
-  position: sticky;
+  position: fixed;
   top: 0;
+  left: 0;
+  right: 0;
   z-index: 30;
   background: var(--bg);
   border-bottom: 1px solid var(--line);
   padding-top: env(safe-area-inset-top, 0px);
+  overflow-x: clip;
 }
 .topbar-inner {
   display: flex;
@@ -770,6 +774,40 @@ html:has(.site-dialog[open]) { overflow: hidden; }
 .card:is(:hover, :has(:focus-visible)) .score-ring-arc {
   filter: drop-shadow(0 0 4px var(--card-tone)) drop-shadow(0 0 10px var(--card-tone)) brightness(1.2);
   animation: var(--ignite) var(--ignite-time) ease-out forwards;
+}
+@media (max-width: 30rem) {
+  .topbar-inner {
+    gap: .35rem;
+    padding: 0 max(.65rem, env(safe-area-inset-right, 0px)) 0 max(.65rem, env(safe-area-inset-left, 0px));
+  }
+  .topbar-mark .wordmark {
+    height: 1.2rem;
+    width: calc(1.2rem * 5758.95 / 1064.54);
+  }
+  .topbar:not(.docked) .topbar-version {
+    left: max(.65rem, env(safe-area-inset-left, 0px));
+  }
+  .topbar-version {
+    font-size: 0.65rem;
+  }
+  .whats-new-open,
+  .sound-toggle {
+    width: 2.1rem;
+  }
+  .langs button {
+    gap: .2rem;
+    padding: 0 .1rem;
+  }
+  .langs button[data-lang="en"] { padding-right: 0; }
+  .langs button[data-lang="es"] { padding-left: 0; }
+  .langs .flag {
+    width: 1.5rem;
+    flex: 0 0 1.5rem;
+  }
+  .langs span {
+    font-size: .65rem;
+    padding: 0 .08rem;
+  }
 }
 @media (hover: hover) {
   /* The peek hangs below the card without moving the grid, and the card's one frame stretches down to the peek's
