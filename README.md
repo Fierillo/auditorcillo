@@ -16,7 +16,7 @@ flowchart LR
   C --> D[Vercel publishes<br>the page]
 ```
 
-Besides the curated list, it adds mints announced on Nostr ([NIP-87](https://github.com/nostr-protocol/nips/blob/master/87.md)), up to 20 a run. They get public checks only: the code never pays a discovered mint, and they are never written to `mints.json`.
+Besides the curated list, it adds mints announced on Nostr ([NIP-87](https://github.com/nostr-protocol/nips/blob/master/87.md)), up to 20 a run. They get public checks only: the code never pays a discovered mint, and they are never written to `mints.json`. A discovered mint stays in the ranking even if the relays miss it later, until it has been down for a full 7-day history window.
 
 Mint icons are saved in `site/icons/` by `pnpm rank`, for curated and discovered mints alike: only PNG, JPEG and WebP up to 64 KB, checked by their bytes, so the page loads images only from itself (`img-src 'self'`). A mint whose icon cannot be downloaded keeps its last good one, and icons of mints that left the ranking are deleted.
 
