@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { locale, MESSAGES, pickLanguage, translate } from '../site/i18n.js';
 import { SCORE } from '../src/score.ts';
-import { CHANGELOG_KEYS, CHANGELOG_VERSION, feeFaqCaption, feeStates } from '../site/view.js';
+import { CHANGELOG_KEYS, CHANGELOG_VERSION, feeFaqCaption, feeStates, plainText } from '../site/view.js';
 
 describe('pickLanguage', () => {
   it('prefers a stored en or es over the browser language', () => {
@@ -218,6 +218,157 @@ describe('fee texts', () => {
 
 });
 
+describe('glossary FAQ', () => {
+  const html = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../site/app.js', import.meta.url), 'utf8');
+  const NUT_NUMBERS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 17, 20, 29];
+  const nutKey = (n: number) => `faqNut${String(n).padStart(2, '0')}`;
+
+  it('adds three separate FAQ entries for NUTs, keysets and limits, not nested inside the checks entry', () => {
+    for (const id of ['faq-nuts', 'faq-keyset', 'faq-limits']) expect(html).toContain(`<details id="${id}">`);
+    const checks = html.match(/<details id="faq-checks">[\s\S]*?<\/details>/)?.[0];
+    expect(checks).toBeTruthy();
+    for (const id of ['faq-nuts', 'faq-keyset', 'faq-limits']) expect(checks, id).not.toContain(`id="${id}"`);
+  });
+
+  it('wires data-i18n keys on those entries, and the English copy in the page matches the messages', () => {
+    const blocks: Array<[string, string[]]> = [
+      ['faq-nuts', ['faqNutsQ', 'faqNutsA', ...NUT_NUMBERS.map(nutKey)]],
+      ['faq-keyset', ['faqKeysetQ', 'faqKeysetA', 'faqKeysetActive']],
+      ['faq-limits', ['faqLimitsQ', 'faqLimitsA', 'faqLimitsPaused']],
+    ];
+    for (const [id, keys] of blocks) {
+      const block = html.match(new RegExp(`<details id="${id}">[\\s\\S]*?<\\/details>`))?.[0];
+      expect(block, id).toBeTruthy();
+      for (const key of keys) {
+        expect(block, `${id}.${key}`).toContain(`data-i18n="${key}"`);
+        expect(block, `${id}.${key}`).toContain(MESSAGES.en[key]);
+      }
+    }
+  });
+
+  it('explains what NUTs are and lists every NUT Auditorcillo shows or checks, in both languages', () => {
+    expect(MESSAGES.en.faqNutsQ).toMatch(/what are (the )?NUTs\?/i);
+    expect(MESSAGES.es.faqNutsQ).toMatch(/qu[eé] son los NUTs\?/i);
+    for (const lang of ['en', 'es'] as const) {
+      expect(MESSAGES[lang].faqNutsA).toMatch(/Notation, Usage, and Terminology/);
+      for (const n of NUT_NUMBERS) {
+        const key = nutKey(n);
+        const line = MESSAGES[lang][key];
+        expect(line, `${lang}.${key}`).toMatch(new RegExp(`NUT-${String(n).padStart(2, '0')}`));
+      }
+      for (const missing of [13, 16, 18, 19, 21, 22]) expect(MESSAGES[lang], `${lang}.faqNut${missing}`).not.toHaveProperty(`faqNut${String(missing).padStart(2, '0')}`);
+    }
+    expect(MESSAGES.en.faqNut00.toLowerCase()).toMatch(/cryptograph|token model/);
+    expect(MESSAGES.es.faqNut00.toLowerCase()).toMatch(/criptograf|modelo/);
+    expect(MESSAGES.en.faqNut01.toLowerCase()).toMatch(/public keys/);
+    expect(MESSAGES.es.faqNut01.toLowerCase()).toMatch(/claves p[uú]blicas/);
+    expect(MESSAGES.en.faqNut02.toLowerCase()).toMatch(/keyset/);
+    expect(MESSAGES.en.faqNut02.toLowerCase()).toMatch(/fee/);
+    expect(MESSAGES.es.faqNut02.toLowerCase()).toMatch(/keyset/);
+    expect(MESSAGES.es.faqNut02.toLowerCase()).toMatch(/comisi[oó]n/);
+    expect(MESSAGES.en.faqNut03.toLowerCase()).toMatch(/swap/);
+    expect(MESSAGES.es.faqNut03.toLowerCase()).toMatch(/intercambio/);
+    expect(MESSAGES.en.faqNut04.toLowerCase()).toMatch(/deposit/);
+    expect(MESSAGES.en.faqNut04).toMatch(/Lightning/);
+    expect(MESSAGES.es.faqNut04.toLowerCase()).toMatch(/dep[oó]sito/);
+    expect(MESSAGES.es.faqNut04).toMatch(/Lightning/);
+    expect(MESSAGES.en.faqNut05.toLowerCase()).toMatch(/withdrawal/);
+    expect(MESSAGES.en.faqNut05).toMatch(/Lightning/);
+    expect(MESSAGES.es.faqNut05.toLowerCase()).toMatch(/retiro/);
+    expect(MESSAGES.es.faqNut05).toMatch(/Lightning/);
+    expect(MESSAGES.en.faqNut06.toLowerCase()).toMatch(/info/);
+    expect(MESSAGES.es.faqNut06.toLowerCase()).toMatch(/info/);
+    expect(MESSAGES.en.faqNut07.toLowerCase()).toMatch(/state/);
+    expect(MESSAGES.es.faqNut07.toLowerCase()).toMatch(/estado/);
+    expect(MESSAGES.en.faqNut08.toLowerCase()).toMatch(/fee/);
+    expect(MESSAGES.es.faqNut08.toLowerCase()).toMatch(/comi?si[oó]n/);
+    expect(MESSAGES.en.faqNut09.toLowerCase()).toMatch(/restore/);
+    expect(MESSAGES.es.faqNut09.toLowerCase()).toMatch(/restaur/);
+    expect(MESSAGES.en.faqNut10.toLowerCase()).toMatch(/spending conditions/);
+    expect(MESSAGES.es.faqNut10.toLowerCase()).toMatch(/condiciones de gasto/);
+    expect(MESSAGES.en.faqNut11).toMatch(/P2PK/);
+    expect(MESSAGES.es.faqNut11).toMatch(/P2PK/);
+    expect(MESSAGES.en.faqNut12).toMatch(/DLEQ/);
+    expect(MESSAGES.es.faqNut12).toMatch(/DLEQ/);
+    expect(MESSAGES.en.faqNut14).toMatch(/HTLC/);
+    expect(MESSAGES.es.faqNut14).toMatch(/HTLC/);
+    expect(MESSAGES.en.faqNut15).toMatch(/MPP/);
+    expect(MESSAGES.es.faqNut15).toMatch(/MPP/);
+    expect(MESSAGES.en.faqNut17).toMatch(/WebSocket/);
+    expect(MESSAGES.es.faqNut17).toMatch(/WebSocket/);
+    expect(MESSAGES.en.faqNut20.toLowerCase()).toMatch(/signature|quote/);
+    expect(MESSAGES.es.faqNut20.toLowerCase()).toMatch(/firma|cotizaci[oó]n/);
+    expect(MESSAGES.en.faqNut29.toLowerCase()).toMatch(/batch/);
+    expect(MESSAGES.es.faqNut29.toLowerCase()).toMatch(/lote/);
+  });
+
+  it('explains what a keyset is, why Auditorcillo checks its ID, and the difference between active and inactive keysets', () => {
+    expect(MESSAGES.en.faqKeysetQ).toMatch(/what is a keyset\?/i);
+    expect(MESSAGES.es.faqKeysetQ).toMatch(/qu[eé] es un keyset\?/i);
+    expect(MESSAGES.en.faqKeysetA.toLowerCase()).toMatch(/public keys/);
+    expect(MESSAGES.en.faqKeysetA.toLowerCase()).toMatch(/sign/);
+    expect(MESSAGES.en.faqKeysetA.toLowerCase()).toMatch(/id/);
+    expect(MESSAGES.en.faqKeysetA.toLowerCase()).toMatch(/deriv/);
+    expect(MESSAGES.es.faqKeysetA.toLowerCase()).toMatch(/claves p[uú]blicas/);
+    expect(MESSAGES.es.faqKeysetA.toLowerCase()).toMatch(/firma/);
+    expect(MESSAGES.es.faqKeysetA.toLowerCase()).toMatch(/id/);
+    expect(MESSAGES.es.faqKeysetA.toLowerCase()).toMatch(/deriv/);
+    expect(MESSAGES.en.faqKeysetActive.toLowerCase()).toMatch(/active/);
+    expect(MESSAGES.en.faqKeysetActive.toLowerCase()).toMatch(/inactive/);
+    expect(MESSAGES.es.faqKeysetActive.toLowerCase()).toMatch(/activo/);
+    expect(MESSAGES.es.faqKeysetActive.toLowerCase()).toMatch(/inactivo/);
+  });
+
+  it('explains deposit and withdrawal limits in sats and the paused score caps', () => {
+    expect(MESSAGES.en.faqLimitsQ.toLowerCase()).toMatch(/deposit and withdrawal limits/);
+    expect(MESSAGES.es.faqLimitsQ.toLowerCase()).toMatch(/l[ií]mites de carga y retiro/);
+    for (const lang of ['en', 'es'] as const) {
+      expect(MESSAGES[lang].faqLimitsA).toMatch(/NUT-04/);
+      expect(MESSAGES[lang].faqLimitsA).toMatch(/NUT-05/);
+      expect(MESSAGES[lang].faqLimitsA.toLowerCase()).toMatch(/sats/);
+    }
+    expect(MESSAGES.en.faqLimitsA.toLowerCase()).toMatch(/minimum|mininum|min\b/);
+    expect(MESSAGES.en.faqLimitsA.toLowerCase()).toMatch(/maximum|max\b/);
+    expect(MESSAGES.es.faqLimitsA.toLowerCase()).toMatch(/m[ií]nimo/);
+    expect(MESSAGES.es.faqLimitsA.toLowerCase()).toMatch(/m[aá]ximo/);
+    expect(MESSAGES.en.faqLimitsPaused.toLowerCase()).toMatch(/paused/);
+    expect(MESSAGES.es.faqLimitsPaused.toLowerCase()).toMatch(/pausad/);
+    expect(MESSAGES.en.faqLimitsPaused).toMatch(/5/);
+    expect(MESSAGES.en.faqLimitsPaused).toMatch(/2/);
+    expect(MESSAGES.es.faqLimitsPaused).toMatch(/5/);
+    expect(MESSAGES.es.faqLimitsPaused).toMatch(/2/);
+  });
+
+  it('links the NUTs and keysets columns and the limit labels to those FAQ entries', () => {
+    expect(MESSAGES.en.colNuts).toBe('[faq-nuts]NUTs[/faq-nuts]');
+    expect(MESSAGES.es.colNuts).toMatch(/^\[faq-nuts\].+\[\/faq-nuts\]$/);
+    expect(MESSAGES.en.colKeysets).toBe('[faq-keyset]Keysets[/faq-keyset]');
+    expect(MESSAGES.es.colKeysets).toMatch(/^\[faq-keyset\].+\[\/faq-keyset\]$/);
+    expect(MESSAGES.en.limitMint).toMatch(/^\[faq-limits\].+\[\/faq-limits\]$/);
+    expect(MESSAGES.es.limitMint).toMatch(/^\[faq-limits\].+\[\/faq-limits\]$/);
+    expect(MESSAGES.en.limitMelt).toMatch(/^\[faq-limits\].+\[\/faq-limits\]$/);
+    expect(MESSAGES.es.limitMelt).toMatch(/^\[faq-limits\].+\[\/faq-limits\]$/);
+    for (const id of ['faq-nuts', 'faq-keyset', 'faq-limits']) {
+      expect(app).toMatch(new RegExp(`'${id}': '#${id}'`));
+    }
+    for (const lang of ['en', 'es'] as const) {
+      expect(MESSAGES[lang].faqScoreA).toMatch(/\[faq-nuts\].+\[\/faq-nuts\]/);
+      expect(MESSAGES[lang].faqScoreA).toMatch(/\[faq-keyset\].+\[\/faq-keyset\]/);
+      expect(MESSAGES[lang].faqScoreA).toMatch(/\[faq-limits\].+\[\/faq-limits\]/);
+      expect(MESSAGES[lang].faqChecksA).toMatch(/\[faq-keyset\].+\[\/faq-keyset\]/);
+      expect(MESSAGES[lang].faqFraudA).toMatch(/\[faq-keyset\].+\[\/faq-keyset\]/);
+      expect(MESSAGES[lang].faqLimitsA).toMatch(/\[faq-nuts\].+\[\/faq-nuts\]/);
+      expect(MESSAGES[lang].faqNut02).toMatch(/\[faq-keyset\].+\[\/faq-keyset\]/);
+    }
+    // The same [faq-…] tokens the cards already use, turned into links by appendLinked.
+    expect(app).toMatch(/querySelectorAll\('\[data-i18n\]'\)\) appendLinked\(node, t\(node\.dataset\.i18n\), FAQ_HREFS\)/);
+    expect(app).toMatch(/appendLinked\(node, t\('faqScoreA'/);
+    // A #faq- click from the mint dialog already closes it, then opens that FAQ entry.
+    expect(app).toMatch(/if \(dialog\.open\) dialog\.close\(\);\s*revealFaqHash/);
+  });
+});
+
 describe('what\'s new', () => {
   it('has a title, a close label and the changelog items in both languages, all non-empty', () => {
     expect(MESSAGES.en.whatsNewTitle).toBe("What's new · v{version}");
@@ -358,15 +509,15 @@ describe('limit texts', () => {
     expect(MESSAGES.en.limitNone).toBe('No limit declared');
     expect(MESSAGES.es.limitPaused).toBe('Pausado');
     expect(MESSAGES.en.limitPaused).toBe('Paused');
-    expect(MESSAGES.es.limitMint).toBe('Límite de carga');
-    expect(MESSAGES.es.limitMelt).toBe('Límite de retiro');
-    expect(MESSAGES.en.limitMint).toBe('Deposit limit');
-    expect(MESSAGES.en.limitMelt).toBe('Withdrawal limit');
+    expect(plainText(MESSAGES.es.limitMint)).toBe('Límite de carga');
+    expect(plainText(MESSAGES.es.limitMelt)).toBe('Límite de retiro');
+    expect(plainText(MESSAGES.en.limitMint)).toBe('Deposit limit');
+    expect(plainText(MESSAGES.en.limitMelt)).toBe('Withdrawal limit');
   });
 
   it('says in the score FAQ, in both languages, that paused withdrawals and deposits cap the score with the numbers the model uses', () => {
     for (const lang of ['en', 'es'] as const) {
-      const text = translate(MESSAGES, lang, 'faqScoreA', { availability: 40, nuts: 30, keysets: 20, info: 10 });
+      const text = plainText(translate(MESSAGES, lang, 'faqScoreA', { availability: 40, nuts: 30, keysets: 20, info: 10 }));
       expect(text, lang).toContain(lang === 'es' ? `retiros pausados (NUT-05) no pasa de ${SCORE.pausedCap.melt}` : `withdrawals (NUT-05) paused scores at most ${SCORE.pausedCap.melt}`);
       expect(text, lang).toContain(lang === 'es' ? `depósitos pausados (NUT-04), de ${SCORE.pausedCap.mint}` : `deposits (NUT-04) paused, at most ${SCORE.pausedCap.mint}`);
       expect(text, lang).toMatch(lang === 'es' ? /topes de carga y retiro solo informan/ : /deposit and withdrawal limits are only informational/i);

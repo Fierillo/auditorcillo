@@ -59,6 +59,9 @@ const FAQ_HREFS = {
   'faq-score': '#faq-score',
   'faq-fees': '#faq-fees',
   'faq-cashu': '#faq-cashu',
+  'faq-nuts': '#faq-nuts',
+  'faq-keyset': '#faq-keyset',
+  'faq-limits': '#faq-limits',
   'faq-checks': '#faq-checks',
   'faq-update': '#faq-update',
   'faq-fraud': '#faq-fraud',
@@ -143,7 +146,7 @@ const checkLabel = (name) => {
 function applyStatic() {
   document.documentElement.lang = lang;
   document.title = t('title');
-  for (const node of document.querySelectorAll('[data-i18n]')) node.textContent = t(node.dataset.i18n);
+  for (const node of document.querySelectorAll('[data-i18n]')) appendLinked(node, t(node.dataset.i18n), FAQ_HREFS);
   for (const node of document.querySelectorAll('[data-i18n-aria]')) node.setAttribute('aria-label', t(node.dataset.i18nAria));
   for (const node of document.querySelectorAll('[data-i18n-title]')) node.setAttribute('title', t(node.dataset.i18nTitle));
   for (const node of document.querySelectorAll('[data-i18n-placeholder]')) node.setAttribute('placeholder', t(node.dataset.i18nPlaceholder));
@@ -184,7 +187,7 @@ function fillFeeStates() {
 
 function fillScoreFaq() {
   const node = document.getElementById('faq-score-a');
-  if (node && ranking) node.textContent = t('faqScoreA', ranking.weights);
+  if (node && ranking) appendLinked(node, t('faqScoreA', ranking.weights), FAQ_HREFS);
 }
 
 /** A whole 0–10 score as «n/10», or a dash when there is none. */
