@@ -379,7 +379,7 @@ describe('what\'s new', () => {
     expect(MESSAGES.es.closeDialog).toBe('Cerrar');
     expect(MESSAGES.en).not.toHaveProperty('closeMint');
     expect(MESSAGES.es).not.toHaveProperty('closeMint');
-    expect(CHANGELOG_KEYS).toEqual(['whatsNewSound', 'whatsNewLimits', 'whatsNewFeeColors', 'whatsNewDiscovery']);
+    expect(CHANGELOG_KEYS).toEqual(['whatsNewSound', 'whatsNewLimits', 'whatsNewFeeColors', 'whatsNewDiscovery', 'whatsNewIcons', 'whatsNewFaq']);
     for (const key of CHANGELOG_KEYS) {
       expect(MESSAGES.en[key].length, `en.${key}`).toBeGreaterThan(0);
       expect(MESSAGES.es[key].length, `es.${key}`).toBeGreaterThan(0);
@@ -430,6 +430,36 @@ describe('what\'s new', () => {
     expect(MESSAGES.es.whatsNewDiscovery).toMatch(/NIP-87/);
     expect(MESSAGES.es.whatsNewDiscovery.toLowerCase()).toMatch(/chequeos públicos/);
     expect(MESSAGES.es.whatsNewDiscovery.toLowerCase()).toMatch(/nunca.*sats/);
+    expect(MESSAGES.en.whatsNewDiscovery.toLowerCase()).toMatch(/7-day|7 days|seven days/);
+    expect(MESSAGES.es.whatsNewDiscovery.toLowerCase()).toMatch(/7 días|siete días/);
+    expect(MESSAGES.en.whatsNewDiscovery.toLowerCase()).toMatch(/4 hours|four hours/);
+    expect(MESSAGES.es.whatsNewDiscovery.toLowerCase()).toMatch(/4 horas|cuatro horas/);
+  });
+
+  it('says mint icons are stored and served from this site, and that the page no longer loads them from elsewhere', () => {
+    expect(MESSAGES.en.whatsNewIcons.toLowerCase()).toMatch(/icon/);
+    expect(MESSAGES.es.whatsNewIcons.toLowerCase()).toMatch(/icono|ícono/);
+    expect(MESSAGES.en.whatsNewIcons.toLowerCase()).toMatch(/this site|itself|our site|here/);
+    expect(MESSAGES.es.whatsNewIcons.toLowerCase()).toMatch(/este sitio|este mismo sitio|aquí|propias/);
+    expect(MESSAGES.en.whatsNewIcons.toLowerCase()).toMatch(/external|another server|other servers|from the mint/);
+    expect(MESSAGES.es.whatsNewIcons.toLowerCase()).toMatch(/extern|ajen|de los mints|otro servidor/);
+  });
+
+  it('says the FAQ now explains NUTs, keysets and limits, with links, and that the version is in the header', () => {
+    expect(MESSAGES.en.whatsNewFaq).toMatch(/FAQ|NUT/);
+    expect(MESSAGES.es.whatsNewFaq).toMatch(/FAQ|NUT/);
+    expect(MESSAGES.en.whatsNewFaq).toMatch(/NUT/);
+    expect(MESSAGES.es.whatsNewFaq).toMatch(/NUT/);
+    expect(MESSAGES.en.whatsNewFaq.toLowerCase()).toMatch(/keyset/);
+    expect(MESSAGES.es.whatsNewFaq.toLowerCase()).toMatch(/keyset/);
+    expect(MESSAGES.en.whatsNewFaq.toLowerCase()).toMatch(/limit/);
+    expect(MESSAGES.es.whatsNewFaq.toLowerCase()).toMatch(/l[ií]mite/);
+    expect(MESSAGES.en.whatsNewFaq.toLowerCase()).toMatch(/link|linked/);
+    expect(MESSAGES.es.whatsNewFaq.toLowerCase()).toMatch(/enlace|v[ií]nculo|hiperv[ií]nculo/);
+    expect(MESSAGES.en.whatsNewFaq.toLowerCase()).toMatch(/version/);
+    expect(MESSAGES.en.whatsNewFaq.toLowerCase()).toMatch(/header|top bar|topbar/);
+    expect(MESSAGES.es.whatsNewFaq.toLowerCase()).toMatch(/versi[oó]n/);
+    expect(MESSAGES.es.whatsNewFaq.toLowerCase()).toMatch(/encabezado|header|barra/);
   });
 
   it('renders the site version in the left of the topbar from CHANGELOG_VERSION, with no hardcoded v0.2.0 in the markup', () => {
