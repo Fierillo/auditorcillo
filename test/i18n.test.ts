@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { locale, MESSAGES, pickLanguage, translate } from '../site/i18n.js';
 import { SCORE } from '../src/score.ts';
-import { CHANGELOG_KEYS, feeFaqCaption, feeStates } from '../site/view.js';
+import { CHANGELOG_KEYS, CHANGELOG_VERSION, feeFaqCaption, feeStates } from '../site/view.js';
 
 describe('pickLanguage', () => {
   it('prefers a stored en or es over the browser language', () => {
@@ -90,7 +90,7 @@ describe('MESSAGES', () => {
 
   it('never renders a placeholder left unfilled, in any message or language', () => {
     for (const lang of ['en', 'es'] as const) {
-      for (const key of Object.keys(MESSAGES.en)) expect(translate(MESSAGES, lang, key, {}), `${lang}.${key}`).not.toMatch(/\{\w+\}/);
+      for (const key of Object.keys(MESSAGES.en)) expect(translate(MESSAGES, lang, key, { version: CHANGELOG_VERSION }), `${lang}.${key}`).not.toMatch(/\{\w+\}/);
     }
   });
 
@@ -220,30 +220,54 @@ describe('fee texts', () => {
 
 describe('what\'s new', () => {
   it('has a title, a close label and the changelog items in both languages, all non-empty', () => {
-    expect(MESSAGES.en.whatsNewTitle).toBe("What's new");
-    expect(MESSAGES.es.whatsNewTitle).toBe('Novedades');
+    expect(MESSAGES.en.whatsNewTitle).toBe("What's new · v{version}");
+    expect(MESSAGES.es.whatsNewTitle).toBe('Novedades · v{version}');
+    expect(translate(MESSAGES, 'en', 'whatsNewTitle', { version: CHANGELOG_VERSION })).toBe(`What's new · v${CHANGELOG_VERSION}`);
+    expect(translate(MESSAGES, 'es', 'whatsNewTitle', { version: CHANGELOG_VERSION })).toBe(`Novedades · v${CHANGELOG_VERSION}`);
     expect(MESSAGES.en.closeDialog).toBe('Close');
     expect(MESSAGES.es.closeDialog).toBe('Cerrar');
     expect(MESSAGES.en).not.toHaveProperty('closeMint');
     expect(MESSAGES.es).not.toHaveProperty('closeMint');
-    expect(CHANGELOG_KEYS.length).toBe(3);
+    expect(CHANGELOG_KEYS).toEqual(['whatsNewSound', 'whatsNewLimits', 'whatsNewFeeColors']);
     for (const key of CHANGELOG_KEYS) {
       expect(MESSAGES.en[key].length, `en.${key}`).toBeGreaterThan(0);
       expect(MESSAGES.es[key].length, `es.${key}`).toBeGreaterThan(0);
     }
+    for (const key of ['whatsNewScore', 'whatsNewCards', 'whatsNewFees']) {
+      expect(MESSAGES.en).not.toHaveProperty(key);
+      expect(MESSAGES.es).not.toHaveProperty(key);
+    }
   });
 
-  it('summarizes the score ring, the card detail on desktop and touch, and the fee flags with the NUT-02 estimate', () => {
-    expect(MESSAGES.en.whatsNewScore).toMatch(/0 to 10/);
-    expect(MESSAGES.es.whatsNewScore).toMatch(/0 a 10/);
-    expect(MESSAGES.en.whatsNewCards.toLowerCase()).toMatch(/dialog|modal/);
-    expect(MESSAGES.en.whatsNewCards.toLowerCase()).toMatch(/accordion/);
-    expect(MESSAGES.es.whatsNewCards.toLowerCase()).toMatch(/modal/);
-    expect(MESSAGES.es.whatsNewCards.toLowerCase()).toMatch(/acorde[oó]n/);
-    expect(MESSAGES.en.whatsNewFees.toLowerCase()).toMatch(/estimated|unmeasured|measured/);
-    expect(MESSAGES.en.whatsNewFees).toMatch(/NUT-02/);
-    expect(MESSAGES.es.whatsNewFees.toLowerCase()).toMatch(/estimada|sin medir|medida/);
-    expect(MESSAGES.es.whatsNewFees).toMatch(/NUT-02/);
+  it('summarizes the neon sound, deposit and withdrawal limits with their score caps, and the four fee colors', () => {
+    expect(MESSAGES.en.whatsNewSound.toLowerCase()).toMatch(/neon/);
+    expect(MESSAGES.en.whatsNewSound).toMatch(/five patterns|5 patterns/);
+    expect(MESSAGES.en.whatsNewSound.toLowerCase()).toMatch(/synthesiz/);
+    expect(MESSAGES.en.whatsNewSound.toLowerCase()).toMatch(/tick/);
+    expect(MESSAGES.en.whatsNewSound.toLowerCase()).toMatch(/mute|silence/);
+    expect(MESSAGES.es.whatsNewSound.toLowerCase()).toMatch(/ne[oó]n/);
+    expect(MESSAGES.es.whatsNewSound).toMatch(/cinco patrones/);
+    expect(MESSAGES.es.whatsNewSound.toLowerCase()).toMatch(/sintetiz/);
+    expect(MESSAGES.es.whatsNewSound.toLowerCase()).toMatch(/tick/);
+    expect(MESSAGES.es.whatsNewSound.toLowerCase()).toMatch(/silenci/);
+    expect(MESSAGES.en.whatsNewLimits.toLowerCase()).toMatch(/deposit/);
+    expect(MESSAGES.en.whatsNewLimits.toLowerCase()).toMatch(/withdrawal/);
+    expect(MESSAGES.en.whatsNewLimits).toMatch(/NUT-04/);
+    expect(MESSAGES.en.whatsNewLimits).toMatch(/NUT-05/);
+    expect(MESSAGES.en.whatsNewLimits).toMatch(/2/);
+    expect(MESSAGES.en.whatsNewLimits).toMatch(/5/);
+    expect(MESSAGES.es.whatsNewLimits.toLowerCase()).toMatch(/carga/);
+    expect(MESSAGES.es.whatsNewLimits.toLowerCase()).toMatch(/retiro/);
+    expect(MESSAGES.es.whatsNewLimits).toMatch(/NUT-04/);
+    expect(MESSAGES.es.whatsNewLimits).toMatch(/NUT-05/);
+    expect(MESSAGES.es.whatsNewLimits).toMatch(/2/);
+    expect(MESSAGES.es.whatsNewLimits).toMatch(/5/);
+    expect(MESSAGES.en.whatsNewFeeColors.toLowerCase()).toMatch(/four colors|four colours/);
+    expect(MESSAGES.es.whatsNewFeeColors.toLowerCase()).toMatch(/cuatro colores/);
+    expect(MESSAGES.en.whatsNewFeeColors.toLowerCase()).toMatch(/measured/);
+    expect(MESSAGES.en.whatsNewFeeColors.toLowerCase()).toMatch(/estimated/);
+    expect(MESSAGES.es.whatsNewFeeColors.toLowerCase()).toMatch(/medida/);
+    expect(MESSAGES.es.whatsNewFeeColors.toLowerCase()).toMatch(/estimada/);
   });
 
   it('wires a header button and a shared what\'s-new dialog in index.html, with no hardcoded copy in the list', () => {

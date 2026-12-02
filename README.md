@@ -56,6 +56,14 @@ uv venv -p 3.12 .venv && VIRTUAL_ENV=.venv uv pip install -r mint-local/requirem
 pnpm demo
 ```
 
+## Versioning
+
+The version in `package.json` (semver) is also the id of the What's new dialog, so bumping it shows the notes again. The static page cannot import `package.json`, so `CHANGELOG_VERSION` in [`site/view.js`](site/view.js) must match; a test checks that they stay equal.
+
+- **patch**: fixes and wording
+- **minor**: user-visible features
+- **major**: a stable 1.0, or a large change to the scoring formula
+
 ## License
 
 MIT © 2026 Fierillo

@@ -82,11 +82,11 @@ export type IgnitePattern = { pulses: IgnitePulse[]; settle: number };
 export const IGNITE_PATTERNS: readonly IgnitePattern[];
 export const IGNITE_VARIANTS: number;
 export function pickIgnite(previous: number | undefined, rng?: () => number): number;
-/** Bumped when the what's-new list is replaced for a new dev → master pass. */
+/** Must match package.json version; bumped when the what's-new list is replaced. */
 export const CHANGELOG_VERSION: string;
 export const CHANGELOG_STORAGE_KEY: string;
 /** i18n keys of the items for the current pass only; not a running history. */
-export const CHANGELOG_KEYS: readonly ['whatsNewScore', 'whatsNewCards', 'whatsNewFees'];
+export const CHANGELOG_KEYS: readonly ['whatsNewSound', 'whatsNewLimits', 'whatsNewFeeColors'];
 export function shouldShowChangelog(
   storage: { getItem(key: string): string | null } | null | undefined,
   version?: string,

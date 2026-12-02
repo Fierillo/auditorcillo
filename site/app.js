@@ -3,6 +3,7 @@ import {
   checkSummary,
   checkTier,
   CHANGELOG_KEYS,
+  CHANGELOG_VERSION,
   feeStates,
   feeFaqCaption,
   feeFlag,
@@ -132,7 +133,7 @@ let expanded = new Set();
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const hoverCapable = window.matchMedia(HOVER_MEDIA);
 
-const t = (key, vars) => translate(MESSAGES, lang, key, vars);
+const t = (key, vars) => translate(MESSAGES, lang, key, { version: CHANGELOG_VERSION, ...vars });
 const checkLabel = (name) => {
   const key = 'check_' + name;
   const label = t(key);

@@ -325,14 +325,15 @@ export function formatBuenosAiresTime(iso, lang) {
 }
 
 /**
- * What's-new copy for the current dev → master pass only. On each release,
- * replace the previous entries (do not append a history) and bump this so
- * returning visitors see the new list once.
+ * What's-new copy for the current pass only. On each release, replace the
+ * previous entries (do not append a history) and bump the version in
+ * package.json (this constant must stay equal to it) so returning visitors
+ * see the new list once. The static site cannot import package.json.
  */
-export const CHANGELOG_VERSION = '2026-12-01';
+export const CHANGELOG_VERSION = '0.2.0';
 export const CHANGELOG_STORAGE_KEY = 'auditorcillo-changelog';
 /** i18n keys of the items shown in this pass; drop the previous pass's keys. */
-export const CHANGELOG_KEYS = ['whatsNewScore', 'whatsNewCards', 'whatsNewFees'];
+export const CHANGELOG_KEYS = ['whatsNewSound', 'whatsNewLimits', 'whatsNewFeeColors'];
 
 /** Whether the what's-new dialog should open on arrival. A blocked or missing store never auto-opens. */
 export function shouldShowChangelog(storage, version = CHANGELOG_VERSION) {
