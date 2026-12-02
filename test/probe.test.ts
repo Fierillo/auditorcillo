@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
+import { CYCLE_CHECKS } from '../site/checks.js';
 import { score } from '../src/score.ts';
 import { declaredInputFeePpk, invoiceSats, mintWebsiteUrl, MINT_ERROR_MAX, MINT_TEXT_MAX, probeMint, NotPaid, publicHttpsUrl, type LightningWallet, type MintPort, type ProbeDeps } from '../src/probe.ts';
+
+const CYCLE_CHECK_NAMES = Object.keys(CYCLE_CHECKS);
 
 function fakeClock() {
   let t = 1_800_000_000_000;
@@ -848,5 +851,48 @@ describe('probeMint limits', () => {
     const r = await probeMint({ url: 'https://m', cycle: false }, deps(clock, paused));
     expect(score(r)).toMatchObject({ cap: 2 });
     expect(await probeMint({ url: 'https://down', cycle: false }, deps(clock, new Error('ECONNREFUSED')))).not.toHaveProperty('limits');
+  });
+});
+
+describe('probeMint with a discovered mint', () => {
+  const wallet = () => ({ payInvoice: vi.fn(async () => {}), makeInvoice: vi.fn(async (sats: number) => `lnbc${sats * 10}n`) });
+
+  it('never touches our wallet, even when one is configured: only public checks run and it is recorded as discovered', async () => {
+    const clock = fakeClock();
+    const w = wallet();
+    const r = await probeMint({ url: 'https://m', cycle: false, discovered: true }, deps(clock, honestPort(clock), w));
+    expect(w.payInvoice).not.toHaveBeenCalled();
+    expect(w.makeInvoice).not.toHaveBeenCalled();
+    expect(r.discovered).toBe(true);
+    expect(r.online).toBe(true);
+    expect(Object.keys(r.checks).some((name) => CYCLE_CHECK_NAMES.includes(name))).toBe(false);
+    expect(r.paidCheckedAt).toBeUndefined();
+    expect(r.scam).toBeUndefined();
+    expect(r.pending).toBeUndefined();
+  });
+
+  it('runs no cycle at all, not even a FakeWallet one, if a discovered target also claims cycle: true', async () => {
+    const clock = fakeClock();
+    const w = wallet();
+    const base = honestPort(clock);
+    const port = { ...base, mint: vi.fn(base.mint), swap: vi.fn(base.swap), melt: vi.fn(base.melt) };
+    const r = await probeMint({ url: 'https://m', cycle: true, discovered: true }, deps(clock, port, w));
+    for (const step of [port.mint, port.swap, port.melt]) expect(step).not.toHaveBeenCalled();
+    expect(w.payInvoice).not.toHaveBeenCalled();
+    expect(Object.keys(r.checks).some((name) => CYCLE_CHECK_NAMES.includes(name))).toBe(false);
+  });
+
+  it('does not keep the icon of a discovered mint: visitors must not load images from a stranger', async () => {
+    const clock = fakeClock();
+    const info = async () => ({ name: 'Found', contact: [], nuts: [4, 5], icon_url: 'https://cdn.example.com/mint.png' });
+    const found = await probeMint({ url: 'https://m', cycle: false, discovered: true }, deps(clock, honestPort(clock, { info })));
+    expect(found.iconUrl).toBeUndefined();
+    const curated = await probeMint({ url: 'https://m', cycle: false }, deps(clock, honestPort(clock, { info })));
+    expect(curated.iconUrl).toBe('https://cdn.example.com/mint.png');
+  });
+
+  it('leaves the discovered mark off every other mint', async () => {
+    const clock = fakeClock();
+    expect(await probeMint({ url: 'https://m', cycle: false }, deps(clock, honestPort(clock)))).not.toHaveProperty('discovered');
   });
 });

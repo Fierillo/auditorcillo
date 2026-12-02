@@ -70,8 +70,9 @@ export type ProbeDeps = {
 
 /** `cycle: true` = FakeWallet mint: the full cycle is free and never touches the real wallet.
  * `scam: true` = it kept sats we paid it; `pending: true` = we may have paid and the cycle never ended in the melt.
- * Either flag is read-only checks only, until someone removes it by hand. */
-export type MintTarget = { url: string; cycle: boolean; scam?: boolean; pending?: boolean };
+ * Either flag is read-only checks only, until someone removes it by hand.
+ * `discovered: true` = found on Nostr, not curated: public read-only checks only, never a paid cycle of any kind. */
+export type MintTarget = { url: string; cycle: boolean; scam?: boolean; pending?: boolean; discovered?: boolean };
 
 export type ProbeResult = Observation & {
   url: string;
@@ -99,6 +100,8 @@ export type ProbeResult = Observation & {
   notMeasured?: string;
   /** The run had no time left to pay this mint: `notMeasured` for a reason that is nobody's fault. */
   noTime?: true;
+  /** Found by Nostr discovery, not on the curated list: it only ever got the public checks. */
+  discovered?: true;
   /** The mint kept sats we paid it (now or in an earlier run). */
   scam?: true;
   /** We may have paid and the cycle did not end in the melt: whatever the mint holds is unaccounted for, so do not pay it again. */
@@ -207,6 +210,7 @@ export async function probeMint(target: MintTarget, deps: ProbeDeps): Promise<Pr
   };
   if (target.scam) r.scam = true;
   if (target.pending) r.pending = true;
+  if (target.discovered) r.discovered = true;
   const blocked = !!(target.scam || target.pending);
   const websiteUrl = mintWebsiteUrl(undefined, target.url);
   if (websiteUrl) r.websiteUrl = websiteUrl;
@@ -250,7 +254,8 @@ export async function probeMint(target: MintTarget, deps: ProbeDeps): Promise<Pr
   r.version = mintText(info.version);
   r.nuts = info.nuts;
   if (info.limits) r.limits = info.limits;
-  const iconUrl = publicHttpsUrl(info.icon_url);
+  // Visitors' browsers load the icon, so a mint we did not pick never gets to choose which server they contact.
+  const iconUrl = target.discovered ? undefined : publicHttpsUrl(info.icon_url);
   if (iconUrl) r.iconUrl = iconUrl;
   const inputFeePpk = declaredInputFeePpk(keysets);
   if (inputFeePpk !== undefined) r.inputFeePpk = inputFeePpk;
@@ -264,7 +269,7 @@ export async function probeMint(target: MintTarget, deps: ProbeDeps): Promise<Pr
     contact: hasContact(info.contact),
   };
 
-  const real = target.cycle ? undefined : deps.wallet;
+  const real = target.cycle || target.discovered ? undefined : deps.wallet;
   // walletBusy stays set when our wallet fails or is still pending at the time limit: that check isn't the mint's fault.
   let walletBusy = false;
   const ours = async <T>(work: () => Promise<T>) => {
@@ -289,7 +294,7 @@ export async function probeMint(target: MintTarget, deps: ProbeDeps): Promise<Pr
   };
 
   const announced = (nut: number) => MANDATORY_NUTS.includes(nut) || info.nuts.includes(nut);
-  const cycleRuns = !blocked && (target.cycle || !!wallet);
+  const cycleRuns = !blocked && !target.discovered && (target.cycle || !!wallet);
   planned = Object.entries(CHECK_NUTS).filter(([name, nut]) => announced(nut) && (cycleRuns || Object.hasOwn(PUBLIC_CHECKS, name)));
   /** Runs a check only if its NUT is announced; a throw fails it. Returns whether it passed. */
   const check: Check = async (name, run) => {
