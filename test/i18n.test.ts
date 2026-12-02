@@ -228,7 +228,7 @@ describe('what\'s new', () => {
     expect(MESSAGES.es.closeDialog).toBe('Cerrar');
     expect(MESSAGES.en).not.toHaveProperty('closeMint');
     expect(MESSAGES.es).not.toHaveProperty('closeMint');
-    expect(CHANGELOG_KEYS).toEqual(['whatsNewSound', 'whatsNewLimits', 'whatsNewFeeColors']);
+    expect(CHANGELOG_KEYS).toEqual(['whatsNewSound', 'whatsNewLimits', 'whatsNewFeeColors', 'whatsNewDiscovery']);
     for (const key of CHANGELOG_KEYS) {
       expect(MESSAGES.en[key].length, `en.${key}`).toBeGreaterThan(0);
       expect(MESSAGES.es[key].length, `es.${key}`).toBeGreaterThan(0);
@@ -268,6 +268,17 @@ describe('what\'s new', () => {
     expect(MESSAGES.en.whatsNewFeeColors.toLowerCase()).toMatch(/estimated/);
     expect(MESSAGES.es.whatsNewFeeColors.toLowerCase()).toMatch(/medida/);
     expect(MESSAGES.es.whatsNewFeeColors.toLowerCase()).toMatch(/estimada/);
+  });
+
+  it('says that mints announced on Nostr join the ranking by themselves and only get public checks, never sats', () => {
+    expect(MESSAGES.en.whatsNewDiscovery).toMatch(/Nostr/);
+    expect(MESSAGES.en.whatsNewDiscovery).toMatch(/NIP-87/);
+    expect(MESSAGES.en.whatsNewDiscovery.toLowerCase()).toMatch(/public checks/);
+    expect(MESSAGES.en.whatsNewDiscovery.toLowerCase()).toMatch(/never.*sats/);
+    expect(MESSAGES.es.whatsNewDiscovery).toMatch(/Nostr/);
+    expect(MESSAGES.es.whatsNewDiscovery).toMatch(/NIP-87/);
+    expect(MESSAGES.es.whatsNewDiscovery.toLowerCase()).toMatch(/chequeos públicos/);
+    expect(MESSAGES.es.whatsNewDiscovery.toLowerCase()).toMatch(/nunca.*sats/);
   });
 
   it('wires a header button and a shared what\'s-new dialog in index.html, with no hardcoded copy in the list', () => {

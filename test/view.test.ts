@@ -799,7 +799,7 @@ describe('changelog', () => {
     const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
     expect(CHANGELOG_VERSION).toBe(pkg.version);
     expect(CHANGELOG_VERSION).toMatch(/^\d+\.\d+\.\d+$/);
-    expect(CHANGELOG_KEYS).toEqual(['whatsNewSound', 'whatsNewLimits', 'whatsNewFeeColors']);
+    expect(CHANGELOG_KEYS).toEqual(['whatsNewSound', 'whatsNewLimits', 'whatsNewFeeColors', 'whatsNewDiscovery']);
   });
 });
 

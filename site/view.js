@@ -333,7 +333,7 @@ export function formatBuenosAiresTime(iso, lang) {
 export const CHANGELOG_VERSION = '0.2.0';
 export const CHANGELOG_STORAGE_KEY = 'auditorcillo-changelog';
 /** i18n keys of the items shown in this pass; drop the previous pass's keys. */
-export const CHANGELOG_KEYS = ['whatsNewSound', 'whatsNewLimits', 'whatsNewFeeColors'];
+export const CHANGELOG_KEYS = ['whatsNewSound', 'whatsNewLimits', 'whatsNewFeeColors', 'whatsNewDiscovery'];
 
 /** Whether the what's-new dialog should open on arrival. A blocked or missing store never auto-opens. */
 export function shouldShowChangelog(storage, version = CHANGELOG_VERSION) {
