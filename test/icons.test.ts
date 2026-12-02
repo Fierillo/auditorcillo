@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
-import { ICON_MAX_BYTES, ICON_TIMEOUT_MS, iconExtension, iconId, localizeIcons, pruneIcons } from '../src/icons.ts';
+import { ICON_MAX_BYTES, ICON_MAX_DIMENSION, ICON_TIMEOUT_MS, iconExtension, iconId, iconSize, localizeIcons, pruneIcons } from '../src/icons.ts';
 import { isLocalIcon } from '../site/urls.js';
 
 // Real 4x4 images (made with an image library), not hand-written headers.
@@ -14,6 +14,50 @@ const HTML = Buffer.from('<!doctype html><title>not an image</title>');
 const GIF = Buffer.from('GIF89a\x04\x00\x04\x00\x00\x00\x00;', 'latin1');
 /** The same image padded with trailing bytes, which every decoder ignores, to an exact size. */
 const padded = (image: Buffer, size: number) => Buffer.concat([image, Buffer.alloc(size - image.length)]);
+
+/** Minimal headers for images of any size: only what the size check reads, so they are not meant to be decoded. */
+const png = (width: number, height: number) => {
+  const b = Buffer.alloc(33);
+  Buffer.from('\x89PNG\r\n\x1a\n', 'latin1').copy(b);
+  b.writeUInt32BE(13, 8);
+  b.write('IHDR', 12, 'latin1');
+  b.writeUInt32BE(width, 16);
+  b.writeUInt32BE(height, 20);
+  b.set([8, 2, 0, 0, 0], 24);
+  return b;
+};
+const jpeg = (width: number, height: number, marker = 0xc0) => Buffer.from([
+  0xff, 0xd8, 0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0,
+  0xff, marker, 0, 17, 8, height >> 8, height & 255, width >> 8, width & 255, 3, 1, 0x22, 0, 2, 0x11, 1, 3, 0x11, 1,
+]);
+const riff = (fourcc: string, data: Buffer) => {
+  const head = Buffer.alloc(20);
+  head.write('RIFF', 0, 'latin1');
+  head.writeUInt32LE(12 + data.length, 4);
+  head.write('WEBP', 8, 'latin1');
+  head.write(fourcc, 12, 'latin1');
+  head.writeUInt32LE(data.length, 16);
+  return Buffer.concat([head, data]);
+};
+const webpLossy = (width: number, height: number) => {
+  const d = Buffer.alloc(10);
+  d.set([0x30, 1, 0, 0x9d, 1, 0x2a], 0);
+  d.writeUInt16LE(width, 6);
+  d.writeUInt16LE(height, 8);
+  return riff('VP8 ', d);
+};
+const webpLossless = (width: number, height: number) => {
+  const d = Buffer.alloc(5);
+  d[0] = 0x2f;
+  d.writeUInt32LE(((width - 1) | ((height - 1) << 14)) >>> 0, 1);
+  return riff('VP8L', d);
+};
+const webpExtended = (width: number, height: number) => {
+  const d = Buffer.alloc(10);
+  d.writeUIntLE(width - 1, 4, 3);
+  d.writeUIntLE(height - 1, 7, 3);
+  return riff('VP8X', d);
+};
 
 const tempDir = async () => {
   const dir = await mkdtemp(join(tmpdir(), 'auditorcillo-icons-'));
@@ -33,6 +77,77 @@ describe('iconExtension', () => {
   it('refuses SVG, HTML, GIF, other RIFF files, truncated headers and nothing at all', () => {
     for (const bytes of [SVG, HTML, GIF, Buffer.from('RIFF\x04\x00\x00\x00WAVEfmt ', 'latin1'), PNG.subarray(0, 7), JPEG.subarray(0, 2), WEBP.subarray(0, 11), Buffer.alloc(0)]) {
       expect(iconExtension(bytes)).toBeUndefined();
+    }
+  });
+});
+
+describe('iconSize', () => {
+  it('reads the real width and height from PNG, JPEG and WebP headers', () => {
+    expect(iconSize(PNG)).toEqual({ width: 4, height: 4 });
+    expect(iconSize(JPEG)).toEqual({ width: 4, height: 4 });
+    expect(iconSize(WEBP)).toEqual({ width: 4, height: 4 });
+    expect(iconSize(png(1080, 720))).toEqual({ width: 1080, height: 720 });
+    for (const marker of [0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc9, 0xcf]) expect(iconSize(jpeg(640, 480, marker)), marker.toString(16)).toEqual({ width: 640, height: 480 });
+    expect(iconSize(webpLossy(300, 200))).toEqual({ width: 300, height: 200 });
+    expect(iconSize(webpLossless(1080, 1000))).toEqual({ width: 1080, height: 1000 });
+    expect(iconSize(webpExtended(2048, 1))).toEqual({ width: 2048, height: 1 });
+  });
+
+  it('skips JPEG filler bytes and segments that come before the frame header', () => {
+    const base = jpeg(10, 20);
+    expect(iconSize(Buffer.concat([base.subarray(0, 2), Buffer.from([0xff]), base.subarray(2)]))).toEqual({ width: 10, height: 20 });
+  });
+
+  it('accepts the largest side and refuses anything above ICON_MAX_DIMENSION', () => {
+    expect(ICON_MAX_DIMENSION).toBe(2048);
+    for (const make of [png, jpeg, webpLossy, webpLossless, webpExtended]) {
+      expect(iconSize(make(2048, 2048))).toEqual({ width: 2048, height: 2048 });
+      expect(iconSize(make(2049, 10)), make.name).toBeUndefined();
+      expect(iconSize(make(10, 2049)), make.name).toBeUndefined();
+    }
+    expect(iconSize(png(0xffffffff, 1))).toBeUndefined();
+  });
+
+  it('refuses a side of zero', () => {
+    for (const make of [png, jpeg, webpLossy]) {
+      expect(iconSize(make(0, 10)), make.name).toBeUndefined();
+      expect(iconSize(make(10, 0)), make.name).toBeUndefined();
+    }
+  });
+
+  it('refuses corrupt or truncated headers and files that are not images', () => {
+    const lossless = webpLossless(10, 10);
+    const bad = [
+      png(10, 10).subarray(0, 23), // cut inside the IHDR
+      png(10, 10).subarray(0, 8), // only the signature
+      Buffer.concat([png(10, 10).subarray(0, 12), Buffer.from('IDAT'), png(10, 10).subarray(16)]), // first chunk is not IHDR
+      (() => { const b = Buffer.from(png(10, 10)); b.writeUInt32BE(12, 8); return b; })(), // IHDR of the wrong length
+      jpeg(10, 10).subarray(0, 26), // cut before the frame header
+      jpeg(10, 10).subarray(0, 3),
+      Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xda, 0, 2]), Buffer.alloc(20)]), // scan data with no frame header
+      Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 1]), Buffer.alloc(30)]), // segment length below 2
+      Buffer.concat([Buffer.from([0xff, 0xd8]), Buffer.alloc(30, 0x41)]), // not a marker
+      webpLossy(10, 10).subarray(0, 29),
+      webpLossless(10, 10).subarray(0, 24),
+      webpExtended(10, 10).subarray(0, 29),
+      Buffer.concat([webpLossy(10, 10).subarray(0, 23), Buffer.from([0, 0, 0]), webpLossy(10, 10).subarray(26)]), // wrong VP8 start code
+      Buffer.concat([lossless.subarray(0, 20), Buffer.from([0x2e]), lossless.subarray(21)]), // wrong VP8L signature
+      riff('ANIM', Buffer.alloc(20)),
+      riff('VP8Z', Buffer.alloc(20)),
+      SVG, HTML, GIF, Buffer.alloc(0),
+    ];
+    for (const [i, bytes] of bad.entries()) expect(iconSize(bytes), `bad[${i}]`).toBeUndefined();
+  });
+
+  it('accepts every icon already committed in site/icons', async () => {
+    const dir = new URL('../site/icons/', import.meta.url);
+    const names = (await readdir(dir)).filter((n) => isLocalIcon(`icons/${n}`));
+    expect(names.length).toBeGreaterThan(0);
+    for (const name of names) {
+      const size = iconSize(await readFile(new URL(name, dir)));
+      expect(size, name).toBeDefined();
+      expect(size!.width, name).toBeLessThanOrEqual(ICON_MAX_DIMENSION);
+      expect(size!.height, name).toBeLessThanOrEqual(ICON_MAX_DIMENSION);
     }
   });
 });
@@ -101,6 +216,27 @@ describe('localizeIcons', () => {
       expect(m).not.toHaveProperty('iconUrl');
     }
     expect(await readdir(dir)).toEqual([]);
+  });
+
+  it('refuses corrupt images and ones wider or taller than ICON_MAX_DIMENSION, and accepts exactly that size', async () => {
+    const dir = await tempDir();
+    const cases: Array<[string, Buffer, boolean]> = [
+      ['png 2048', png(2048, 2048), true],
+      ['jpeg 2048', jpeg(2048, 2048), true],
+      ['webp 2048', webpLossless(2048, 2048), true],
+      ['png wide', png(2049, 16), false],
+      ['png tall', png(16, 2049), false],
+      ['jpeg wide', jpeg(5000, 5000), false],
+      ['webp huge', webpExtended(16384, 16384), false],
+      ['png zero', png(0, 16), false],
+      ['png truncated', png(16, 16).subarray(0, 20), false],
+      ['jpeg without a frame', Buffer.from([0xff, 0xd8, 0xff, 0xd9]), false],
+    ];
+    for (const [name, bytes, ok] of cases) {
+      const m = mint(`https://${name.replace(/\W/g, '')}`, `https://cdn.example.com/${name.replace(/\W/g, '')}`);
+      await localizeIcons([m], dir, { fetch: serve(bytes) });
+      expect(isLocalIcon(m.iconUrl), name).toBe(ok);
+    }
   });
 
   it('accepts an icon of exactly the byte cap and refuses one byte more', async () => {
