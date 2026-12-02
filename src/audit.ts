@@ -101,6 +101,7 @@ function mintTarget(entry: unknown): MintTarget | undefined {
   const target: MintTarget = { url: entry.url, cycle: entry.cycle === true };
   if (entry.scam === true) target.scam = true;
   if (entry.pending === true) target.pending = true;
+  if (entry.discovered === true) target.discovered = true;
   return target;
 }
 
@@ -179,7 +180,9 @@ export async function audit(
       const r = target ? await probeMint(target, { ...deps, wallet: markBeforePaying(target.url) }) : invalidMint(deps.now());
       const prev = previous.mints.find((m) => m.url === r.url);
       // Real mints: a fresh paid-cycle measurement wins, even with mint failures; otherwise reuse the previous cycle.
-      if (target && !target.cycle) {
+      // A discovered mint that never answered and was never ranked is not worth a slot in the ranking.
+      if (target?.discovered && !r.online && !prev) continue;
+      if (target && !target.cycle && !target.discovered) {
         if (measuredFreshPaidCycle(r, target)) r.paidCheckedAt = r.checkedAt;
         else carryPaidCycle(r, prev);
       }
@@ -238,10 +241,16 @@ export function flaggedMintsJson(targets: readonly unknown[], mints: Array<{ url
 
 export const RANKING_MAX_BYTES = 100_000;
 
-export function rankingJson(ranking: unknown): string {
-  const json = JSON.stringify(ranking, null, 2) + '\n';
-  if (json.length > RANKING_MAX_BYTES) throw new Error(`ranking.json is ${json.length} bytes, exceeds ${RANKING_MAX_BYTES}`);
-  return json;
+/** Serializes the ranking. Over the cap, the lowest ranked discovered mints go first, so strangers cannot stop a run; curated ones never do. */
+export function rankingJson<T extends { mints: Array<{ discovered?: true }> }>(ranking: T): string {
+  let mints = ranking.mints;
+  for (;;) {
+    const json = JSON.stringify({ ...ranking, mints }, null, 2) + '\n';
+    if (json.length <= RANKING_MAX_BYTES) return json;
+    const last = mints.findLastIndex((m) => m.discovered);
+    if (last === -1) throw new Error(`ranking.json is ${json.length} bytes, exceeds ${RANKING_MAX_BYTES}`);
+    mints = mints.filter((_, i) => i !== last);
+  }
 }
 
 export function printRanking({ mints }: Awaited<ReturnType<typeof audit>>) {

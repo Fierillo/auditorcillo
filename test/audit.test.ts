@@ -2,7 +2,8 @@ import { execFileSync } from 'node:child_process';
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it, onTestFinished } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { CYCLE_CHECKS } from '../site/checks.js';
 import { audit, concurrency, flaggedMintsJson, isPaidRun, MAX_PAYMENT_CONCURRENCY, MINT_TIMEOUT_MS, parsePrevious, PAY_TIMEOUT_MS, rankingJson, RANKING_MAX_BYTES, RUN_BUDGET_MS, writeAtomic } from '../src/audit.ts';
 import { NotPaid, type MintPort, type ProbeDeps } from '../src/probe.ts';
 import { SCORE } from '../src/score.ts';
@@ -79,6 +80,19 @@ describe('audit', () => {
     expect(out.mints.map((m) => m.url).sort()).toEqual(['', 'https://first', 'https://second']);
     expect(out.mints.find((m) => m.url === '')).toMatchObject({ online: false, error: 'invalid mint entry', checks: {} });
     expect(out.mints.find((m) => m.url === 'https://second')).toMatchObject({ online: true });
+  });
+
+  it('drops the lowest ranked discovered mints, never curated ones, until the ranking fits the size cap', () => {
+    const bulk = (url: string, discovered?: true) => ({ url, error: 'x'.repeat(RANKING_MAX_BYTES / 3), ...(discovered ? { discovered } : {}) });
+    const ranking = { generatedAt: 't', mints: [bulk('https://a'), bulk('https://b', true), bulk('https://c', true), bulk('https://d', true)] };
+    const kept = (JSON.parse(rankingJson(ranking)) as { mints: Array<{ url: string }> }).mints.map((m) => m.url);
+    expect(kept).toEqual(['https://a', 'https://b']);
+    expect(ranking.mints).toHaveLength(4);
+  });
+
+  it('still refuses a ranking that only curated mints make too large', () => {
+    const bulk: { url: string; error: string; discovered?: true } = { url: 'https://a', error: 'x'.repeat(RANKING_MAX_BYTES) };
+    expect(() => rankingJson({ mints: [bulk, { url: 'https://b', discovered: true }] })).toThrow(/ranking\.json is \d+ bytes, exceeds /);
   });
 
   it('refuses to serialize a ranking larger than the size cap', () => {
@@ -972,5 +986,68 @@ describe('audit limits', () => {
   it('adds little to ranking.json: the largest possible limits stay under 400 bytes a mint', () => {
     const big = { min: Number.MAX_SAFE_INTEGER, max: Number.MAX_SAFE_INTEGER, disabled: true };
     expect(JSON.stringify({ mint: big, melt: big }, null, 2).length).toBeLessThan(400);
+  });
+});
+
+describe('audit with discovered mints', () => {
+  const now = { t: Date.UTC(2026, 10, 15) };
+  const w = () => ({ payInvoice: vi.fn(async () => {}), makeInvoice: vi.fn(async () => 'lnbc40n') });
+  /** An honest mint with the whole cycle, so a real wallet would be asked to pay it. */
+  const payer = (): MintPort => {
+    let swapped = false;
+    return {
+      ...reachable(10, now),
+      createMintQuote: async () => ({ quote: 'q', request: 'lnbc80n' }),
+      isMintQuotePaid: async () => true,
+      mint: async () => ({ proofs: ['p'], dleqValid: true }),
+      swap: async () => {
+        if (swapped) throw new Error('Token already spent.');
+        swapped = true;
+        return ['f'];
+      },
+      melt: async (_invoice: string, proofs: unknown[]) => ({ paid: true, inputs: proofs }),
+      allSpent: async () => true,
+    } as unknown as MintPort;
+  };
+  const run = (targets: unknown[], ports: Record<string, MintPort>, wallet: ProbeDeps['wallet'], previous?: ReturnType<typeof parsePrevious>) =>
+    audit(targets, { port: (url) => ports[url], now: () => now.t, sleep: async () => {}, amount: 8, payTimeoutMs: 1, mintTimeoutMs: 60_000, wallet }, previous);
+
+  it('pays only the curated mint: a discovered one never reaches the wallet, whatever order they come in', async () => {
+    const wallet = w();
+    const ports = { 'https://curated': payer(), 'https://found': payer() };
+    const out = await run([{ url: 'https://found', cycle: false, discovered: true }, { url: 'https://curated', cycle: false }], ports, wallet);
+    const found = out.mints.find((m) => m.url === 'https://found');
+    expect(found).toMatchObject({ discovered: true, online: true });
+    expect(Object.keys(found!.checks).some((name) => Object.hasOwn(CYCLE_CHECKS, name))).toBe(false);
+    expect(out.mints.find((m) => m.url === 'https://curated')).not.toHaveProperty('discovered');
+    expect(wallet.payInvoice).toHaveBeenCalledTimes(1); // the curated mint only
+    const onlyFound = w();
+    await run([{ url: 'https://found', cycle: false, discovered: true }], { 'https://found': payer() }, onlyFound);
+    expect(onlyFound.payInvoice).not.toHaveBeenCalled();
+    expect(onlyFound.makeInvoice).not.toHaveBeenCalled();
+  });
+
+  it('leaves out a discovered mint that never answered, and keeps one already ranked with its history', async () => {
+    const down = { info: async () => Promise.reject(new Error('ENOTFOUND')) } as unknown as MintPort;
+    const ports = { 'https://dead': down, 'https://seen': down, 'https://curated-down': down };
+    const previous = parsePrevious(JSON.stringify({ mints: [{ url: 'https://seen', history: [true, true] }] }));
+    const out = await run(
+      [{ url: 'https://dead', cycle: false, discovered: true }, { url: 'https://seen', cycle: false, discovered: true }, { url: 'https://curated-down', cycle: false }],
+      ports, undefined, previous,
+    );
+    expect(out.mints.map((m) => m.url).sort()).toEqual(['https://curated-down', 'https://seen']);
+    expect(out.mints.find((m) => m.url === 'https://seen')?.history).toEqual([true, true, false]);
+  });
+
+  it('does not reuse an old paid cycle for a discovered mint', async () => {
+    const previous = parsePrevious(JSON.stringify({ mints: [{ url: 'https://found', history: [true], paidCheckedAt: '2026-11-01T00:00:00.000Z', checks: { minted: { nut: 4, ok: true } } }] }));
+    const out = await run([{ url: 'https://found', cycle: false, discovered: true }], { 'https://found': reachable(10, now) }, undefined, previous);
+    expect(out.mints[0].paidCheckedAt).toBeUndefined();
+    expect(out.mints[0].checks).not.toHaveProperty('minted');
+  });
+
+  it('never writes a discovered mint into mints.json, whose flags only cover the curated list', () => {
+    const curated = [{ url: 'https://curated', cycle: false }];
+    expect(flaggedMintsJson(curated, [{ url: 'https://curated', pending: true }])).not.toContain('found');
   });
 });
