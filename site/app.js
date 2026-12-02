@@ -62,6 +62,7 @@ const FAQ_HREFS = {
   'faq-nuts': '#faq-nuts',
   'faq-keyset': '#faq-keyset',
   'faq-limits': '#faq-limits',
+  'faq-discovered': '#faq-discovered',
   'faq-checks': '#faq-checks',
   'faq-update': '#faq-update',
   'faq-fraud': '#faq-fraud',
@@ -342,6 +343,7 @@ function keyStatuses(m, fee) {
   else if (!m.scam && !m.score.alerts.length) items.push({ text: t('online'), tier: 'ok' });
   const flag = feeFlag(fee);
   items.push({ text: t(flag.key), tier: flag.tier, faq: 'faq-fees' });
+  if (m.discovered === true) items.push({ text: t('discovered'), tier: 'info', faq: 'faq-discovered' });
   return items;
 }
 

@@ -140,6 +140,10 @@
       <p class="faq-a" data-i18n="faqLimitsA">Each mint can declare a minimum and a maximum in sats for a Lightning deposit ([faq-nuts]NUT-04[/faq-nuts]) and for a Lightning withdrawal ([faq-nuts]NUT-05[/faq-nuts]). Those amounts are informational: they do not change the score.</p>
       <p class="faq-a" data-i18n="faqLimitsPaused">If a mint appears as paused, it has disabled that side: users cannot deposit or cannot withdraw. A mint with deposits paused cannot score above 5 out of 10, and one with withdrawals paused cannot score above 2. If both are paused, the lower cap applies.</p>
     </details>
+    <details id="faq-discovered">
+      <summary data-i18n="faqDiscoveredQ">What does “Discovered” mean?</summary>
+      <p class="faq-a" data-i18n="faqDiscoveredA">Mints without the tag are on our curated list: we picked them by hand. “Discovered” mints were found automatically in announcements on Nostr (NIP-87) and we have not reviewed them. They only get the [faq-checks]public checks[/faq-checks]: we never send them sats, so their [faq-score]score[/faq-score] has no paid-cycle results. They stay in the ranking while they keep answering and leave it after a full week offline. Check a discovered mint yourself before trusting it with funds.</p>
+    </details>
     <details id="faq-checks">
       <summary data-i18n="faqChecksQ">What does Auditorcillo check?</summary>
       <p class="faq-a" data-i18n="faqChecksA">On every run it checks that [faq-keyset]keyset IDs[/faq-keyset] derive from the published keys and that [faq-keyset]active keysets[/faq-keyset] publish keys (NUT-02), and that the mint can create a mint quote (NUT-04) and a melt quote (NUT-05). If the mint announces NUT-07, it also checks token state. A full cycle — issuing tokens, DLEQ proofs, swaps, rejecting a spent token, paying a Lightning invoice and marking tokens as spent — runs on every probe on local FakeWallet mints, and once a day on real mints when a wallet is configured (other runs reuse each mint’s last paid result).</p>

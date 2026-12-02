@@ -567,3 +567,60 @@ describe('limit texts', () => {
     }
   });
 });
+
+describe('discovered mints', () => {
+  const html = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../site/app.js', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../site/styles.css', import.meta.url), 'utf8');
+
+  it('names the badge in both languages', () => {
+    expect(MESSAGES.en.discovered).toBe('Discovered');
+    expect(MESSAGES.es.discovered).toBe('Descubierto');
+  });
+
+  it('tags a discovered mint with a chip of an existing tone that links to its FAQ entry, and only a mint marked exactly true', () => {
+    const status = app.match(/function keyStatuses\(m, fee\) \{[\s\S]*?\n\}/)?.[0] ?? '';
+    expect(status).toMatch(/m\.discovered === true\) items\.push\(\{ text: t\('discovered'\), tier: 'info', faq: 'faq-discovered' \}\)/);
+    expect(css).toMatch(/\.chip\.info \{/);
+    expect(app).toContain("'faq-discovered': '#faq-discovered'");
+    // The card and the dialog both build their chips from keyStatuses, so the badge needs no second place.
+    expect(app).toMatch(/chips: statuses\.map\(statusChip\)/);
+    expect(app).toMatch(/chips: \[\.\.\.keyStatuses\(m, view\.fee\)\.map\(statusChip\)/);
+  });
+
+  it('adds a separate FAQ entry in the same <details> format, wired to its i18n keys with the English copy matching', () => {
+    const block = html.match(/<details id="faq-discovered">[\s\S]*?<\/details>/)?.[0];
+    expect(block).toBeTruthy();
+    expect(block).toMatch(/<summary data-i18n="faqDiscoveredQ">/);
+    expect(block).toMatch(/<p class="faq-a" data-i18n="faqDiscoveredA">/);
+    expect(block).toContain(MESSAGES.en.faqDiscoveredQ);
+    expect(block).toContain(MESSAGES.en.faqDiscoveredA);
+    expect(html.match(/<details id="faq-checks">[\s\S]*?<\/details>/)?.[0]).not.toContain('faq-discovered');
+    expect(html.match(/<details /g)?.length).toBe(html.match(/<\/details>/g)?.length);
+  });
+
+  it('explains Discovered against curated mints in English and Spanish: found on Nostr, public checks only, never sats, warning to check first', () => {
+    expect(MESSAGES.en.faqDiscoveredQ).toMatch(/Discovered/);
+    expect(MESSAGES.es.faqDiscoveredQ).toMatch(/Descubierto/);
+    const en = plainText(MESSAGES.en.faqDiscoveredA).toLowerCase();
+    const es = plainText(MESSAGES.es.faqDiscoveredA).toLowerCase();
+    for (const pattern of [/curated/, /by hand/, /nostr/, /nip-87/, /public checks/, /never.*sats/, /offline/, /yourself|your own/]) expect(en, String(pattern)).toMatch(pattern);
+    for (const pattern of [/curad/, /a mano/, /nostr/, /nip-87/, /chequeos públicos/, /nunca.*sats/, /sin conexión/, /por tu cuenta/]) expect(es, String(pattern)).toMatch(pattern);
+  });
+
+  it('links its answer to the public checks and the score with the same link tokens as the rest of the FAQ', () => {
+    for (const lang of ['en', 'es'] as const) {
+      const text = MESSAGES[lang].faqDiscoveredA;
+      expect(text, lang).toMatch(/\[faq-checks\][^[]+\[\/faq-checks\]/);
+      expect(text, lang).toMatch(/\[faq-score\][^[]+\[\/faq-score\]/);
+      for (const id of [...text.matchAll(/\[(faq-[a-z]+)\]/g)].map((m) => m[1])) expect(html, id).toContain(`<details id="${id}">`);
+    }
+  });
+
+  it('mentions the tag in the v0.2.0 notes, and that icons are checked for format and size', () => {
+    expect(MESSAGES.en.whatsNewDiscovery).toMatch(/“Discovered”/);
+    expect(MESSAGES.es.whatsNewDiscovery).toMatch(/«Descubierto»/);
+    expect(MESSAGES.en.whatsNewIcons.toLowerCase()).toMatch(/format and size/);
+    expect(MESSAGES.es.whatsNewIcons.toLowerCase()).toMatch(/formato y tamaño/);
+  });
+});
