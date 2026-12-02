@@ -62,7 +62,7 @@ pnpm demo
 
 ## Versioning
 
-The version in `package.json` (semver) is also the id of the What's new dialog, so bumping it shows the notes again. The static page cannot import `package.json`, so `CHANGELOG_VERSION` in [`site/view.js`](site/view.js) must match; a test checks that they stay equal.
+The version in `package.json` (semver) is `APP_VERSION` in [`site/view.js`](site/view.js) — the static page cannot import `package.json` — and is shown in the header. The What's new dialog uses `CHANGELOG_VERSION`, the `major.minor.0` of that version: the notes and that id only change on a minor or major release, not on a patch, so a patch does not open the dialog again. A test checks that `APP_VERSION` matches `package.json` and that `CHANGELOG_VERSION` is its `major.minor.0`.
 
 - **patch**: fixes and wording
 - **minor**: user-visible features

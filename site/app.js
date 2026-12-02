@@ -2,6 +2,7 @@ import { locale, MESSAGES, pickLanguage, translate } from './i18n.js';
 import {
   checkSummary,
   checkTier,
+  APP_VERSION,
   CHANGELOG_KEYS,
   CHANGELOG_VERSION,
   feeStates,
@@ -137,7 +138,7 @@ let expanded = new Set();
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const hoverCapable = window.matchMedia(HOVER_MEDIA);
 
-const t = (key, vars) => translate(MESSAGES, lang, key, { version: CHANGELOG_VERSION, ...vars });
+const t = (key, vars) => translate(MESSAGES, lang, key, { version: APP_VERSION, changelog: CHANGELOG_VERSION, ...vars });
 const checkLabel = (name) => {
   const key = 'check_' + name;
   const label = t(key);
