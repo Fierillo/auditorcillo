@@ -290,7 +290,7 @@ function meter(label, valueText, percent, tier) {
 
 function metaItem(label, value) {
   const item = el('span');
-  item.append(el('span', label), document.createTextNode(' '), el('span', value, 'value'));
+  item.append(appendLinked(el('span'), label, FAQ_HREFS), document.createTextNode(' '), el('span', value, 'value'));
   return item;
 }
 
@@ -302,7 +302,7 @@ const metaItems = (m) => {
     ...limits.map(({ key, paused, value }) => {
       if (!paused) return metaItem(t(key), t(value.key, value.vars));
       const item = el('span');
-      item.append(el('span', t(key)), document.createTextNode(' '), statusChip({ text: t('limitPaused'), tier: 'fail' }));
+      item.append(appendLinked(el('span'), t(key), FAQ_HREFS), document.createTextNode(' '), statusChip({ text: t('limitPaused'), tier: 'fail' }));
       return item;
     }),
   ];
