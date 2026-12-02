@@ -2,6 +2,7 @@
 // Usage: node src/cli.ts <mints.json> <ranking.json>   (NWC_URL optional: runs the paid cycle on real mints once a day in 12:00-15:00 UTC)
 // Mints announced on Nostr join the list for the run, with public checks only: they are never paid and never written to mints.json.
 import { readFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { setGlobalRequestOptions } from '@cashu/cashu-ts';
 import { setGlobalDispatcher } from 'undici';
@@ -9,6 +10,7 @@ import { audit, flaggedMintsJson, isPaidRun, MINT_TIMEOUT_MS, PAY_TIMEOUT_MS, pa
 import { cappedFetch, cashuPort } from './cashu.ts';
 import { discoverLimit, discoverMints } from './discover.ts';
 import { nwcWallet } from './nwc.ts';
+import { localizeIcons, pruneIcons } from './icons.ts';
 import { mintAgent } from './url.ts';
 
 const [listPath, outPath] = process.argv.slice(2);
@@ -31,7 +33,11 @@ const ranking = await audit([...targets, ...discovered], {
   mintTimeoutMs: MINT_TIMEOUT_MS,
   wallet,
 }, previous, (flags) => writeAtomic(listPath, flaggedMintsJson(targets, flags))); // each new scam/pending flag is saved as soon as its probe ends
-await writeAtomic(outPath, rankingJson(ranking));
+const iconsDir = join(dirname(outPath), 'icons');
+await localizeIcons(ranking.mints, iconsDir); // after this, no iconUrl is remote
+const text = rankingJson(ranking);
+await writeAtomic(outPath, text);
+await pruneIcons(iconsDir, JSON.parse(text).mints); // after the write, so a crash never leaves the ranking pointing at a deleted icon
 printRanking(ranking);
 console.log(`written ${outPath}`);
 process.exit(0); // an NWC relay socket would otherwise keep the process alive
