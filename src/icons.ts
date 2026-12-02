@@ -9,7 +9,7 @@ import { cappedFetch } from './cashu.ts';
 import { publicHttpsUrl } from './probe.ts';
 
 /** More than any icon needs, little enough to commit for every mint. */
-export const ICON_MAX_BYTES = 64 * 1024;
+export const ICON_MAX_BYTES = 256 * 1024;
 export const ICON_TIMEOUT_MS = 5_000;
 
 type IconMint = { url: string; online: boolean; iconUrl?: string };

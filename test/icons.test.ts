@@ -109,7 +109,7 @@ describe('localizeIcons', () => {
     const over = mint('https://b', 'https://cdn.example.com/b');
     await localizeIcons([at], dir, { fetch: serve(padded(PNG, ICON_MAX_BYTES)) });
     await localizeIcons([over], dir, { fetch: serve(padded(PNG, ICON_MAX_BYTES + 1)) });
-    expect(ICON_MAX_BYTES).toBe(64 * 1024);
+    expect(ICON_MAX_BYTES).toBe(256 * 1024);
     expect(isLocalIcon(at.iconUrl)).toBe(true);
     expect(over).not.toHaveProperty('iconUrl');
   });
@@ -122,7 +122,9 @@ describe('localizeIcons', () => {
     const m = mint('https://a', 'https://cdn.example.com/a');
     await localizeIcons([m], dir, { fetch: vi.fn<typeof fetch>(async () => new Response(body)) });
     expect(m).not.toHaveProperty('iconUrl');
-    expect(pulled).toBeLessThanOrEqual(8); // the cap is 4 chunks; the stream queue may run a few ahead
+    const capChunks = Math.ceil(ICON_MAX_BYTES / chunk.byteLength);
+    expect(pulled).toBeGreaterThan(capChunks); // it had to pass the cap
+    expect(pulled).toBeLessThanOrEqual(capChunks + 4); // the stream queue may run a few ahead
   });
 
   it('omits the icon on an error status, a failed request or a body that never ends, without failing the run', async () => {
