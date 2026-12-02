@@ -258,6 +258,20 @@ describe('what\'s new', () => {
     expect(html).toContain('data-i18n-aria="closeDialog"');
     expect(html).toMatch(/<ul id="whats-new-list" class="whats-new-list"><\/ul>/);
   });
+
+  it('uses a stroke note icon in the header button, with the same weight as the sound icons', () => {
+    const html = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
+    const icon = html.slice(html.indexOf('id="whats-new-open"'), html.indexOf('id="sound-toggle"'));
+    expect(icon).toMatch(/<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">/);
+    expect(icon).toMatch(/fill="none"/);
+    expect(icon).toMatch(/stroke="currentColor"/);
+    expect(icon).toMatch(/stroke-width="1.7"/);
+    expect(icon).toMatch(/stroke-linecap="round"/);
+    expect(icon).toMatch(/stroke-linejoin="round"/);
+    expect(icon).not.toMatch(/M12 2\.1/);
+    expect(icon).toMatch(/v5h5/);
+    expect(icon.match(/h\d/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
+  });
 });
 
 describe('neon sound toggle', () => {
