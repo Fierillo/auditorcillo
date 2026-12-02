@@ -460,7 +460,7 @@ describe('flaggedMintsJson', () => {
   });
 
   it('is committed by the ranking workflow next to ranking.json', () => {
-    expect(rankingWorkflow).toMatch(/git add site\/ranking\.json mints\.json/);
+    expect(rankingWorkflow).toMatch(/git add -A site\/ranking\.json mints\.json site\/icons/);
   });
 
   it('runs only from master, the production branch, so the plain checkout already is master', () => {
@@ -482,11 +482,12 @@ describe('flaggedMintsJson', () => {
       onTestFinished(() => rm(dir, { recursive: true, force: true }));
       git(dir, 'init', '-q', '--bare', '-b', 'master', 'origin.git');
       git(dir, 'clone', '-q', 'origin.git', 'seed');
-      await mkdir(join(dir, 'seed', 'site'));
+      await mkdir(join(dir, 'seed', 'site', 'icons'), { recursive: true });
+      await writeFile(join(dir, 'seed', 'site', 'icons', 'old.png'), 'old\n');
       await writeFile(join(dir, 'seed', 'mints.json'), '[]\n');
       await writeFile(join(dir, 'seed', 'README.md'), 'r\n');
       await writeFile(join(dir, 'seed', 'site', 'ranking.json'), '{}\n');
-      git(join(dir, 'seed'), 'add', 'mints.json', 'README.md', 'site/ranking.json');
+      git(join(dir, 'seed'), 'add', 'mints.json', 'README.md', 'site/ranking.json', 'site/icons/old.png');
       git(join(dir, 'seed'), 'commit', '-qm', 'seed');
       git(join(dir, 'seed'), 'push', '-q', 'origin', 'HEAD:master');
       git(dir, 'clone', '-q', '-b', 'master', 'origin.git', 'other');
@@ -510,6 +511,21 @@ describe('flaggedMintsJson', () => {
       const { run, master } = await setup('README.md');
       expect(run()).toBe(0);
       expect(master()).toBe('chore: update mint ranking\nother\nseed');
+    });
+
+    it('commits new icons and the deletion of orphaned ones with the ranking', async () => {
+      const { runner, run, master } = await setup('README.md');
+      await rm(join(runner, 'site', 'icons', 'old.png'));
+      await writeFile(join(runner, 'site', 'icons', '0123456789abcdef.png'), 'new\n');
+      expect(run()).toBe(0);
+      expect(master()).toContain('chore: update mint ranking');
+      expect(git(runner, 'ls-tree', '-r', '--name-only', 'origin/master', 'site/icons')).toBe('site/icons/0123456789abcdef.png');
+    });
+
+    it('still commits the ranking when the probe crashed before the icons folder existed', async () => {
+      const { runner, run } = await setup('README.md');
+      await rm(join(runner, 'site', 'icons'), { recursive: true });
+      expect(run()).toBe(0);
     });
 
     it('fails without pushing when master changed the same file', async () => {

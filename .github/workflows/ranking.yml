@@ -50,7 +50,9 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add site/ranking.json mints.json
+          # The icons folder may be missing if the probe crashed before creating it; -A also stages deleted icons.
+          mkdir -p site/icons
+          git add -A site/ranking.json mints.json site/icons
           git diff --cached --quiet && exit 0
           git commit -m 'chore: update mint ranking'
           auth=$(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)
