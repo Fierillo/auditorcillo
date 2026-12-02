@@ -16,9 +16,9 @@ flowchart LR
   C --> D[Vercel publishes<br>the page]
 ```
 
-Besides the curated list, it adds mints announced on Nostr ([NIP-87](https://github.com/nostr-protocol/nips/blob/master/87.md)), up to 20 a run. They get public checks only: the code never pays a discovered mint, and they are never written to `mints.json`. A discovered mint stays in the ranking even if the relays miss it later, until it has been down for a full 7-day history window.
+Besides the curated list, it adds mints announced on Nostr ([NIP-87](https://github.com/nostr-protocol/nips/blob/master/87.md)), up to 20 a run, mints already ranked first (best uptime), then new announcements by URL. They get public checks only: the code never pays a discovered mint, and they are never written to `mints.json`. A discovered mint stays in the ranking even if the relays miss it later, until it has been down for a full 7-day history window.
 
-Mint icons are saved in `site/icons/` by `pnpm rank`, for curated and discovered mints alike: only PNG, JPEG and WebP up to 256 KB, checked by their bytes, so the page loads images only from itself (`img-src 'self'`). A mint whose icon cannot be downloaded keeps its last good one, and icons of mints that left the ranking are deleted.
+Mint icons are saved in `site/icons/` by `pnpm rank`, for curated and discovered mints alike: only PNG, JPEG and WebP up to 256 KB and 2048 × 2048 px, checked by their bytes and their real header size, so the page loads images only from itself (`img-src 'self'`). The file is named after the icon URL the mint announces and is never downloaded again while that URL stays the same; one run adds at most 1 MB of new icons. A mint whose new icon cannot be saved keeps its last good one, and icons of mints that left the ranking or changed URL are deleted.
 
 Once a day it also does a small real payment (a few sats) on each mint, to check that minting, swapping and withdrawing really work.
 
