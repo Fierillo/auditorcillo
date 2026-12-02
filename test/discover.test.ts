@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { MAX_PAYMENT_CONCURRENCY, MINT_TIMEOUT_MS, RUN_BUDGET_MS } from '../src/audit.ts';
+import { SCORE } from '../src/score.ts';
 import { DISCOVERY_RELAYS, DISCOVERY_TIMEOUT_MS, discoverLimit, discoverMints, MAX_DISCOVERED, mintAnnouncementUrls, normalizeMintUrl, NIP87_MINT_KIND } from '../src/discover.ts';
 
 const event = (urls: unknown[], over: Record<string, unknown> = {}) => ({
@@ -106,10 +107,14 @@ describe('discoverMints', () => {
     expect(found).toEqual([{ url: 'https://new.example.com', cycle: false, discovered: true }]);
   });
 
-  it('takes at most the limit per run, mints already ranked first, then alphabetical', async () => {
+  it('takes at most the limit per run: previously discovered mints first, in their ranked order, then new announcements alphabetically', async () => {
     const urls = ['z', 'y', 'x', 'w', 'v'].map((h) => `https://${h}.example.com`);
-    const found = await discoverMints([], deps(relays([event(urls)]), { limit: 3, known: new Set(['https://z.example.com', 'https://y.example.com']) }));
-    expect(found.map((t) => t.url)).toEqual(['https://y.example.com', 'https://z.example.com', 'https://v.example.com']);
+    const previous = [
+      { url: 'https://z.example.com', history: [true], discovered: true },
+      { url: 'https://y.example.com', history: [true], discovered: true },
+    ];
+    const found = await discoverMints([], deps(relays([event(urls)]), { limit: 3, previous }));
+    expect(found.map((t) => t.url)).toEqual(['https://z.example.com', 'https://y.example.com', 'https://v.example.com']);
     expect(await discoverMints([], deps(relays([event(urls)]), { limit: 0 }))).toEqual([]);
   });
 
@@ -129,6 +134,54 @@ describe('discoverMints', () => {
     const found = await discoverMints([], deps((() => new Promise<never>(() => {})) as never, { timeoutMs: 30 }));
     expect(found).toEqual([]);
     expect(Date.now() - started).toBeLessThan(2000);
+  });
+
+  const seen = (url: string, history: boolean[], over: Record<string, unknown> = {}) => ({ url, history, discovered: true, ...over });
+  const hang = () => new Promise<never>(() => {});
+
+  it('keeps a previously discovered mint when the relays fail, time out or send nothing', async () => {
+    const previous = [seen('https://seen.example.com', [true])];
+    const kept = [{ url: 'https://seen.example.com', cycle: false, discovered: true }];
+    expect(await discoverMints([], deps(async () => Promise.reject(new Error('ECONNREFUSED')), { previous }))).toEqual(kept);
+    expect(await discoverMints([], deps(relays([]), { previous }))).toEqual(kept);
+    const started = Date.now();
+    expect(await discoverMints([], deps(hang as never, { previous, timeoutMs: 30 }))).toEqual(kept);
+    expect(Date.now() - started).toBeLessThan(2000);
+  });
+
+  it('does not keep a previously discovered mint that is now in the curated list, and does not list it twice', async () => {
+    const previous = [seen('https://seen.example.com', [true])];
+    const found = await discoverMints([{ url: 'https://SEEN.example.com/' }], deps(relays([event(['https://seen.example.com', 'https://new.example.com'])]), { previous }));
+    expect(found).toEqual([{ url: 'https://new.example.com', cycle: false, discovered: true }]);
+  });
+
+  it('keeps a previously discovered mint that has not finished a full window of downtime, or that came back up in it', async () => {
+    const previous = [
+      seen('https://almost.example.com', Array(SCORE.historyRuns - 1).fill(false)),
+      seen('https://up.example.com', [...Array(SCORE.historyRuns - 1).fill(false), true]),
+    ];
+    expect((await discoverMints([], deps(relays([]), { previous }))).map((t) => t.url)).toEqual(['https://almost.example.com', 'https://up.example.com']);
+  });
+
+  it('drops a previously discovered mint that was down for a full history window, and frees the slot for a new announcement', async () => {
+    const previous = [
+      seen('https://dead.example.com', Array(SCORE.historyRuns).fill(false)),
+      seen('https://live.example.com', [true]),
+    ];
+    const found = await discoverMints([], deps(relays([event(['https://new.example.com', 'https://dead.example.com'])]), { previous, limit: 2 }));
+    expect(found.map((t) => t.url)).toEqual(['https://live.example.com', 'https://new.example.com']);
+    expect(await discoverMints([], deps(relays([]), { previous: [previous[0]] }))).toEqual([]);
+  });
+
+  it('ignores a previous entry that is not a discovered mint or not a safe public https URL', async () => {
+    const previous = [
+      { url: 'https://curated.example.com', history: [true] },
+      seen('https://127.0.0.1', [true]),
+      seen('http://mint.example.com', [true]),
+      seen('https://10.0.0.5', [true]),
+      seen('https://user:pw@mint.example.com', [true]),
+    ];
+    expect(await discoverMints([], deps(relays([]), { previous }))).toEqual([]);
   });
 });
 

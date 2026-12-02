@@ -5,6 +5,7 @@ import type { Event } from 'nostr-tools/pure';
 import type { Filter } from 'nostr-tools/filter';
 import { MAX_PAYMENT_CONCURRENCY, MINT_TIMEOUT_MS, RUN_BUDGET_MS } from './audit.ts';
 import { abortable, isObject, publicHttpsUrl, type MintTarget } from './probe.ts';
+import { SCORE } from './score.ts';
 
 /** NIP-87: a mint announcement; its `u` tags are the mint URLs. */
 export const NIP87_MINT_KIND = 38172;
@@ -46,13 +47,42 @@ export function mintAnnouncementUrls(events: readonly unknown[]): string[] {
 }
 
 type Query = (relays: string[], filter: Filter, params: { maxWait: number }) => Promise<Event[]>;
+type PreviousMint = { url?: unknown; history?: unknown; discovered?: unknown };
 type Options = {
   query?: Query;
-  /** Mints already ranked: they come first, so the ones with history are not pushed out by new announcements. */
-  known?: ReadonlySet<string>;
+  /** The last ranking: its discovered mints are kept even when the relays fail, unless they were down for a full history window. */
+  previous?: readonly PreviousMint[];
   limit?: number;
   timeoutMs?: number;
 };
+
+/** A full window at 0 % availability, the same history `audit` writes with `SCORE.historyRuns`. */
+const goneFromHistory = (history: readonly boolean[]) => history.length >= SCORE.historyRuns && !history.some(Boolean);
+
+const previousUrl = (mint: PreviousMint): string | undefined => (mint.discovered === true ? normalizeMintUrl(mint.url) : undefined);
+
+const previousHistory = (mint: PreviousMint): boolean[] => (Array.isArray(mint.history) ? mint.history.filter((h): h is boolean => typeof h === 'boolean') : []);
+
+/** Previously discovered mints that already used up a full history window at 0 % availability. */
+function deadDiscovered(previous: readonly PreviousMint[]): Set<string> {
+  return new Set(previous.flatMap((mint) => {
+    const url = previousUrl(mint);
+    return url && goneFromHistory(previousHistory(mint)) ? [url] : [];
+  }));
+}
+
+/** Previously discovered mints still worth a slot, in ranking order, excluding the curated list and those down for a full window. */
+function retainedMints(curated: ReadonlySet<string | undefined>, previous: readonly PreviousMint[]): string[] {
+  const urls: string[] = [];
+  const seen = new Set<string>();
+  for (const mint of previous) {
+    const url = previousUrl(mint);
+    if (!url || curated.has(url) || seen.has(url) || goneFromHistory(previousHistory(mint))) continue;
+    seen.add(url);
+    urls.push(url);
+  }
+  return urls;
+}
 
 const poolQuery: Query = async (relays, filter, params) => {
   const pool = new SimplePool();
@@ -63,20 +93,20 @@ const poolQuery: Query = async (relays, filter, params) => {
   }
 };
 
-/** Mints announced on public Nostr relays that the curated list does not have, as public-checks-only targets.
- * A relay that fails or stays silent gives nothing: the run goes on with the mints it already knows. */
-export async function discoverMints(curated: readonly unknown[], { query = poolQuery, known = new Set(), limit = MAX_DISCOVERED, timeoutMs = DISCOVERY_TIMEOUT_MS }: Options = {}): Promise<MintTarget[]> {
-  let events: unknown;
-  try {
-    events = await abortable(query(DISCOVERY_RELAYS, { kinds: [NIP87_MINT_KIND], limit: EVENT_LIMIT }, { maxWait: timeoutMs }), AbortSignal.timeout(timeoutMs));
-  } catch {
-    return [];
-  }
-  if (!Array.isArray(events)) return [];
+/** Discovered mints to probe this run: ones already ranked, then new NIP-87 announcements, never the curated list.
+ * Relays that fail or stay silent leave the previously discovered mints in place, minus those down for a full history window. */
+export async function discoverMints(curated: readonly unknown[], { query = poolQuery, previous = [], limit = MAX_DISCOVERED, timeoutMs = DISCOVERY_TIMEOUT_MS }: Options = {}): Promise<MintTarget[]> {
   const have = new Set(curated.map((entry) => (isObject(entry) ? normalizeMintUrl(entry.url) : undefined)));
-  return mintAnnouncementUrls(events)
-    .filter((url) => !have.has(url))
-    .sort((a, b) => Number(known.has(b)) - Number(known.has(a)) || a.localeCompare(b))
-    .slice(0, limit)
-    .map((url) => ({ url, cycle: false, discovered: true }));
+  const retained = retainedMints(have, previous);
+  let announced: string[] = [];
+  try {
+    const events = await abortable(query(DISCOVERY_RELAYS, { kinds: [NIP87_MINT_KIND], limit: EVENT_LIMIT }, { maxWait: timeoutMs }), AbortSignal.timeout(timeoutMs));
+    if (Array.isArray(events)) {
+      const skip = new Set([...retained, ...deadDiscovered(previous)]);
+      announced = mintAnnouncementUrls(events).filter((url) => !have.has(url) && !skip.has(url)).sort((a, b) => a.localeCompare(b));
+    }
+  } catch {
+    // The previously discovered mints still go in; the run does not depend on the relays being up.
+  }
+  return [...retained, ...announced].slice(0, limit).map((url) => ({ url, cycle: false, discovered: true }));
 }
