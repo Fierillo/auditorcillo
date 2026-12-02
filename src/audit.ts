@@ -1,5 +1,6 @@
 import { rename, writeFile } from 'node:fs/promises';
 import { CYCLE_CHECKS } from '../site/checks.js';
+import { isLocalIcon } from '../site/urls.js';
 import { isObject, MINT_ERROR_MAX, NoTime, NotPaid, probeMint, type MintTarget, type ProbeDeps, type ProbeResult } from './probe.ts';
 import { SCORE, rank } from './score.ts';
 
@@ -7,6 +8,8 @@ type PreviousMint = {
   url: string;
   history: boolean[];
   discovered?: true;
+  /** The mint's saved icon (`icons/<id>.<ext>`), the last good one to keep when no new icon can be saved. */
+  iconUrl?: string;
   paidCheckedAt?: string;
   checks?: ProbeResult['checks'];
   incomplete?: true;
@@ -60,6 +63,7 @@ export function parsePrevious(text: string): Previous {
           url: m.url,
           history: Array.isArray(m.history) ? m.history.filter((h): h is boolean => typeof h === 'boolean') : [],
           ...(m.discovered === true ? { discovered: true as const } : {}),
+          ...(isLocalIcon(m.iconUrl) ? { iconUrl: m.iconUrl } : {}),
         };
         const paidCheckedAt = typeof m.paidCheckedAt === 'string' && m.paidCheckedAt.length <= 64 && Number.isFinite(Date.parse(m.paidCheckedAt)) ? m.paidCheckedAt : undefined;
         if (paidCheckedAt) {

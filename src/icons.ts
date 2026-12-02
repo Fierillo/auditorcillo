@@ -10,20 +10,28 @@ import { publicHttpsUrl } from './probe.ts';
 
 /** More than any icon needs, little enough to commit for every mint. */
 export const ICON_MAX_BYTES = 256 * 1024;
+/** The new icon bytes one run may add to the repo, however many mints or icon URLs change at once. */
+export const ICON_RUN_MAX_BYTES = 1024 * 1024;
 export const ICON_TIMEOUT_MS = 5_000;
 /** The widest or tallest an icon may be, in pixels: a logo needs far less, and a huge canvas costs the visitor's browser. */
 export const ICON_MAX_DIMENSION = 2048;
 
 type IconMint = { url: string; online: boolean; iconUrl?: string };
-type Options = { fetch?: typeof fetch; timeoutMs?: number };
+type Options = {
+  fetch?: typeof fetch;
+  timeoutMs?: number;
+  /** The last ranking: its local icon of each mint is the one to keep when no new icon can be saved. */
+  previous?: ReadonlyArray<{ url: string; iconUrl?: string }>;
+};
+type Icon = { bytes: Uint8Array; ext: 'png' | 'jpg' | 'webp' };
 
-/** The file name stem of a mint's icon: a hash of its URL, so no URL can steer the path. */
-export const iconId = (mintUrl: string) => createHash('sha256').update(mintUrl).digest('hex').slice(0, 16);
+/** The file name stem of an icon: a hash of the icon URL the mint announced, so no URL can steer the path and a new URL is a new file. */
+export const iconId = (iconUrl: string) => createHash('sha256').update(iconUrl).digest('hex').slice(0, 16);
 
 const startsWith = (bytes: Uint8Array, at: number, magic: string) => magic.length + at <= bytes.length && [...magic].every((c, i) => bytes[at + i] === c.charCodeAt(0));
 
 /** The extension for PNG, JPEG and WebP by their magic bytes; anything else (SVG, HTML, GIF...) is undefined. */
-export function iconExtension(bytes: Uint8Array): 'png' | 'jpg' | 'webp' | undefined {
+export function iconExtension(bytes: Uint8Array): Icon['ext'] | undefined {
   if (startsWith(bytes, 0, '\x89PNG\r\n\x1a\n')) return 'png';
   if (startsWith(bytes, 0, '\xff\xd8\xff')) return 'jpg';
   if (startsWith(bytes, 0, 'RIFF') && startsWith(bytes, 8, 'WEBP')) return 'webp';
@@ -89,11 +97,9 @@ export function iconSize(bytes: Uint8Array): Size | undefined {
   return size && fits(size.width) && fits(size.height) ? size : undefined;
 }
 
-/** The icon's bytes and extension, or undefined: not a public https URL, a redirect, a failure, too big or not a PNG/JPEG/WebP of a sane size. */
-async function download(url: string | undefined, fetcher: typeof fetch, timeoutMs: number): Promise<{ bytes: Uint8Array; ext: 'png' | 'jpg' | 'webp' } | undefined> {
-  const safe = publicHttpsUrl(url);
-  if (!safe) return undefined;
-  const res = await cappedFetch(fetcher, ICON_MAX_BYTES)(safe, { redirect: 'error', signal: AbortSignal.timeout(timeoutMs) }); // a longer body fails to read
+/** The icon's bytes and extension, or undefined: a failure, too big or not a PNG/JPEG/WebP of a sane size. */
+async function download(url: string, fetcher: typeof fetch, timeoutMs: number): Promise<Icon | undefined> {
+  const res = await cappedFetch(fetcher, ICON_MAX_BYTES)(url, { redirect: 'error', signal: AbortSignal.timeout(timeoutMs) }); // a longer body fails to read
   if (!res.ok) return undefined;
   const bytes = new Uint8Array(await res.arrayBuffer());
   const ext = iconExtension(bytes);
@@ -101,24 +107,43 @@ async function download(url: string | undefined, fetcher: typeof fetch, timeoutM
 }
 
 /** Replaces each mint's remote `iconUrl` by the local `icons/<id>.<ext>` saved in `dir`, or removes it.
- * When the download fails the last good icon stays, unless the mint answered and declares no icon any more;
+ * A file already saved for that icon URL is reused without any request, so a mint cannot make a run rewrite its icon;
+ * only a missing file is downloaded, and one run saves at most `ICON_RUN_MAX_BYTES` of new icons, best ranked mints first.
+ * When there is no new icon the last good one stays, unless the mint answered and declares no icon any more;
  * a mint without a good icon just has none, and the run goes on. */
-export async function localizeIcons(mints: IconMint[], dir: string, { fetch: fetcher = globalThis.fetch, timeoutMs = ICON_TIMEOUT_MS }: Options = {}): Promise<void> {
+export async function localizeIcons(mints: IconMint[], dir: string, { fetch: fetcher = globalThis.fetch, timeoutMs = ICON_TIMEOUT_MS, previous = [] }: Options = {}): Promise<void> {
   await mkdir(dir, { recursive: true });
-  const saved = await readdir(dir);
-  await Promise.all(
+  const saved = new Set((await readdir(dir)).filter((name) => isLocalIcon(`icons/${name}`)));
+  const savedFor = (id: string) => [...saved].find((name) => name.startsWith(`${id}.`));
+  const lastGood = new Map(previous.map((m) => [m.url, m.iconUrl]));
+  const downloads = new Map<string, Promise<Icon | undefined>>(); // one request per icon URL, however many mints share it
+  const wanted = await Promise.all(
     mints.map(async (m) => {
-      const id = iconId(m.url);
-      const declared = m.iconUrl !== undefined;
-      const fresh = await download(m.iconUrl, fetcher, timeoutMs)
-        .then(async (icon) => (icon ? (await writeAtomic(join(dir, `${id}.${icon.ext}`), icon.bytes), `${id}.${icon.ext}`) : undefined))
-        .catch(() => undefined);
-      const kept = declared || !m.online ? saved.find((f) => f.startsWith(`${id}.`) && isLocalIcon(`icons/${f}`)) : undefined;
-      const file = fresh ?? kept;
-      if (file) m.iconUrl = `icons/${file}`;
-      else delete m.iconUrl;
+      const url = publicHttpsUrl(m.iconUrl);
+      if (!url) return undefined;
+      const id = iconId(url);
+      if (savedFor(id)) return { id };
+      if (!downloads.has(id)) downloads.set(id, download(url, fetcher, timeoutMs).catch(() => undefined));
+      return { id, icon: await downloads.get(id) };
     }),
   );
+  let spent = 0;
+  for (const [i, m] of mints.entries()) {
+    const { id, icon } = wanted[i] ?? {};
+    let file = id === undefined ? undefined : savedFor(id);
+    if (!file && icon && spent + icon.bytes.length <= ICON_RUN_MAX_BYTES) {
+      const name = `${id}.${icon.ext}`;
+      file = await writeAtomic(join(dir, name), icon.bytes).then(() => name, () => undefined);
+      if (file) {
+        saved.add(file);
+        spent += icon.bytes.length;
+      }
+    }
+    const before = lastGood.get(m.url)?.slice('icons/'.length);
+    if (!file && (m.iconUrl !== undefined || !m.online) && before && isLocalIcon(`icons/${before}`) && saved.has(before)) file = before;
+    if (file) m.iconUrl = `icons/${file}`;
+    else delete m.iconUrl;
+  }
 }
 
 /** Deletes the files in `dir` that no ranked mint points to, so icons of mints that left the ranking do not pile up. */

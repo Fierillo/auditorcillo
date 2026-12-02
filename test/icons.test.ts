@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
-import { ICON_MAX_BYTES, ICON_MAX_DIMENSION, ICON_TIMEOUT_MS, iconExtension, iconId, iconSize, localizeIcons, pruneIcons } from '../src/icons.ts';
+import { ICON_MAX_BYTES, ICON_MAX_DIMENSION, ICON_RUN_MAX_BYTES, ICON_TIMEOUT_MS, iconExtension, iconId, iconSize, localizeIcons, pruneIcons } from '../src/icons.ts';
 import { isLocalIcon } from '../site/urls.js';
 
 // Real 4x4 images (made with an image library), not hand-written headers.
@@ -81,6 +81,14 @@ describe('iconExtension', () => {
   });
 });
 
+describe('iconId', () => {
+  it('is a fixed-length hex name derived from the icon URL, whatever the URL holds', () => {
+    expect(iconId('https://cdn.example.com/a')).toBe(iconId('https://cdn.example.com/a'));
+    expect(iconId('https://cdn.example.com/a')).not.toBe(iconId('https://cdn.example.com/b'));
+    for (const url of ['https://cdn.example.com/a', 'https://a/../../etc/passwd', 'https://a/%2e%2e/%00', '../../x', '']) expect(iconId(url)).toMatch(/^[0-9a-f]{16}$/);
+  });
+});
+
 describe('iconSize', () => {
   it('reads the real width and height from PNG, JPEG and WebP headers', () => {
     expect(iconSize(PNG)).toEqual({ width: 4, height: 4 });
@@ -152,38 +160,34 @@ describe('iconSize', () => {
   });
 });
 
-describe('iconId', () => {
-  it('is a fixed-length hex name derived from the mint URL, whatever the URL holds', () => {
-    expect(iconId('https://mint.example.com')).toBe(iconId('https://mint.example.com'));
-    expect(iconId('https://mint.example.com')).not.toBe(iconId('https://mint.example.org'));
-    for (const url of ['https://mint.example.com', 'https://a/../../etc/passwd', 'https://a/%2e%2e/%00', '../../x', '']) expect(iconId(url)).toMatch(/^[0-9a-f]{16}$/);
-  });
-});
+const ICON = (name: string) => `https://cdn.example.com/${name}`;
+const savedAs = (iconUrl: string, ext: string) => `${iconId(iconUrl)}.${ext}`;
 
 describe('localizeIcons', () => {
-  it('stores PNG, JPEG and WebP as icons/<id>.<ext> and points the mint at that local path', async () => {
+  it('stores PNG, JPEG and WebP as icons/<id>.<ext> named after the icon URL and points the mint at that local path', async () => {
     const dir = await tempDir();
-    const mints = [mint('https://a', 'https://cdn.example.com/a'), mint('https://b', 'https://cdn.example.com/b'), mint('https://c', 'https://cdn.example.com/c')];
-    const files = new Map([['https://cdn.example.com/a', PNG], ['https://cdn.example.com/b', JPEG], ['https://cdn.example.com/c', WEBP]]);
+    const mints = [mint('https://a', ICON('a')), mint('https://b', ICON('b')), mint('https://c', ICON('c'))];
+    const files = new Map([[ICON('a'), PNG], [ICON('b'), JPEG], [ICON('c'), WEBP]]);
     await localizeIcons(mints, dir, { fetch: vi.fn<typeof fetch>(async (input) => new Response(files.get(String(input)))) });
-    expect(mints.map((m) => m.iconUrl)).toEqual([`icons/${iconId('https://a')}.png`, `icons/${iconId('https://b')}.jpg`, `icons/${iconId('https://c')}.webp`]);
+    expect(mints.map((m) => m.iconUrl)).toEqual([`icons/${savedAs(ICON('a'), 'png')}`, `icons/${savedAs(ICON('b'), 'jpg')}`, `icons/${savedAs(ICON('c'), 'webp')}`]);
     for (const m of mints) expect(isLocalIcon(m.iconUrl)).toBe(true);
-    expect(await readFile(join(dir, `${iconId('https://a')}.png`))).toEqual(PNG);
-    expect(await readFile(join(dir, `${iconId('https://b')}.jpg`))).toEqual(JPEG);
+    expect(await readFile(join(dir, savedAs(ICON('a'), 'png')))).toEqual(PNG);
+    expect(await readFile(join(dir, savedAs(ICON('b'), 'jpg')))).toEqual(JPEG);
     expect((await readdir(dir)).sort()).toHaveLength(3);
   });
 
   it('treats curated and discovered mints exactly the same', async () => {
     const dir = await tempDir();
-    const mints = [mint('https://curated', 'https://cdn.example.com/a'), mint('https://found', 'https://cdn.example.com/a', { discovered: true })];
+    const mints = [mint('https://curated', ICON('a')), mint('https://found', ICON('a'), { discovered: true })];
     await localizeIcons(mints, dir, { fetch: serve(PNG) });
     expect(mints.map((m) => isLocalIcon(m.iconUrl))).toEqual([true, true]);
+    expect(await readdir(dir)).toHaveLength(1);
   });
 
   it('asks with a short timeout and refuses to follow any redirect', async () => {
     const dir = await tempDir();
     const fetcher = serve(PNG);
-    await localizeIcons([mint('https://a', 'https://cdn.example.com/a')], dir, { fetch: fetcher });
+    await localizeIcons([mint('https://a', ICON('a'))], dir, { fetch: fetcher });
     const init = fetcher.mock.calls[0][1]!;
     expect(init.redirect).toBe('error');
     expect(init.signal).toBeInstanceOf(AbortSignal);
@@ -192,7 +196,7 @@ describe('localizeIcons', () => {
 
   it('omits the icon of a redirect, which the fetch refuses', async () => {
     const dir = await tempDir();
-    const m = mint('https://a', 'https://cdn.example.com/a');
+    const m = mint('https://a', ICON('a'));
     await localizeIcons([m], dir, { fetch: vi.fn<typeof fetch>(async () => { throw new TypeError('fetch failed: unexpected redirect'); }) });
     expect(m).not.toHaveProperty('iconUrl');
     expect(await readdir(dir)).toEqual([]);
@@ -211,7 +215,7 @@ describe('localizeIcons', () => {
   it('refuses SVG and HTML whatever the Content-Type claims, and unknown formats', async () => {
     const dir = await tempDir();
     for (const body of [SVG, HTML, GIF, Buffer.alloc(0)]) {
-      const m = mint('https://a', 'https://cdn.example.com/icon.png');
+      const m = mint('https://a', ICON('icon.png'));
       await localizeIcons([m], dir, { fetch: serve(body, { status: 200, headers: { 'content-type': 'image/png' } }) });
       expect(m).not.toHaveProperty('iconUrl');
     }
@@ -233,7 +237,7 @@ describe('localizeIcons', () => {
       ['jpeg without a frame', Buffer.from([0xff, 0xd8, 0xff, 0xd9]), false],
     ];
     for (const [name, bytes, ok] of cases) {
-      const m = mint(`https://${name.replace(/\W/g, '')}`, `https://cdn.example.com/${name.replace(/\W/g, '')}`);
+      const m = mint(`https://${name.replace(/\W/g, '')}`, ICON(name.replace(/\W/g, '')));
       await localizeIcons([m], dir, { fetch: serve(bytes) });
       expect(isLocalIcon(m.iconUrl), name).toBe(ok);
     }
@@ -241,8 +245,8 @@ describe('localizeIcons', () => {
 
   it('accepts an icon of exactly the byte cap and refuses one byte more', async () => {
     const dir = await tempDir();
-    const at = mint('https://a', 'https://cdn.example.com/a');
-    const over = mint('https://b', 'https://cdn.example.com/b');
+    const at = mint('https://a', ICON('a'));
+    const over = mint('https://b', ICON('b'));
     await localizeIcons([at], dir, { fetch: serve(padded(PNG, ICON_MAX_BYTES)) });
     await localizeIcons([over], dir, { fetch: serve(padded(PNG, ICON_MAX_BYTES + 1)) });
     expect(ICON_MAX_BYTES).toBe(256 * 1024);
@@ -255,7 +259,7 @@ describe('localizeIcons', () => {
     let pulled = 0;
     const chunk = padded(PNG, 16 * 1024);
     const body = new ReadableStream<Uint8Array>({ pull(ctl) { pulled++; ctl.enqueue(chunk); } });
-    const m = mint('https://a', 'https://cdn.example.com/a');
+    const m = mint('https://a', ICON('a'));
     await localizeIcons([m], dir, { fetch: vi.fn<typeof fetch>(async () => new Response(body)) });
     expect(m).not.toHaveProperty('iconUrl');
     const capChunks = Math.ceil(ICON_MAX_BYTES / chunk.byteLength);
@@ -267,7 +271,7 @@ describe('localizeIcons', () => {
     const dir = await tempDir();
     const hang = vi.fn<typeof fetch>((_input, init) => new Promise((_resolve, reject) => init!.signal!.addEventListener('abort', () => reject(init!.signal!.reason))));
     for (const fetcher of [serve(PNG, { status: 404 }), vi.fn<typeof fetch>(async () => { throw new Error('ECONNRESET'); }), hang]) {
-      const m = mint('https://a', 'https://cdn.example.com/a');
+      const m = mint('https://a', ICON('a'));
       await expect(localizeIcons([m], dir, { fetch: fetcher, timeoutMs: 30 })).resolves.toBeUndefined();
       expect(m).not.toHaveProperty('iconUrl');
     }
@@ -275,21 +279,22 @@ describe('localizeIcons', () => {
 
   it('keeps one mint failing from taking the others down', async () => {
     const dir = await tempDir();
-    const mints = [mint('https://bad', 'https://cdn.example.com/bad'), mint('https://good', 'https://cdn.example.com/good')];
+    const mints = [mint('https://bad', ICON('bad')), mint('https://good', ICON('good'))];
     const fetcher = vi.fn<typeof fetch>(async (input) => (String(input).endsWith('/bad') ? new Response(SVG) : new Response(PNG)));
     await localizeIcons(mints, dir, { fetch: fetcher });
     expect(mints[0]).not.toHaveProperty('iconUrl');
     expect(isLocalIcon(mints[1].iconUrl)).toBe(true);
   });
 
-  it('names the file after a hash, so a hostile mint URL cannot move it out of the folder', async () => {
+  it('names the file after a hash, so a hostile icon URL cannot move it out of the folder', async () => {
     const dir = await tempDir();
     await mkdir(join(dir, 'inner'));
-    const m = mint('https://a/../../../etc/passwd?x=../../y', 'https://cdn.example.com/a');
+    const declared = ICON('a/../../../etc/passwd?x=../../y');
+    const m = mint('https://a', declared);
     await localizeIcons([m], join(dir, 'inner'), { fetch: serve(PNG) });
     expect(isLocalIcon(m.iconUrl)).toBe(true);
     expect(await readdir(dir)).toEqual(['inner']);
-    expect(await readdir(join(dir, 'inner'))).toEqual([`${iconId(m.url)}.png`]);
+    expect(await readdir(join(dir, 'inner'))).toEqual([savedAs(declared, 'png')]);
   });
 
   it('creates the folder when it does not exist, even if no mint has an icon', async () => {
@@ -298,50 +303,140 @@ describe('localizeIcons', () => {
     expect(await readdir(dir)).toEqual([]);
   });
 
-  describe('when the download fails but the mint is still ranked', () => {
-    const withLocalIcon = async (url: string) => {
+  describe('the file already saved for an icon URL', () => {
+    it('is reused without any request, even if the mint now serves other bytes at that URL', async () => {
       const dir = await tempDir();
-      await writeFile(join(dir, `${iconId(url)}.png`), PNG);
-      return dir;
+      const file = savedAs(ICON('a'), 'png');
+      await writeFile(join(dir, file), PNG);
+      const m = mint('https://a', ICON('a'));
+      const fetcher = serve(padded(JPEG, 1000));
+      await localizeIcons([m], dir, { fetch: fetcher });
+      expect(fetcher).not.toHaveBeenCalled();
+      expect(m.iconUrl).toBe(`icons/${file}`);
+      expect(await readFile(join(dir, file))).toEqual(PNG);
+      expect(await readdir(dir)).toEqual([file]);
+    });
+
+    it('is reused in any of the three formats, and by every mint that declares the same icon URL', async () => {
+      const dir = await tempDir();
+      await writeFile(join(dir, savedAs(ICON('w'), 'webp')), WEBP);
+      const fetcher = serve(PNG);
+      const mints = [mint('https://a', ICON('w')), mint('https://b', ICON('w'))];
+      await localizeIcons(mints, dir, { fetch: fetcher });
+      expect(fetcher).not.toHaveBeenCalled();
+      expect(mints.map((m) => m.iconUrl)).toEqual([`icons/${savedAs(ICON('w'), 'webp')}`, `icons/${savedAs(ICON('w'), 'webp')}`]);
+    });
+
+    it('is not looked for under another name: stray files and other URLs trigger a download', async () => {
+      const dir = await tempDir();
+      await writeFile(join(dir, `${iconId(ICON('a'))}.gif`), PNG);
+      await writeFile(join(dir, `${iconId(ICON('a'))}.png.bak`), PNG);
+      const fetcher = serve(JPEG);
+      const m = mint('https://a', ICON('a'));
+      await localizeIcons([m], dir, { fetch: fetcher });
+      expect(fetcher).toHaveBeenCalledTimes(1);
+      expect(m.iconUrl).toBe(`icons/${savedAs(ICON('a'), 'jpg')}`);
+    });
+
+    it('is not reused when the mint announces another icon URL: the new one is downloaded and the old file is pruned', async () => {
+      const dir = await tempDir();
+      await writeFile(join(dir, savedAs(ICON('old'), 'png')), PNG);
+      const m = mint('https://a', ICON('new'));
+      const fetcher = serve(JPEG);
+      await localizeIcons([m], dir, { fetch: fetcher, previous: [{ url: 'https://a', iconUrl: `icons/${savedAs(ICON('old'), 'png')}` }] });
+      expect(fetcher).toHaveBeenCalledTimes(1);
+      expect(m.iconUrl).toBe(`icons/${savedAs(ICON('new'), 'jpg')}`);
+      await pruneIcons(dir, [m]);
+      expect(await readdir(dir)).toEqual([savedAs(ICON('new'), 'jpg')]);
+    });
+  });
+
+  describe('the total of new icon bytes in one run', () => {
+    const full = () => padded(PNG, ICON_MAX_BYTES);
+    const slots = ICON_RUN_MAX_BYTES / ICON_MAX_BYTES;
+
+    it('is one constant next to the per-icon cap, and at least one icon fits in it', () => {
+      expect(ICON_RUN_MAX_BYTES).toBe(1024 * 1024);
+      expect(slots).toBeGreaterThanOrEqual(1);
+    });
+
+    it('stops saving once the run reached it, best ranked mints first, and keeps the rest without an icon', async () => {
+      const dir = await tempDir();
+      const mints = Array.from({ length: slots + 2 }, (_, i) => mint(`https://m${i}`, ICON(`i${i}`)));
+      await localizeIcons(mints, dir, { fetch: serve(full()) });
+      expect(mints.map((m) => isLocalIcon(m.iconUrl))).toEqual([...Array(slots).fill(true), false, false]);
+      expect(await readdir(dir)).toHaveLength(slots);
+    });
+
+    it('does not count icons already on disk or two mints sharing one icon URL', async () => {
+      const dir = await tempDir();
+      for (let i = 0; i < slots + 3; i++) await writeFile(join(dir, savedAs(ICON(`c${i}`), 'png')), PNG);
+      const cached = Array.from({ length: slots + 3 }, (_, i) => mint(`https://c${i}`, ICON(`c${i}`)));
+      const fresh = Array.from({ length: slots }, (_, i) => mint(`https://f${i}`, ICON(`f${i}`)));
+      const twin = mint('https://twin', ICON('f0'));
+      const mints = [...cached, ...fresh, twin];
+      const fetcher = serve(full());
+      await localizeIcons(mints, dir, { fetch: fetcher });
+      expect(fetcher).toHaveBeenCalledTimes(slots);
+      expect(mints.every((m) => isLocalIcon(m.iconUrl))).toBe(true);
+    });
+
+    it('keeps the last good icon of a mint that missed the cap', async () => {
+      const dir = await tempDir();
+      await writeFile(join(dir, savedAs(ICON('old'), 'png')), PNG);
+      const mints = [...Array.from({ length: slots }, (_, i) => mint(`https://m${i}`, ICON(`i${i}`))), mint('https://last', ICON('new'))];
+      await localizeIcons(mints, dir, { fetch: serve(full()), previous: [{ url: 'https://last', iconUrl: `icons/${savedAs(ICON('old'), 'png')}` }] });
+      expect(mints.at(-1)!.iconUrl).toBe(`icons/${savedAs(ICON('old'), 'png')}`);
+    });
+  });
+
+  describe('when there is no new icon but the mint is still ranked', () => {
+    const OLD = ICON('old');
+    const withLocalIcon = async () => {
+      const dir = await tempDir();
+      await writeFile(join(dir, savedAs(OLD, 'png')), PNG);
+      return { dir, previous: [{ url: 'https://a', iconUrl: `icons/${savedAs(OLD, 'png')}` }] };
     };
 
-    it('keeps the last good icon if the mint still declares an icon that now fails or is invalid', async () => {
-      const dir = await withLocalIcon('https://a');
-      for (const fetcher of [vi.fn<typeof fetch>(async () => { throw new Error('boom'); }), serve(SVG), serve(PNG, { status: 503 })]) {
-        const m = mint('https://a', 'https://cdn.example.com/a');
-        await localizeIcons([m], dir, { fetch: fetcher });
-        expect(m.iconUrl).toBe(`icons/${iconId('https://a')}.png`);
+    it('keeps the last good icon if the mint declares an icon that now fails or is invalid', async () => {
+      const { dir, previous } = await withLocalIcon();
+      for (const fetcher of [vi.fn<typeof fetch>(async () => { throw new Error('boom'); }), serve(SVG), serve(PNG, { status: 503 }), serve(png(4096, 4096))]) {
+        const m = mint('https://a', ICON('new'));
+        await localizeIcons([m], dir, { fetch: fetcher, previous });
+        expect(m.iconUrl).toBe(`icons/${savedAs(OLD, 'png')}`);
       }
     });
 
     it('keeps it while the mint is offline, since an offline mint declares nothing', async () => {
-      const dir = await withLocalIcon('https://a');
+      const { dir, previous } = await withLocalIcon();
       const m = mint('https://a', undefined, { online: false });
-      await localizeIcons([m], dir, { fetch: serve(PNG) });
-      expect(m.iconUrl).toBe(`icons/${iconId('https://a')}.png`);
+      await localizeIcons([m], dir, { fetch: serve(PNG), previous });
+      expect(m.iconUrl).toBe(`icons/${savedAs(OLD, 'png')}`);
     });
 
     it('drops it once an online mint declares no icon any more', async () => {
-      const dir = await withLocalIcon('https://a');
+      const { dir, previous } = await withLocalIcon();
       const m = mint('https://a', undefined);
-      await localizeIcons([m], dir, { fetch: serve(PNG) });
+      await localizeIcons([m], dir, { fetch: serve(PNG), previous });
       expect(m).not.toHaveProperty('iconUrl');
     });
 
     it('replaces it by the new icon, whatever its format', async () => {
-      const dir = await withLocalIcon('https://a');
-      const m = mint('https://a', 'https://cdn.example.com/a');
-      await localizeIcons([m], dir, { fetch: serve(JPEG) });
-      expect(m.iconUrl).toBe(`icons/${iconId('https://a')}.jpg`);
+      const { dir, previous } = await withLocalIcon();
+      const m = mint('https://a', ICON('new'));
+      await localizeIcons([m], dir, { fetch: serve(JPEG), previous });
+      expect(m.iconUrl).toBe(`icons/${savedAs(ICON('new'), 'jpg')}`);
       await pruneIcons(dir, [m]);
-      expect(await readdir(dir)).toEqual([`${iconId('https://a')}.jpg`]);
+      expect(await readdir(dir)).toEqual([savedAs(ICON('new'), 'jpg')]);
     });
 
-    it('has nothing to keep for a mint that never had an icon', async () => {
+    it('has nothing to keep for a mint that never had an icon, or whose previous file is gone or not a local icon', async () => {
       const dir = await tempDir();
-      const m = mint('https://a', 'https://cdn.example.com/a');
-      await localizeIcons([m], dir, { fetch: serve(SVG) });
-      expect(m).not.toHaveProperty('iconUrl');
+      for (const previous of [[], [{ url: 'https://a', iconUrl: `icons/${savedAs(OLD, 'png')}` }], [{ url: 'https://a', iconUrl: 'https://cdn.example.com/x.png' }], [{ url: 'https://a', iconUrl: '../../etc/passwd' }]]) {
+        const m = mint('https://a', ICON('new'));
+        await localizeIcons([m], dir, { fetch: serve(SVG), previous });
+        expect(m).not.toHaveProperty('iconUrl');
+      }
     });
   });
 });

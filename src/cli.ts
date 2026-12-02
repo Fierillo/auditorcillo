@@ -35,7 +35,7 @@ const ranking = await audit([...targets, ...discovered], {
   wallet,
 }, previous, (flags) => writeAtomic(listPath, flaggedMintsJson(targets, flags))); // each new scam/pending flag is saved as soon as its probe ends
 const iconsDir = join(dirname(outPath), 'icons');
-await localizeIcons(ranking.mints, iconsDir); // after this, no iconUrl is remote
+await localizeIcons(ranking.mints, iconsDir, { previous: previous.mints }); // after this, no iconUrl is remote
 const text = rankingJson(ranking);
 await writeAtomic(outPath, text);
 await pruneIcons(iconsDir, JSON.parse(text).mints); // after the write, so a crash never leaves the ranking pointing at a deleted icon

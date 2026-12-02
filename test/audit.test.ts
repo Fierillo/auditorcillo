@@ -555,6 +555,22 @@ describe('parsePrevious', () => {
     ] });
   });
 
+  it('keeps the local icon path of a mint, so a run can keep its last good icon, and nothing else a ranking.json could carry in iconUrl', () => {
+    const local = 'icons/0123456789abcdef.png';
+    const text = JSON.stringify({ mints: [
+      { url: 'https://a', history: [], iconUrl: local },
+      { url: 'https://b', history: [], iconUrl: 'https://cdn.example.com/b.png' },
+      { url: 'https://c', history: [], iconUrl: '../../etc/passwd' },
+      { url: 'https://d', history: [], iconUrl: 5 },
+    ] });
+    expect(parsePrevious(text)).toEqual({ mints: [
+      { url: 'https://a', history: [], iconUrl: local },
+      { url: 'https://b', history: [] },
+      { url: 'https://c', history: [] },
+      { url: 'https://d', history: [] },
+    ] });
+  });
+
   it('keeps only mints with a string url and only boolean history entries', () => {
     const text = JSON.stringify({ mints: [null, 5, { url: 3 }, { url: 'https://a', history: [true, 'x', false, null, 1] }, { url: 'https://b', history: 'x' }] });
     expect(parsePrevious(text)).toEqual({ mints: [{ url: 'https://a', history: [true, false] }, { url: 'https://b', history: [] }] });
