@@ -85,7 +85,7 @@ export const MESSAGES = {
     openMintSite: 'Open {name} website',
     closeDialog: 'Close',
     // What's new: only the current dev → master pass. Replace these entries on the next release; do not append.
-    whatsNewTitle: "What's new · v{version}",
+    whatsNewTitle: "What's new · v{changelog}",
     whatsNewSound: 'Cards light up with a synced neon pulse — one of five patterns at random — and a synthesized neon sound when you hover. Clicks play a short digital tick. You can mute the sound from the header.',
     whatsNewLimits: 'Each mint now shows its deposit and withdrawal limits in sats (NUT-04 and NUT-05) on the expanded card and in the mint detail. A mint that pauses withdrawals cannot score above 2 out of 10, and one that pauses deposits cannot score above 5.',
     whatsNewFeeColors: 'Fee flags now use four colors, one for each state: measured, estimated, declared as free (not yet measured with real sats), and not measured. The fees FAQ explains each one.',
@@ -229,7 +229,7 @@ export const MESSAGES = {
     openMintSite: 'Abrir el sitio de {name}',
     closeDialog: 'Cerrar',
     // What's new: only the current dev → master pass. Replace these entries on the next release; do not append.
-    whatsNewTitle: 'Novedades · v{version}',
+    whatsNewTitle: 'Novedades · v{changelog}',
     whatsNewSound: 'Las tarjetas se encienden con un pulso de neón sincronizado — uno de cinco patrones al azar — y un sonido de neón sintetizado al pasar el cursor. Los clics suenan con un tick digital breve. El sonido se puede silenciar desde el encabezado.',
     whatsNewLimits: 'Cada mint ahora muestra sus límites de carga y de retiro en sats (NUT-04 y NUT-05) en la tarjeta ampliada y en el detalle. Un mint que pausa los retiros no puede superar 2 sobre 10, y uno que pausa los depósitos no puede superar 5.',
     whatsNewFeeColors: 'Los flags de comisión usan ahora cuatro colores, uno por estado: medida, estimada, declarada gratis (todavía no medida con sats reales) y sin medir. El FAQ de comisiones explica cada uno.',

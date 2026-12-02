@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { locale, MESSAGES, pickLanguage, translate } from '../site/i18n.js';
 import { SCORE } from '../src/score.ts';
-import { CHANGELOG_KEYS, CHANGELOG_VERSION, feeFaqCaption, feeStates, plainText } from '../site/view.js';
+import { APP_VERSION, CHANGELOG_KEYS, CHANGELOG_VERSION, feeFaqCaption, feeStates, parseLinkedText, plainText } from '../site/view.js';
 
 describe('pickLanguage', () => {
   it('prefers a stored en or es over the browser language', () => {
@@ -90,7 +90,7 @@ describe('MESSAGES', () => {
 
   it('never renders a placeholder left unfilled, in any message or language', () => {
     for (const lang of ['en', 'es'] as const) {
-      for (const key of Object.keys(MESSAGES.en)) expect(translate(MESSAGES, lang, key, { version: CHANGELOG_VERSION }), `${lang}.${key}`).not.toMatch(/\{\w+\}/);
+      for (const key of Object.keys(MESSAGES.en)) expect(translate(MESSAGES, lang, key, { version: APP_VERSION, changelog: CHANGELOG_VERSION }), `${lang}.${key}`).not.toMatch(/\{\w+\}/);
     }
   });
 
@@ -371,10 +371,10 @@ describe('glossary FAQ', () => {
 
 describe('what\'s new', () => {
   it('has a title, a close label and the changelog items in both languages, all non-empty', () => {
-    expect(MESSAGES.en.whatsNewTitle).toBe("What's new · v{version}");
-    expect(MESSAGES.es.whatsNewTitle).toBe('Novedades · v{version}');
-    expect(translate(MESSAGES, 'en', 'whatsNewTitle', { version: CHANGELOG_VERSION })).toBe(`What's new · v${CHANGELOG_VERSION}`);
-    expect(translate(MESSAGES, 'es', 'whatsNewTitle', { version: CHANGELOG_VERSION })).toBe(`Novedades · v${CHANGELOG_VERSION}`);
+    expect(MESSAGES.en.whatsNewTitle).toBe("What's new · v{changelog}");
+    expect(MESSAGES.es.whatsNewTitle).toBe('Novedades · v{changelog}');
+    expect(translate(MESSAGES, 'en', 'whatsNewTitle', { changelog: CHANGELOG_VERSION })).toBe(`What's new · v${CHANGELOG_VERSION}`);
+    expect(translate(MESSAGES, 'es', 'whatsNewTitle', { changelog: CHANGELOG_VERSION })).toBe(`Novedades · v${CHANGELOG_VERSION}`);
     expect(MESSAGES.en.closeDialog).toBe('Close');
     expect(MESSAGES.es.closeDialog).toBe('Cerrar');
     expect(MESSAGES.en).not.toHaveProperty('closeMint');
@@ -384,7 +384,7 @@ describe('what\'s new', () => {
       expect(MESSAGES.en[key].length, `en.${key}`).toBeGreaterThan(0);
       expect(MESSAGES.es[key].length, `es.${key}`).toBeGreaterThan(0);
     }
-    for (const key of ['whatsNewScore', 'whatsNewCards', 'whatsNewFees']) {
+    for (const key of ['whatsNewScore', 'whatsNewCards', 'whatsNewFees', 'whatsNewLimitLinks']) {
       expect(MESSAGES.en).not.toHaveProperty(key);
       expect(MESSAGES.es).not.toHaveProperty(key);
     }
@@ -471,8 +471,8 @@ describe('what\'s new', () => {
     expect(topbar).not.toMatch(/v\d+\.\d+\.\d+/);
     expect(MESSAGES.en.topbarVersion).toBe('v{version}');
     expect(MESSAGES.es.topbarVersion).toBe('v{version}');
-    expect(translate(MESSAGES, 'en', 'topbarVersion', { version: CHANGELOG_VERSION })).toBe(`v${CHANGELOG_VERSION}`);
-    expect(translate(MESSAGES, 'es', 'topbarVersion', { version: CHANGELOG_VERSION })).toBe(`v${CHANGELOG_VERSION}`);
+    expect(translate(MESSAGES, 'en', 'topbarVersion', { version: APP_VERSION })).toBe(`v${APP_VERSION}`);
+    expect(translate(MESSAGES, 'es', 'topbarVersion', { version: APP_VERSION })).toBe(`v${APP_VERSION}`);
   });
 
   it('wires a header button and a shared what\'s-new dialog in index.html, with no hardcoded copy in the list', () => {
@@ -617,10 +617,103 @@ describe('discovered mints', () => {
     }
   });
 
+});
+
   it('mentions the tag in the v0.2.0 notes, and that icons are checked for format and size', () => {
     expect(MESSAGES.en.whatsNewDiscovery).toMatch(/“Discovered”/);
     expect(MESSAGES.es.whatsNewDiscovery).toMatch(/«Descubierto»/);
     expect(MESSAGES.en.whatsNewIcons.toLowerCase()).toMatch(/format and size/);
     expect(MESSAGES.es.whatsNewIcons.toLowerCase()).toMatch(/formato y tamaño/);
+  });
+
+describe('FAQ link tokens in the UI', () => {
+  const html = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
+  const app = readFileSync(new URL('../site/app.js', import.meta.url), 'utf8');
+  const hrefs = { 'faq-limits': '#faq-limits' } as const;
+
+  const markedKeys = (messages: typeof MESSAGES) => {
+    const keys = new Set<string>();
+    for (const lang of ['en', 'es'] as const) {
+      for (const [key, value] of Object.entries(messages[lang])) {
+        if (typeof value === 'string' && parseLinkedText(value).some((part) => part.type === 'link')) keys.add(key);
+      }
+    }
+    return [...keys].sort();
+  };
+
+  /** A minimal DOM so we can assert the real <a href> that appendLinked would produce from a label. */
+  const paint = (text: string, links: Record<string, string>) => {
+    const kids: Array<{ tag?: string; href?: string; text: string }> = [];
+    for (const part of parseLinkedText(text)) {
+      const href = part.type === 'link' ? links[part.id] : undefined;
+      kids.push(href ? { tag: 'a', href, text: part.value } : { text: part.value });
+    }
+    return { text: kids.map((k) => k.text).join(''), links: kids.filter((k) => k.tag === 'a') };
+  };
+
+  it('renders Deposit limit and Withdrawal limit, and the Spanish labels, as links to #faq-limits, never as raw [faq-limits] markers', () => {
+    const cases = [
+      ['en', 'limitMint', 'Deposit limit'],
+      ['en', 'limitMelt', 'Withdrawal limit'],
+      ['es', 'limitMint', 'Límite de carga'],
+      ['es', 'limitMelt', 'Límite de retiro'],
+    ] as const;
+    for (const [lang, key, label] of cases) {
+      const painted = paint(MESSAGES[lang][key], hrefs);
+      expect(painted.text, `${lang}.${key}`).toBe(label);
+      expect(painted.text, `${lang}.${key}`).not.toMatch(/\[faq-/);
+      expect(painted.links, `${lang}.${key}`).toEqual([{ tag: 'a', href: '#faq-limits', text: label }]);
+    }
+    // The card peek, the touch detail and the dialog all build these rows with metaItem / metaItems.
+    const metaItem = app.match(/function metaItem\([\s\S]*?\n\}/)?.[0] ?? '';
+    const metaItems = app.match(/const metaItems =[\s\S]*?\n\};/)?.[0] ?? '';
+    expect(metaItem).toMatch(/appendLinked\(el\('span'\), label, FAQ_HREFS\)/);
+    expect(metaItem).not.toMatch(/el\('span',\s*label\)/);
+    expect(metaItems).toMatch(/appendLinked\(el\('span'\), t\(key\), FAQ_HREFS\)/);
+    expect(metaItems).not.toMatch(/el\('span',\s*t\(key\)\)/);
+  });
+
+  it('never paints a [id]…[/id] i18n string raw: every marked key goes through appendLinked, or through plainText where a link cannot go', () => {
+    const keys = markedKeys(MESSAGES);
+    expect(keys.length).toBeGreaterThan(0);
+    const htmlKeys = new Set([...html.matchAll(/data-i18n="([^"]+)"/g)].map((m) => m[1]));
+    // data-i18n is filled with appendLinked in applyStatic; attributes cannot hold a link.
+    for (const attr of ['data-i18n-aria', 'data-i18n-title', 'data-i18n-placeholder'] as const) {
+      for (const key of [...html.matchAll(new RegExp(`${attr}="([^"]+)"`, 'g'))].map((m) => m[1])) {
+        expect(keys, `${attr}=${key}`).not.toContain(key);
+      }
+    }
+    expect(app).toMatch(/querySelectorAll\('\[data-i18n\]'\)\) appendLinked\(node, t\(node\.dataset\.i18n\), FAQ_HREFS\)/);
+    const calls = (fn: string) => {
+      const found: string[] = [];
+      for (let from = 0; ;) {
+        const at = app.indexOf(`${fn}(`, from);
+        if (at < 0) break;
+        let i = at + fn.length + 1, depth = 1;
+        while (i < app.length && depth) {
+          if (app[i] === '(') depth += 1;
+          else if (app[i] === ')') depth -= 1;
+          i += 1;
+        }
+        found.push(app.slice(at, i));
+        from = i;
+      }
+      return found;
+    };
+    const tKeys = (fn: string) => new Set(calls(fn).flatMap((c) => [...c.matchAll(/\bt\('([^']+)'/g)].map((m) => m[1])));
+    const viaAppendKeys = tKeys('appendLinked');
+    const viaPlainKeys = tKeys('plainText');
+    // Dynamic keys: part columns (t(labelKey)), check summaries (checks.text) and limit labels (t(key)).
+    expect(app).toMatch(/appendLinked\(el\('span'\), t\(labelKey\), FAQ_HREFS\)/);
+    expect(app).toMatch(/plainText\(t\(labelKey\)\)/);
+    expect(app).toMatch(/appendLinked\(el\('span', '', `chip \$\{checks\.tier\}`\), checks\.text, FAQ_HREFS\)/);
+    expect(app).toMatch(/plainText\(checks\.text\)/);
+    expect(app).toMatch(/appendLinked\(el\('span'\), label, FAQ_HREFS\)/);
+    expect(app).toMatch(/appendLinked\(el\('span'\), t\(key\), FAQ_HREFS\)/);
+    const dynamic = new Set(['colAvailability', 'colNuts', 'colKeysets', 'colFees', 'colInfo', 'checksPassed', 'limitMint', 'limitMelt']);
+    const leftovers = keys.filter((key) => !htmlKeys.has(key) && !viaAppendKeys.has(key) && !viaPlainKeys.has(key) && !dynamic.has(key));
+    expect(leftovers, leftovers.join(', ')).toEqual([]);
+    // Changelog items and fee captions are painted with el(..., t(key)), so they must stay free of tokens.
+    for (const key of CHANGELOG_KEYS) expect(keys, key).not.toContain(key);
   });
 });

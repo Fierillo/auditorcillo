@@ -39,6 +39,7 @@ import {
   scoreRing,
   splitChecks,
   toggleExpanded,
+  APP_VERSION,
   CHANGELOG_KEYS,
   CHANGELOG_STORAGE_KEY,
   CHANGELOG_VERSION,
@@ -923,8 +924,11 @@ describe('changelog', () => {
 
   it('lists the versioned what\'s-new items from one set of keys', () => {
     const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-    expect(CHANGELOG_VERSION).toBe(pkg.version);
-    expect(CHANGELOG_VERSION).toMatch(/^\d+\.\d+\.\d+$/);
+    const [major, minor] = pkg.version.split('.');
+    expect(APP_VERSION).toBe(pkg.version);
+    expect(APP_VERSION).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(CHANGELOG_VERSION).toBe(`${major}.${minor}.0`);
+    expect(CHANGELOG_VERSION).toMatch(/^\d+\.\d+\.0$/);
     expect(CHANGELOG_KEYS).toEqual(['whatsNewSound', 'whatsNewLimits', 'whatsNewFeeColors', 'whatsNewDiscovery', 'whatsNewIcons', 'whatsNewFaq']);
   });
 });
