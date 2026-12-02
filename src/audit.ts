@@ -6,6 +6,7 @@ import { SCORE, rank } from './score.ts';
 type PreviousMint = {
   url: string;
   history: boolean[];
+  discovered?: true;
   paidCheckedAt?: string;
   checks?: ProbeResult['checks'];
   incomplete?: true;
@@ -58,6 +59,7 @@ export function parsePrevious(text: string): Previous {
         const entry: PreviousMint = {
           url: m.url,
           history: Array.isArray(m.history) ? m.history.filter((h): h is boolean => typeof h === 'boolean') : [],
+          ...(m.discovered === true ? { discovered: true as const } : {}),
         };
         const paidCheckedAt = typeof m.paidCheckedAt === 'string' && m.paidCheckedAt.length <= 64 && Number.isFinite(Date.parse(m.paidCheckedAt)) ? m.paidCheckedAt : undefined;
         if (paidCheckedAt) {

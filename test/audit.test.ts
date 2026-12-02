@@ -542,6 +542,19 @@ describe('parsePrevious', () => {
     for (const text of ['', '{', 'null', '5', '[]', '{}', '{"mints":5}', '{"mints":"x"}']) expect(parsePrevious(text), text).toEqual({ mints: [] });
   });
 
+  it('keeps the discovered mark only when it is exactly true', () => {
+    const text = JSON.stringify({ mints: [
+      { url: 'https://a', history: [true], discovered: true },
+      { url: 'https://b', history: [true], discovered: false },
+      { url: 'https://c', history: [true], discovered: 'true' },
+    ] });
+    expect(parsePrevious(text)).toEqual({ mints: [
+      { url: 'https://a', history: [true], discovered: true },
+      { url: 'https://b', history: [true] },
+      { url: 'https://c', history: [true] },
+    ] });
+  });
+
   it('keeps only mints with a string url and only boolean history entries', () => {
     const text = JSON.stringify({ mints: [null, 5, { url: 3 }, { url: 'https://a', history: [true, 'x', false, null, 1] }, { url: 'https://b', history: 'x' }] });
     expect(parsePrevious(text)).toEqual({ mints: [{ url: 'https://a', history: [true, false] }, { url: 'https://b', history: [] }] });
