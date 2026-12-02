@@ -828,3 +828,25 @@ describe('probeMint declared fees', () => {
     expect(await probeMint({ url: 'https://down', cycle: false }, deps(clock, new Error('ECONNREFUSED')))).not.toHaveProperty('inputFeePpk');
   });
 });
+
+describe('probeMint limits', () => {
+  it('stores the deposit and withdrawal limits the port read, without paying anything or touching the score of an enabled mint', async () => {
+    const clock = fakeClock();
+    const limits = { mint: { min: 1, max: 500_000 }, melt: { max: 100 } };
+    const withLimits = honestPort(clock, { info: async () => ({ name: 'Test', contact: [], nuts: [4, 5], limits }) });
+    const r = await probeMint({ url: 'https://m', cycle: false }, deps(clock, withLimits));
+    expect(r.limits).toEqual(limits);
+    expect(JSON.parse(JSON.stringify(r)).limits).toEqual(limits);
+    const plain = await probeMint({ url: 'https://m', cycle: false }, deps(clock, honestPort(clock)));
+    expect(plain).not.toHaveProperty('limits');
+    expect(score(r)).toEqual(score({ ...r, limits: undefined }));
+  });
+
+  it('caps the score of a mint whose withdrawals are paused, and leaves the limits out when the mint does not answer', async () => {
+    const clock = fakeClock();
+    const paused = honestPort(clock, { info: async () => ({ name: 'Test', contact: [], nuts: [4, 5], limits: { melt: { disabled: true as const } } }) });
+    const r = await probeMint({ url: 'https://m', cycle: false }, deps(clock, paused));
+    expect(score(r)).toMatchObject({ cap: 2 });
+    expect(await probeMint({ url: 'https://down', cycle: false }, deps(clock, new Error('ECONNREFUSED')))).not.toHaveProperty('limits');
+  });
+});

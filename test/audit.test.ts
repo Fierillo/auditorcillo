@@ -926,3 +926,34 @@ describe('daily paid cycle reuse', () => {
     expect(pMint.score.total).toBeLessThan(hMint.score.total);
   });
 });
+
+describe('audit limits', () => {
+  const now = { t: Date.UTC(2026, 10, 15) };
+  const deps = (port: MintPort): ProbeDeps => ({ port: () => port, now: () => now.t, sleep: async () => {}, amount: 8, payTimeoutMs: 1, mintTimeoutMs: 60_000 });
+  const withLimits = (limits: unknown) => ({ ...reachable(10, now), info: async () => ((now.t += 10), { name: 'm', contact: [], nuts: [4, 5], limits }) }) as unknown as MintPort;
+
+  it('carries the limits into ranking.json and ranks a mint with paused withdrawals below an honest one', async () => {
+    const ports: Record<string, MintPort> = {
+      'https://paused': withLimits({ mint: { min: 1 }, melt: { disabled: true } }),
+      'https://honest': withLimits({ mint: { min: 1, max: 1000 }, melt: {} }),
+    };
+    const out = await audit(Object.keys(ports).map((url) => ({ url, cycle: false })), { ...deps(ports['https://honest']), port: (url) => ports[url] });
+    expect(out.mints.map((m) => m.url)).toEqual(['https://honest', 'https://paused']);
+    expect(out.mints[0]).toMatchObject({ limits: { mint: { min: 1, max: 1000 }, melt: {} } });
+    expect(out.mints[1].score).toMatchObject({ total: 2, cap: 2 });
+    expect(out.mints[0].score).not.toHaveProperty('cap');
+    expect(JSON.parse(rankingJson(out))).toEqual(JSON.parse(JSON.stringify(out)));
+  });
+
+  it('reads an older ranking.json without the field, and a mint with no limits gets none', async () => {
+    const previous = parsePrevious(JSON.stringify({ mints: [{ url: 'https://old', history: [true, true], uptime: 100 }] }));
+    const out = await audit([{ url: 'https://old', cycle: false }], deps(reachable(10, now)), previous);
+    expect(out.mints[0]).not.toHaveProperty('limits');
+    expect(out.mints[0].history).toEqual([true, true, true]);
+  });
+
+  it('adds little to ranking.json: the largest possible limits stay under 400 bytes a mint', () => {
+    const big = { min: Number.MAX_SAFE_INTEGER, max: Number.MAX_SAFE_INTEGER, disabled: true };
+    expect(JSON.stringify({ mint: big, melt: big }, null, 2).length).toBeLessThan(400);
+  });
+});

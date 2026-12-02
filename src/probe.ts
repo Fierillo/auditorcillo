@@ -2,7 +2,7 @@ import { CHECK_NUTS, CYCLE_CHECKS, PUBLIC_CHECKS } from '../site/checks.js';
 import { isFeePpk } from '../site/fees.js';
 import { isHttpsUrl } from '../site/urls.js';
 import { hasPublicHost } from './url.ts';
-import type { CheckResult, Observation } from './score.ts';
+import type { CheckResult, MintLimits, Observation } from './score.ts';
 
 export { CHECK_NUTS, CYCLE_CHECKS, PUBLIC_CHECKS };
 
@@ -12,7 +12,7 @@ export type MintKeysetEntry = { id: string; active: boolean; input_fee_ppk?: unk
 /** The mint operations the auditor needs; src/cashu.ts implements them with cashu-ts. */
 export type MintPort = {
   /** NUT-06 fields come straight from the mint and are untrusted; only `nuts` is already parsed. */
-  info(): Promise<{ name?: unknown; pubkey?: unknown; version?: unknown; description?: unknown; icon_url?: unknown; website?: unknown; urls?: unknown; contact?: unknown; nuts: number[] }>;
+  info(): Promise<{ name?: unknown; pubkey?: unknown; version?: unknown; description?: unknown; icon_url?: unknown; website?: unknown; urls?: unknown; contact?: unknown; nuts: number[]; limits?: MintLimits }>;
   /** GET /v1/keys; `valid` = the id derives from the published keys (NUT-02). */
   keys(): Promise<Array<{ id: string; valid: boolean }>>;
   /** GET /v1/keysets */
@@ -249,6 +249,7 @@ export async function probeMint(target: MintTarget, deps: ProbeDeps): Promise<Pr
   r.name = mintText(info.name);
   r.version = mintText(info.version);
   r.nuts = info.nuts;
+  if (info.limits) r.limits = info.limits;
   const iconUrl = publicHttpsUrl(info.icon_url);
   if (iconUrl) r.iconUrl = iconUrl;
   const inputFeePpk = declaredInputFeePpk(keysets);
