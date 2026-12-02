@@ -5,8 +5,8 @@ import { scorePoints, scoreTotal } from '../site/score.js';
 export const SCORE = {
   /** Fees are shown but weigh 0 until a real withdrawal measures them; then this becomes 35/25/15/15/10. */
   weights: { availability: 40, nuts: 30, keysets: 20, fees: 0, info: 10 },
-  /** Uptime is the share of the last runs a mint answered in (the Action runs every 3 h: 56 runs = 7 days). */
-  historyRuns: 56,
+  /** Uptime is the share of the last runs a mint answered in (the Action runs every 4 h: 42 runs = 7 days). */
+  historyRuns: 42,
   /** Full availability up to `full` ms; it falls linearly to half at `slow` ms and stays there. */
   latencyMs: { full: 300, slow: 3000 },
   /** NUTs whose checks count as keyset consistency; every other check counts as NUT compliance. */

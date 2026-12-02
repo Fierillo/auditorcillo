@@ -578,11 +578,28 @@ describe('isPaidRun', () => {
     expect(isPaidRun(Date.UTC(2026, 10, 24, 12, 17, 0))).toBe(true);
     expect(isPaidRun(Date.UTC(2026, 10, 24, 14, 59, 59, 999))).toBe(true);
     expect(isPaidRun(Date.UTC(2026, 10, 24, 15, 0, 0))).toBe(false);
-    for (const h of [0, 3, 6, 9, 15, 18, 21]) {
+    for (const h of [0, 4, 8, 16, 20]) {
       expect(isPaidRun(Date.UTC(2026, 10, 24, h, 17, 0)), `hour ${h}`).toBe(false);
     }
     expect(isPaidRun(Number.NaN)).toBe(false);
     expect(isPaidRun(Number.POSITIVE_INFINITY)).toBe(false);
+  });
+});
+
+describe('ranking schedule', () => {
+  const cron = rankingWorkflow.match(/- cron: '([^']+)'/)?.[1] ?? '';
+  const [minute, hours] = cron.split(' ');
+  const every = Number(hours.match(/^\*\/(\d+)$/)?.[1]);
+  const slots = Array.from({ length: Math.floor(24 / every) }, (_, i) => i * every);
+
+  it('runs every 4 hours, and the uptime history keeps 7 days of those runs', () => {
+    expect(cron).toBe('17 */4 * * *');
+    expect(SCORE.historyRuns).toBe(7 * slots.length);
+  });
+
+  it('has exactly one slot a day inside the paid window, so the real wallet pays once a day', () => {
+    const paid = slots.filter((h) => isPaidRun(Date.UTC(2026, 10, 24, h, Number(minute), 0)));
+    expect(paid).toEqual([12]);
   });
 });
 

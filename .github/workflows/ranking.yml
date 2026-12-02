@@ -1,10 +1,10 @@
-# Probes the mints in mints.json every 3 hours and commits site/ranking.json, plus mints.json when a mint is newly
+# Probes the mints in mints.json every 4 hours and commits site/ranking.json, plus mints.json when a mint is newly
 # flagged as scam or pending, to master (production); Vercel redeploys the static page. Runs only from master, so a
 # workflow change on dev (preview) never runs with the write token and NWC_URL.
 name: ranking
 on:
   schedule:
-    - cron: '17 */3 * * *'
+    - cron: '17 */4 * * *'
   workflow_dispatch:
 permissions:
   contents: write

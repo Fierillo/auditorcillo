@@ -11,7 +11,7 @@ A public ranking that audits [Cashu](https://cashu.space) mints: it tests what e
 
 ```mermaid
 flowchart LR
-  A[GitHub Action<br>every 3 h] --> B[Tests each mint<br>in mints.json]
+  A[GitHub Action<br>every 4 h] --> B[Tests each mint<br>in mints.json]
   B --> C[Saves site/ranking.json<br>on master]
   C --> D[Vercel publishes<br>the page]
 ```

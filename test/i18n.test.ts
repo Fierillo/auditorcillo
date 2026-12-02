@@ -119,12 +119,12 @@ describe('MESSAGES', () => {
     expect(MESSAGES.es.noTime).toBe('Sin tiempo para pagar en esta corrida');
   });
 
-  it('labels the paid cycle timestamp and documents daily payment vs 3h checks in FAQ and index.html', () => {
+  it('labels the paid cycle timestamp and documents daily payment vs 4h checks in FAQ and index.html', () => {
     expect(MESSAGES.en.paidCheckedAt).toContain('{time}');
     expect(MESSAGES.es.paidCheckedAt).toContain('{time}');
-    expect(MESSAGES.en.faqUpdateA).toMatch(/3 hours/i);
+    expect(MESSAGES.en.faqUpdateA).toMatch(/4 hours/i);
     expect(MESSAGES.en.faqUpdateA).toMatch(/once a day/i);
-    expect(MESSAGES.es.faqUpdateA).toMatch(/3 horas/i);
+    expect(MESSAGES.es.faqUpdateA).toMatch(/4 horas/i);
     expect(MESSAGES.es.faqUpdateA).toMatch(/una vez por d[ií]a/i);
     expect(MESSAGES.en.faqChecksA).toMatch(/once a day/i);
     expect(MESSAGES.es.faqChecksA).toMatch(/una vez por d[ií]a/i);
