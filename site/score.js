@@ -17,7 +17,8 @@ export function scorePoints({ parts, alerts }) {
   return alerts?.length ? 0 : sum(parts);
 }
 
-/** A mint's whole 0–10 score over the weights. */
+/** A mint's whole 0–10 score over the weights, never above its `cap` (a whole ceiling, set when deposits or withdrawals are paused). */
 export function scoreTotal(score, weights) {
-  return scoreTen(scorePoints(score), sum(weights)) ?? 0;
+  const ten = scoreTen(scorePoints(score), sum(weights)) ?? 0;
+  return Number.isInteger(score.cap) && score.cap >= 0 ? Math.min(ten, score.cap) : ten;
 }

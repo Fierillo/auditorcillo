@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { SCORE, feeShare, rank, score, type Observation } from '../src/score.ts';
+import { SCORE, feeShare, pausedCap, rank, score, type Observation } from '../src/score.ts';
 import { scorePoints, scoreTen, scoreTotal } from '../site/score.js';
 
 const fullInfo = { name: true, pubkey: true, version: true, description: true, contact: true };
@@ -243,5 +243,64 @@ describe('scoreTotal and scorePoints', () => {
     expect(scoreTotal({ parts: { availability: 40, nuts: 30, keysets: 20, fees: 0, info: 8 }, alerts: [] }, weights)).toBe(9);
     expect(scoreTotal({ parts: { availability: 40, nuts: 30, keysets: 20, fees: 0, info: 10 }, alerts: ['keysetIds'] }, weights)).toBe(0);
     expect(scoreTotal({ parts: {}, alerts: [] }, weights)).toBe(0);
+  });
+});
+
+describe('paused deposits and withdrawals', () => {
+  const paused = (side: 'mint' | 'melt') => perfect({ limits: { [side]: { disabled: true } } });
+
+  it('caps a mint with paused withdrawals (NUT-05) far below an honest one, but above a cheater', () => {
+    expect(SCORE.pausedCap).toEqual({ mint: 5, melt: 2 });
+    const r = score(paused('melt'));
+    expect(r).toMatchObject({ total: 2, cap: 2, alerts: [] });
+    expect(r.total).toBeLessThan(score(perfect()).total);
+  });
+
+  it('caps a mint with paused deposits (NUT-04) hard, but less than paused withdrawals', () => {
+    expect(score(paused('mint'))).toMatchObject({ total: 5, cap: 5, alerts: [] });
+    expect(score(paused('mint')).total).toBeGreaterThan(score(paused('melt')).total);
+  });
+
+  it('applies the strictest cap when both are paused, and never raises a score that is already lower', () => {
+    expect(score(perfect({ limits: { mint: { disabled: true }, melt: { disabled: true } } }))).toMatchObject({ total: 2, cap: 2 });
+    const weak = perfect({ latencyMs: 4000, info: { ...fullInfo, contact: false, description: false }, limits: { mint: { disabled: true } } });
+    expect(score(weak).total).toBeLessThanOrEqual(score({ ...weak, limits: undefined }).total);
+    expect(score(perfect({ scam: true, limits: { melt: { disabled: true } } }))).toMatchObject({ total: 0, alerts: ['scam'] });
+  });
+
+  it('leaves the limits informative: amounts, enabled methods and a missing field never change the score', () => {
+    const plain = score(perfect());
+    for (const limits of [undefined, {}, { mint: {}, melt: {} }, { mint: { min: 1, max: 500_000 }, melt: { min: 10 } }, { melt: { max: 1 } }]) {
+      expect(score(perfect({ limits })), JSON.stringify(limits)).toEqual(plain);
+      expect(score(perfect({ limits }))).not.toHaveProperty('cap');
+    }
+  });
+
+  it('only reads an exact true, and an offline mint stays at 0 with no cap', () => {
+    expect(pausedCap({ melt: { disabled: 1 as unknown as true } })).toBeUndefined();
+    expect(pausedCap(undefined)).toBeUndefined();
+    expect(pausedCap({ mint: { disabled: true } })).toBe(5);
+    expect(score(perfect({ online: false, latencyMs: null, limits: { melt: { disabled: true } } }))).not.toHaveProperty('cap');
+  });
+
+  it('ranks a paused mint below an honest one even with the same points, and the page recomputes the same cap', () => {
+    const ranked = rank([{ url: 'p', ...paused('melt') }, { url: 'h', ...perfect() }]);
+    expect(ranked.map((r) => r.url)).toEqual(['h', 'p']);
+    const { score: s } = ranked[1];
+    expect(scoreTotal(s, SCORE.weights)).toBe(s.total);
+    expect(scoreTotal({ parts: s.parts, alerts: [] }, SCORE.weights)).toBe(10);
+  });
+});
+
+describe('scoreTotal with a cap', () => {
+  const weights = { availability: 40, nuts: 30, keysets: 20, fees: 0, info: 10 };
+  const full = { availability: 40, nuts: 30, keysets: 20, fees: 0, info: 10 };
+
+  it('never goes above the cap, never raises a lower score, and ignores a missing or invalid cap', () => {
+    expect(scoreTotal({ parts: full, alerts: [], cap: 2 }, weights)).toBe(2);
+    expect(scoreTotal({ parts: { ...full, info: 8 }, alerts: [], cap: 9 }, weights)).toBe(9);
+    expect(scoreTotal({ parts: { ...full, availability: 10 }, alerts: [], cap: 5 }, weights)).toBeLessThanOrEqual(5);
+    expect(scoreTotal({ parts: full, alerts: [] }, weights)).toBe(10);
+    for (const cap of [Number.NaN, '2', -3, 2.5, null]) expect(scoreTotal({ parts: full, alerts: [], cap: cap as number }, weights), String(cap)).toBe(10);
   });
 });
