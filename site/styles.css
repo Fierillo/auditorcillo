@@ -79,10 +79,12 @@ body {
   border: 0;
   background: transparent;
   cursor: pointer;
-  width: 2.75rem;
-  height: 2.75rem;
+  width: var(--topbar-h);
+  height: var(--topbar-h);
   padding: 0;
   color: var(--muted);
+  font: inherit;
+  line-height: 0;
 }
 .whats-new-open:hover,
 .whats-new-open[aria-expanded="true"],
@@ -155,9 +157,11 @@ h1.docked .wordmark { visibility: hidden; }
   border: 0;
   background: transparent;
   cursor: pointer;
-  min-height: 2.75rem;
-  padding: .5rem .15rem;
+  height: var(--topbar-h);
+  padding: 0 .15rem;
   color: var(--muted);
+  font: inherit;
+  line-height: 0;
 }
 .langs button[data-lang="en"] { padding-right: 0; }
 .langs button[data-lang="es"] { padding-left: 0; }
@@ -204,6 +208,7 @@ h1.docked .wordmark { visibility: hidden; }
   font-size: .72rem;
   font-weight: 700;
   letter-spacing: .05em;
+  line-height: 1;
   padding: 0 .15rem;
 }
 .toolbar {

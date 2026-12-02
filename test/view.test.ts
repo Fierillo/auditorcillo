@@ -702,6 +702,24 @@ describe('dialog and chip layout', () => {
   });
 });
 
+describe('topbar actions', () => {
+  const css = readFileSync(new URL('../site/styles.css', import.meta.url), 'utf8');
+  const rule = (pattern: RegExp) => css.match(pattern)?.[0] ?? '';
+
+  it('centers the note, the sound icon and the language switch on one flex axis, without a typographic strut or a magic offset', () => {
+    expect(rule(/\.topbar-actions \{[^}]*\}/)).toMatch(/align-items:\s*center/);
+    const icons = rule(/\.whats-new-open,\s*\.sound-toggle \{[^}]*\}/);
+    expect(icons).toMatch(/line-height:\s*0/);
+    expect(icons).toMatch(/font:\s*inherit/);
+    expect(icons).toMatch(/height:\s*var\(--topbar-h\)/);
+    expect(icons).not.toMatch(/translateY|margin-top/);
+    const langs = rule(/\.langs button \{[^}]*\}/);
+    expect(langs).toMatch(/height:\s*var\(--topbar-h\)/);
+    expect(langs).toMatch(/line-height:\s*0/);
+    expect(rule(/\.langs span \{[^}]*\}/)).toMatch(/line-height:\s*1/);
+  });
+});
+
 describe('touch accordion', () => {
   const css = readFileSync(new URL('../site/styles.css', import.meta.url), 'utf8');
 
