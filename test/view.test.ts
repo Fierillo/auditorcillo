@@ -680,6 +680,18 @@ describe('dialog and chip layout', () => {
     expect(rule('.site-dialog-panel')).not.toMatch(/overflow|max-height/);
   });
 
+  it('uses a thin, dark scrollbar that matches the palette, in Firefox and WebKit', () => {
+    const dialog = rule('.site-dialog');
+    expect(dialog).toMatch(/scrollbar-width:\s*thin/);
+    expect(dialog).toMatch(/scrollbar-color:\s*var\(--line\)\s*transparent/);
+    const webkit = rule('.site-dialog::-webkit-scrollbar');
+    expect(webkit).toMatch(/width:\s*[2-8]px/);
+    expect(css).toMatch(/\.site-dialog::-webkit-scrollbar-track \{[^}]*background:\s*transparent/);
+    expect(css).toMatch(/\.site-dialog::-webkit-scrollbar-thumb \{[^}]*background:\s*var\(--line\)/);
+    expect(rule('.site-dialog-close')).toMatch(/position:\s*sticky/);
+    expect(rule('.site-dialog-close')).toMatch(/top:\s*0/);
+  });
+
   it('shares surface, backdrop, close button and scroll lock between the mint and what\'s-new dialogs', () => {
     const html = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
     expect(html).toMatch(/<dialog id="mint-dialog" class="[^"]*\bsite-dialog\b[^"]*\bmint-dialog\b/);

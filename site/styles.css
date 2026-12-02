@@ -650,6 +650,16 @@ a.faq-link:hover { color: var(--accent); }
   scrollbar-color: var(--line) transparent;
   color: var(--text);
 }
+.site-dialog::-webkit-scrollbar {
+  width: 6px;
+}
+.site-dialog::-webkit-scrollbar-track {
+  background: transparent;
+}
+.site-dialog::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: 999px;
+}
 .mint-dialog {
   border-color: var(--card-tone);
   box-shadow: var(--shadow), 0 0 24px color-mix(in srgb, var(--card-tone) 30%, transparent);
