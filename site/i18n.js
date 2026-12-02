@@ -1,6 +1,7 @@
 export const MESSAGES = {
   en: {
     title: 'Auditorcillo · Cashu mint ranking',
+    topbarVersion: 'v{version}',
     heading: 'Auditorcillo',
     intro: 'Ranking of [faq-cashu]Cashu[/faq-cashu] [faq-cashu]mints[/faq-cashu] by observed behaviour, not by what they announce.',
     language: 'Language',
@@ -139,6 +140,7 @@ export const MESSAGES = {
   },
   es: {
     title: 'Auditorcillo · ranking de mints Cashu',
+    topbarVersion: 'v{version}',
     heading: 'Auditorcillo',
     intro: 'Ranking de [faq-cashu]mints[/faq-cashu] [faq-cashu]Cashu[/faq-cashu] según lo que se observa al probarlos, no según lo que anuncian.',
     language: 'Idioma',

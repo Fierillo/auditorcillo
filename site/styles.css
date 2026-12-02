@@ -46,7 +46,7 @@ body {
 .topbar-inner {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  position: relative;
   gap: .5rem;
   max-width: var(--page-w);
   margin: 0 auto;
@@ -65,10 +65,25 @@ body {
   height: 1.75rem;
   width: calc(1.75rem * 5758.95 / 1064.54);
 }
+.topbar-version {
+  display: inline-flex;
+  align-items: center;
+  height: var(--topbar-h);
+  margin: 0;
+  color: var(--muted);
+  font: 0.7rem/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+.topbar:not(.docked) .topbar-version {
+  position: absolute;
+  left: max(1rem, env(safe-area-inset-left, 0px));
+}
 .topbar-actions {
   display: flex;
   align-items: center;
   gap: .15rem;
+  margin-left: auto;
 }
 .whats-new-open,
 .sound-toggle {

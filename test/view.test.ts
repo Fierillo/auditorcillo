@@ -718,6 +718,19 @@ describe('topbar actions', () => {
     expect(langs).toMatch(/line-height:\s*0/);
     expect(rule(/\.langs span \{[^}]*\}/)).toMatch(/line-height:\s*1/);
   });
+
+  it('keeps a subtle version on the left, aligned to the bar height, without pushing the actions off their side', () => {
+    const version = rule(/\.topbar-version \{[^}]*\}/);
+    expect(version).toMatch(/color:\s*var\(--muted\)/);
+    expect(version).toMatch(/monospace/);
+    expect(version).toMatch(/height:\s*var\(--topbar-h\)/);
+    expect(version).toMatch(/align-items:\s*center/);
+    expect(version).toMatch(/font(?:-size)?:\s*0\.[67]rem/);
+    expect(rule(/\.topbar-actions \{[^}]*\}/)).toMatch(/margin-left:\s*auto/);
+    // While the wordmark is away, the version sits on the left over the reserved mark, so the docked logo does not jump.
+    expect(rule(/\.topbar:not\(\.docked\) \.topbar-version \{[^}]*\}/)).toMatch(/position:\s*absolute/);
+    expect(rule(/\.topbar-inner \{[^}]*\}/)).toMatch(/position:\s*relative/);
+  });
 });
 
 describe('touch accordion', () => {

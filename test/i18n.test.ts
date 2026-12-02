@@ -432,6 +432,19 @@ describe('what\'s new', () => {
     expect(MESSAGES.es.whatsNewDiscovery.toLowerCase()).toMatch(/nunca.*sats/);
   });
 
+  it('renders the site version in the left of the topbar from CHANGELOG_VERSION, with no hardcoded v0.2.0 in the markup', () => {
+    const html = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
+    const topbar = html.slice(html.indexOf('class="topbar"'), html.indexOf('class="page"'));
+    expect(topbar).toMatch(/class="topbar-version"[^>]*data-i18n="topbarVersion"/);
+    expect(topbar.indexOf('topbar-version')).toBeGreaterThan(topbar.indexOf('topbar-mark'));
+    expect(topbar.indexOf('topbar-version')).toBeLessThan(topbar.indexOf('topbar-actions'));
+    expect(topbar).not.toMatch(/v\d+\.\d+\.\d+/);
+    expect(MESSAGES.en.topbarVersion).toBe('v{version}');
+    expect(MESSAGES.es.topbarVersion).toBe('v{version}');
+    expect(translate(MESSAGES, 'en', 'topbarVersion', { version: CHANGELOG_VERSION })).toBe(`v${CHANGELOG_VERSION}`);
+    expect(translate(MESSAGES, 'es', 'topbarVersion', { version: CHANGELOG_VERSION })).toBe(`v${CHANGELOG_VERSION}`);
+  });
+
   it('wires a header button and a shared what\'s-new dialog in index.html, with no hardcoded copy in the list', () => {
     const html = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
     expect(html).toMatch(/<button type="button" class="whats-new-open" id="whats-new-open"[^>]*data-i18n-aria="whatsNewTitle"[^>]*data-i18n-title="whatsNewTitle"/);
