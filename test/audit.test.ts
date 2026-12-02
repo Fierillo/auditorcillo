@@ -2,7 +2,8 @@ import { execFileSync } from 'node:child_process';
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it, onTestFinished } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { CYCLE_CHECKS } from '../site/checks.js';
 import { audit, concurrency, flaggedMintsJson, isPaidRun, MAX_PAYMENT_CONCURRENCY, MINT_TIMEOUT_MS, parsePrevious, PAY_TIMEOUT_MS, rankingJson, RANKING_MAX_BYTES, RUN_BUDGET_MS, writeAtomic } from '../src/audit.ts';
 import { NotPaid, type MintPort, type ProbeDeps } from '../src/probe.ts';
 import { SCORE } from '../src/score.ts';
@@ -79,6 +80,19 @@ describe('audit', () => {
     expect(out.mints.map((m) => m.url).sort()).toEqual(['', 'https://first', 'https://second']);
     expect(out.mints.find((m) => m.url === '')).toMatchObject({ online: false, error: 'invalid mint entry', checks: {} });
     expect(out.mints.find((m) => m.url === 'https://second')).toMatchObject({ online: true });
+  });
+
+  it('drops the lowest ranked discovered mints, never curated ones, until the ranking fits the size cap', () => {
+    const bulk = (url: string, discovered?: true) => ({ url, error: 'x'.repeat(RANKING_MAX_BYTES / 3), ...(discovered ? { discovered } : {}) });
+    const ranking = { generatedAt: 't', mints: [bulk('https://a'), bulk('https://b', true), bulk('https://c', true), bulk('https://d', true)] };
+    const kept = (JSON.parse(rankingJson(ranking)) as { mints: Array<{ url: string }> }).mints.map((m) => m.url);
+    expect(kept).toEqual(['https://a', 'https://b']);
+    expect(ranking.mints).toHaveLength(4);
+  });
+
+  it('still refuses a ranking that only curated mints make too large', () => {
+    const bulk: { url: string; error: string; discovered?: true } = { url: 'https://a', error: 'x'.repeat(RANKING_MAX_BYTES) };
+    expect(() => rankingJson({ mints: [bulk, { url: 'https://b', discovered: true }] })).toThrow(/ranking\.json is \d+ bytes, exceeds /);
   });
 
   it('refuses to serialize a ranking larger than the size cap', () => {
@@ -446,7 +460,7 @@ describe('flaggedMintsJson', () => {
   });
 
   it('is committed by the ranking workflow next to ranking.json', () => {
-    expect(rankingWorkflow).toMatch(/git add site\/ranking\.json mints\.json/);
+    expect(rankingWorkflow).toMatch(/git add -A site\/ranking\.json mints\.json site\/icons/);
   });
 
   it('runs only from master, the production branch, so the plain checkout already is master', () => {
@@ -468,11 +482,12 @@ describe('flaggedMintsJson', () => {
       onTestFinished(() => rm(dir, { recursive: true, force: true }));
       git(dir, 'init', '-q', '--bare', '-b', 'master', 'origin.git');
       git(dir, 'clone', '-q', 'origin.git', 'seed');
-      await mkdir(join(dir, 'seed', 'site'));
+      await mkdir(join(dir, 'seed', 'site', 'icons'), { recursive: true });
+      await writeFile(join(dir, 'seed', 'site', 'icons', 'old.png'), 'old\n');
       await writeFile(join(dir, 'seed', 'mints.json'), '[]\n');
       await writeFile(join(dir, 'seed', 'README.md'), 'r\n');
       await writeFile(join(dir, 'seed', 'site', 'ranking.json'), '{}\n');
-      git(join(dir, 'seed'), 'add', 'mints.json', 'README.md', 'site/ranking.json');
+      git(join(dir, 'seed'), 'add', 'mints.json', 'README.md', 'site/ranking.json', 'site/icons/old.png');
       git(join(dir, 'seed'), 'commit', '-qm', 'seed');
       git(join(dir, 'seed'), 'push', '-q', 'origin', 'HEAD:master');
       git(dir, 'clone', '-q', '-b', 'master', 'origin.git', 'other');
@@ -498,6 +513,21 @@ describe('flaggedMintsJson', () => {
       expect(master()).toBe('chore: update mint ranking\nother\nseed');
     });
 
+    it('commits new icons and the deletion of orphaned ones with the ranking', async () => {
+      const { runner, run, master } = await setup('README.md');
+      await rm(join(runner, 'site', 'icons', 'old.png'));
+      await writeFile(join(runner, 'site', 'icons', '0123456789abcdef.png'), 'new\n');
+      expect(run()).toBe(0);
+      expect(master()).toContain('chore: update mint ranking');
+      expect(git(runner, 'ls-tree', '-r', '--name-only', 'origin/master', 'site/icons')).toBe('site/icons/0123456789abcdef.png');
+    });
+
+    it('still commits the ranking when the probe crashed before the icons folder existed', async () => {
+      const { runner, run } = await setup('README.md');
+      await rm(join(runner, 'site', 'icons'), { recursive: true });
+      expect(run()).toBe(0);
+    });
+
     it('fails without pushing when master changed the same file', async () => {
       const { runner, run, master } = await setup('site/ranking.json');
       expect(run()).toBe(1);
@@ -510,6 +540,35 @@ describe('flaggedMintsJson', () => {
 describe('parsePrevious', () => {
   it('turns an unreadable or unexpected previous ranking into an empty one', () => {
     for (const text of ['', '{', 'null', '5', '[]', '{}', '{"mints":5}', '{"mints":"x"}']) expect(parsePrevious(text), text).toEqual({ mints: [] });
+  });
+
+  it('keeps the discovered mark only when it is exactly true', () => {
+    const text = JSON.stringify({ mints: [
+      { url: 'https://a', history: [true], discovered: true },
+      { url: 'https://b', history: [true], discovered: false },
+      { url: 'https://c', history: [true], discovered: 'true' },
+    ] });
+    expect(parsePrevious(text)).toEqual({ mints: [
+      { url: 'https://a', history: [true], discovered: true },
+      { url: 'https://b', history: [true] },
+      { url: 'https://c', history: [true] },
+    ] });
+  });
+
+  it('keeps the local icon path of a mint, so a run can keep its last good icon, and nothing else a ranking.json could carry in iconUrl', () => {
+    const local = 'icons/0123456789abcdef.png';
+    const text = JSON.stringify({ mints: [
+      { url: 'https://a', history: [], iconUrl: local },
+      { url: 'https://b', history: [], iconUrl: 'https://cdn.example.com/b.png' },
+      { url: 'https://c', history: [], iconUrl: '../../etc/passwd' },
+      { url: 'https://d', history: [], iconUrl: 5 },
+    ] });
+    expect(parsePrevious(text)).toEqual({ mints: [
+      { url: 'https://a', history: [], iconUrl: local },
+      { url: 'https://b', history: [] },
+      { url: 'https://c', history: [] },
+      { url: 'https://d', history: [] },
+    ] });
   });
 
   it('keeps only mints with a string url and only boolean history entries', () => {
@@ -578,11 +637,28 @@ describe('isPaidRun', () => {
     expect(isPaidRun(Date.UTC(2026, 10, 24, 12, 17, 0))).toBe(true);
     expect(isPaidRun(Date.UTC(2026, 10, 24, 14, 59, 59, 999))).toBe(true);
     expect(isPaidRun(Date.UTC(2026, 10, 24, 15, 0, 0))).toBe(false);
-    for (const h of [0, 3, 6, 9, 15, 18, 21]) {
+    for (const h of [0, 4, 8, 16, 20]) {
       expect(isPaidRun(Date.UTC(2026, 10, 24, h, 17, 0)), `hour ${h}`).toBe(false);
     }
     expect(isPaidRun(Number.NaN)).toBe(false);
     expect(isPaidRun(Number.POSITIVE_INFINITY)).toBe(false);
+  });
+});
+
+describe('ranking schedule', () => {
+  const cron = rankingWorkflow.match(/- cron: '([^']+)'/)?.[1] ?? '';
+  const [minute, hours] = cron.split(' ');
+  const every = Number(hours.match(/^\*\/(\d+)$/)?.[1]);
+  const slots = Array.from({ length: Math.floor(24 / every) }, (_, i) => i * every);
+
+  it('runs every 4 hours, and the uptime history keeps 7 days of those runs', () => {
+    expect(cron).toBe('17 */4 * * *');
+    expect(SCORE.historyRuns).toBe(7 * slots.length);
+  });
+
+  it('has exactly one slot a day inside the paid window, so the real wallet pays once a day', () => {
+    const paid = slots.filter((h) => isPaidRun(Date.UTC(2026, 10, 24, h, Number(minute), 0)));
+    expect(paid).toEqual([12]);
   });
 });
 
@@ -924,5 +1000,99 @@ describe('daily paid cycle reuse', () => {
     expect(pMint.pending).toBe(true);
     expect(pMint.notMeasured).toBeUndefined();
     expect(pMint.score.total).toBeLessThan(hMint.score.total);
+  });
+});
+
+describe('audit limits', () => {
+  const now = { t: Date.UTC(2026, 10, 15) };
+  const deps = (port: MintPort): ProbeDeps => ({ port: () => port, now: () => now.t, sleep: async () => {}, amount: 8, payTimeoutMs: 1, mintTimeoutMs: 60_000 });
+  const withLimits = (limits: unknown) => ({ ...reachable(10, now), info: async () => ((now.t += 10), { name: 'm', contact: [], nuts: [4, 5], limits }) }) as unknown as MintPort;
+
+  it('carries the limits into ranking.json and ranks a mint with paused withdrawals below an honest one', async () => {
+    const ports: Record<string, MintPort> = {
+      'https://paused': withLimits({ mint: { min: 1 }, melt: { disabled: true } }),
+      'https://honest': withLimits({ mint: { min: 1, max: 1000 }, melt: {} }),
+    };
+    const out = await audit(Object.keys(ports).map((url) => ({ url, cycle: false })), { ...deps(ports['https://honest']), port: (url) => ports[url] });
+    expect(out.mints.map((m) => m.url)).toEqual(['https://honest', 'https://paused']);
+    expect(out.mints[0]).toMatchObject({ limits: { mint: { min: 1, max: 1000 }, melt: {} } });
+    expect(out.mints[1].score).toMatchObject({ total: 2, cap: 2 });
+    expect(out.mints[0].score).not.toHaveProperty('cap');
+    expect(JSON.parse(rankingJson(out))).toEqual(JSON.parse(JSON.stringify(out)));
+  });
+
+  it('reads an older ranking.json without the field, and a mint with no limits gets none', async () => {
+    const previous = parsePrevious(JSON.stringify({ mints: [{ url: 'https://old', history: [true, true], uptime: 100 }] }));
+    const out = await audit([{ url: 'https://old', cycle: false }], deps(reachable(10, now)), previous);
+    expect(out.mints[0]).not.toHaveProperty('limits');
+    expect(out.mints[0].history).toEqual([true, true, true]);
+  });
+
+  it('adds little to ranking.json: the largest possible limits stay under 400 bytes a mint', () => {
+    const big = { min: Number.MAX_SAFE_INTEGER, max: Number.MAX_SAFE_INTEGER, disabled: true };
+    expect(JSON.stringify({ mint: big, melt: big }, null, 2).length).toBeLessThan(400);
+  });
+});
+
+describe('audit with discovered mints', () => {
+  const now = { t: Date.UTC(2026, 10, 15) };
+  const w = () => ({ payInvoice: vi.fn(async () => {}), makeInvoice: vi.fn(async () => 'lnbc40n') });
+  /** An honest mint with the whole cycle, so a real wallet would be asked to pay it. */
+  const payer = (): MintPort => {
+    let swapped = false;
+    return {
+      ...reachable(10, now),
+      createMintQuote: async () => ({ quote: 'q', request: 'lnbc80n' }),
+      isMintQuotePaid: async () => true,
+      mint: async () => ({ proofs: ['p'], dleqValid: true }),
+      swap: async () => {
+        if (swapped) throw new Error('Token already spent.');
+        swapped = true;
+        return ['f'];
+      },
+      melt: async (_invoice: string, proofs: unknown[]) => ({ paid: true, inputs: proofs }),
+      allSpent: async () => true,
+    } as unknown as MintPort;
+  };
+  const run = (targets: unknown[], ports: Record<string, MintPort>, wallet: ProbeDeps['wallet'], previous?: ReturnType<typeof parsePrevious>) =>
+    audit(targets, { port: (url) => ports[url], now: () => now.t, sleep: async () => {}, amount: 8, payTimeoutMs: 1, mintTimeoutMs: 60_000, wallet }, previous);
+
+  it('pays only the curated mint: a discovered one never reaches the wallet, whatever order they come in', async () => {
+    const wallet = w();
+    const ports = { 'https://curated': payer(), 'https://found': payer() };
+    const out = await run([{ url: 'https://found', cycle: false, discovered: true }, { url: 'https://curated', cycle: false }], ports, wallet);
+    const found = out.mints.find((m) => m.url === 'https://found');
+    expect(found).toMatchObject({ discovered: true, online: true });
+    expect(Object.keys(found!.checks).some((name) => Object.hasOwn(CYCLE_CHECKS, name))).toBe(false);
+    expect(out.mints.find((m) => m.url === 'https://curated')).not.toHaveProperty('discovered');
+    expect(wallet.payInvoice).toHaveBeenCalledTimes(1); // the curated mint only
+    const onlyFound = w();
+    await run([{ url: 'https://found', cycle: false, discovered: true }], { 'https://found': payer() }, onlyFound);
+    expect(onlyFound.payInvoice).not.toHaveBeenCalled();
+    expect(onlyFound.makeInvoice).not.toHaveBeenCalled();
+  });
+
+  it('leaves out a discovered mint that never answered, and keeps one already ranked with its history', async () => {
+    const down = { info: async () => Promise.reject(new Error('ENOTFOUND')) } as unknown as MintPort;
+    const ports = { 'https://dead': down, 'https://seen': down, 'https://curated-down': down };
+    const previous = parsePrevious(JSON.stringify({ mints: [{ url: 'https://seen', history: [true, true] }] }));
+    const out = await run(
+      [{ url: 'https://dead', cycle: false, discovered: true }, { url: 'https://seen', cycle: false, discovered: true }, { url: 'https://curated-down', cycle: false }],
+      ports, undefined, previous,
+    );
+    expect(out.mints.map((m) => m.url).sort()).toEqual(['https://curated-down', 'https://seen']);
+    expect(out.mints.find((m) => m.url === 'https://seen')?.history).toEqual([true, true, false]);
+  });
+
+  it('does not reuse an old paid cycle for a discovered mint', async () => {
+    const previous = parsePrevious(JSON.stringify({ mints: [{ url: 'https://found', history: [true], paidCheckedAt: '2026-11-01T00:00:00.000Z', checks: { minted: { nut: 4, ok: true } } }] }));
+    const out = await run([{ url: 'https://found', cycle: false, discovered: true }], { 'https://found': reachable(10, now) }, undefined, previous);
+    expect(out.mints[0].paidCheckedAt).toBeUndefined();
+    expect(out.mints[0].checks).not.toHaveProperty('minted');
+  });
+
+  it('never writes a discovered mint into mints.json, whose flags only cover the curated list', () => {
+    const curated = [{ url: 'https://curated', cycle: false }];
+    expect(flaggedMintsJson(curated, [{ url: 'https://curated', pending: true }])).not.toContain('found');
   });
 });

@@ -5,8 +5,8 @@ import { scorePoints, scoreTotal } from '../site/score.js';
 export const SCORE = {
   /** Fees are shown but weigh 0 until a real withdrawal measures them; then this becomes 35/25/15/15/10. */
   weights: { availability: 40, nuts: 30, keysets: 20, fees: 0, info: 10 },
-  /** Uptime is the share of the last runs a mint answered in (the Action runs every 3 h: 56 runs = 7 days). */
-  historyRuns: 56,
+  /** Uptime is the share of the last runs a mint answered in (the Action runs every 4 h: 42 runs = 7 days). */
+  historyRuns: 42,
   /** Full availability up to `full` ms; it falls linearly to half at `slow` ms and stays there. */
   latencyMs: { full: 300, slow: 3000 },
   /** NUTs whose checks count as keyset consistency; every other check counts as NUT compliance. */
@@ -15,10 +15,15 @@ export const SCORE = {
   fees: { zeroPct: 5 },
   /** Failing any of these, or never reaching one in an incomplete probe, means the mint cheats or can't be trusted: score 0 and an alert. */
   critical: ['keysetIds', 'doubleSpendRejected'],
+  /** Highest whole score of a mint that declares deposits (NUT-04) or withdrawals (NUT-05) paused; both paused takes the lower. Not a cheater (0): the mint is honest but unusable. */
+  pausedCap: { mint: 5, melt: 2 },
 } as const;
 
 export type Part = keyof typeof SCORE.weights;
 export type CheckResult = { nut: number; ok: boolean; cycle?: true };
+/** What a mint declares for one side (deposits NUT-04, withdrawals NUT-05) of sat bolt11: amounts are informational, `disabled` caps the score. */
+export type MintLimit = { min?: number; max?: number; disabled?: true };
+export type MintLimits = { mint?: MintLimit; melt?: MintLimit };
 export type Observation = {
   online: boolean;
   /** Whether the mint answered in each recent run, newest last; missing = this run only. */
@@ -37,11 +42,13 @@ export type Observation = {
   scam?: boolean;
   /** A payment may exist and the cycle never ended in the melt: never scores above an honest mint. */
   pending?: boolean;
-  /** What the mint kept, in % of a real withdrawal (load 100 sats, withdraw them, count what is missing); input fees included. */
+  /** What the mint kept, as a percentage of a real withdrawal; input fees included. */
   fees?: { keptPct: number };
+  /** Deposit and withdrawal limits read from /v1/info; missing when the mint declares none for sat bolt11. */
+  limits?: MintLimits;
 };
-/** `total` is the whole 0–10 score (see site/score.js); `parts` keep the exact points behind it. */
-export type Score = { total: number; parts: Record<Part, number>; alerts: string[] };
+/** `total` is the whole 0–10 score (see site/score.js); `parts` keep the exact points behind it; `cap` is the ceiling that held it down, if any. */
+export type Score = { total: number; parts: Record<Part, number>; alerts: string[]; cap?: number };
 
 const share = (oks: boolean[]) => (oks.length ? oks.filter(Boolean).length / oks.length : 0);
 
@@ -50,6 +57,15 @@ export function feeShare(fees: Observation['fees']): number {
   const kept = fees?.keptPct;
   if (!isKeptPct(kept)) return 0;
   return Math.max(0, 1 - kept / SCORE.fees.zeroPct);
+}
+
+/** The ceiling for paused deposits or withdrawals (the strictest when both), or undefined when neither is paused. Only an exact `true` counts. */
+export function pausedCap(limits: MintLimits | undefined): number | undefined {
+  const caps = [
+    ...(limits?.mint?.disabled === true ? [SCORE.pausedCap.mint] : []),
+    ...(limits?.melt?.disabled === true ? [SCORE.pausedCap.melt] : []),
+  ];
+  return caps.length ? Math.min(...caps) : undefined;
 }
 
 export function score(o: Observation): Score {
@@ -86,7 +102,8 @@ export function score(o: Observation): Score {
     ...(o.scam ? ['scam'] : []),
     ...critical.filter((name) => o.checks[name]?.ok === false || (o.incomplete && !o.checks[name])),
   ];
-  return { total: scoreTotal({ parts, alerts }, weights), parts, alerts };
+  const cap = o.online ? pausedCap(o.limits) : undefined;
+  return { total: scoreTotal({ parts, alerts, cap }, weights), parts, alerts, ...(cap === undefined ? {} : { cap }) };
 }
 
 /** Best first: whole score, then exact points, then lower latency; a full tie keeps the list order (stable sort). */

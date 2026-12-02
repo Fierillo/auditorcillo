@@ -3,7 +3,9 @@ import {
   checkSummary,
   checkTier,
   CHANGELOG_KEYS,
+  CHANGELOG_VERSION,
   feeStates,
+  feeFaqCaption,
   feeFlag,
   feeView,
   formatBuenosAiresTime,
@@ -16,6 +18,7 @@ import {
   isDialogBackdrop,
   isHighlightedRank,
   isScoredPart,
+  metaFacts,
   LIT_BY_FOCUS,
   markChangelogSeen,
   matchesMint,
@@ -27,7 +30,6 @@ import {
   partCell,
   pickIgnite,
   plainText,
-  runFacts,
   scoreRing,
   scoreTier,
   shouldShowChangelog,
@@ -35,7 +37,14 @@ import {
   toggleExpanded,
 } from './view.js';
 import { scoreTen, scoreTotal } from './score.js';
-import { isHttpsUrl } from './urls.js';
+import { isHttpsUrl, isLocalIcon } from './urls.js';
+import {
+  createIgnitePlayer,
+  isSoundClickTarget,
+  openAudioContext,
+  readSoundMuted,
+  writeSoundMuted,
+} from './sound.js';
 
 const STORAGE_KEY = 'auditorcillo-lang';
 const CREATION_BLOCK = { height: 976083, hash: '000000000000000000020655834cd975ec2b84b30a0e9c0fc95c93fd189e8161' };
@@ -50,6 +59,10 @@ const FAQ_HREFS = {
   'faq-score': '#faq-score',
   'faq-fees': '#faq-fees',
   'faq-cashu': '#faq-cashu',
+  'faq-nuts': '#faq-nuts',
+  'faq-keyset': '#faq-keyset',
+  'faq-limits': '#faq-limits',
+  'faq-discovered': '#faq-discovered',
   'faq-checks': '#faq-checks',
   'faq-update': '#faq-update',
   'faq-fraud': '#faq-fraud',
@@ -124,7 +137,7 @@ let expanded = new Set();
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const hoverCapable = window.matchMedia(HOVER_MEDIA);
 
-const t = (key, vars) => translate(MESSAGES, lang, key, vars);
+const t = (key, vars) => translate(MESSAGES, lang, key, { version: CHANGELOG_VERSION, ...vars });
 const checkLabel = (name) => {
   const key = 'check_' + name;
   const label = t(key);
@@ -134,11 +147,12 @@ const checkLabel = (name) => {
 function applyStatic() {
   document.documentElement.lang = lang;
   document.title = t('title');
-  for (const node of document.querySelectorAll('[data-i18n]')) node.textContent = t(node.dataset.i18n);
+  for (const node of document.querySelectorAll('[data-i18n]')) appendLinked(node, t(node.dataset.i18n), FAQ_HREFS);
   for (const node of document.querySelectorAll('[data-i18n-aria]')) node.setAttribute('aria-label', t(node.dataset.i18nAria));
   for (const node of document.querySelectorAll('[data-i18n-title]')) node.setAttribute('title', t(node.dataset.i18nTitle));
   for (const node of document.querySelectorAll('[data-i18n-placeholder]')) node.setAttribute('placeholder', t(node.dataset.i18nPlaceholder));
   fillWhatsNew();
+  applySoundButton();
   for (const btn of document.querySelectorAll('[data-lang]')) btn.setAttribute('aria-pressed', String(btn.dataset.lang === lang));
   const intro = document.querySelector('.tagline');
   if (intro) appendLinked(intro, t('intro'), FAQ_HREFS);
@@ -160,20 +174,21 @@ function fillWhatsNew() {
   list.replaceChildren(...CHANGELOG_KEYS.map((key) => el('li', t(key))));
 }
 
-/** The fees FAQ lists the very texts a card shows, each with what it means. */
+/** The fees FAQ lists each state's tag, what it means, and a card-text sample when there is one. */
 function fillFeeStates() {
   const list = document.getElementById('faq-fees-states');
   if (!list) return;
-  list.replaceChildren(...feeStates(lang).map(({ key, vars }) => {
+  list.replaceChildren(...feeStates(lang).map((state) => {
+    const flag = feeFlag(state);
     const item = el('li');
-    item.append(el('strong', t(key, vars)), document.createTextNode(`: ${t(`${key}Faq`)}`));
+    item.append(el('span', t(flag.key), `chip ${flag.tier}`), document.createTextNode(feeFaqCaption(state, t)));
     return item;
   }));
 }
 
 function fillScoreFaq() {
   const node = document.getElementById('faq-score-a');
-  if (node && ranking) node.textContent = t('faqScoreA', ranking.weights);
+  if (node && ranking) appendLinked(node, t('faqScoreA', ranking.weights), FAQ_HREFS);
 }
 
 /** A whole 0–10 score as «n/10», or a dash when there is none. */
@@ -182,11 +197,11 @@ const displayTen = (value) => (value == null ? '—' : t('scoreOutOfTen', { scor
 /** The mint's display name: its declared name, or its URL. */
 const mintName = (m) => m.name || m.url;
 
-/** The mint's logo, or its initials when it has no safe https icon or the icon fails to load. */
+/** The mint's logo, or its initials when it has no local icon or the icon fails to load. */
 function portrait(m) {
   const fallback = el('div', mintInitials(m.name, m.url), 'score-logo-img-fallback');
   fallback.setAttribute('aria-hidden', 'true');
-  if (!isHttpsUrl(m.iconUrl)) return fallback;
+  if (!isLocalIcon(m.iconUrl)) return fallback;
   const img = document.createElement('img');
   img.className = 'score-logo-img';
   img.referrerPolicy = 'no-referrer';
@@ -233,16 +248,16 @@ function scoreBadge(ring, ariaLabel, m) {
       'stroke-dashoffset': segment.dashOffset,
     }));
   }
-  ring.segments.forEach((segment, index) => {
-    if (!segment.filled) return;
+  for (const segment of ring.segments) {
+    if (!segment.filled) continue;
     svg.append(svgEl('circle', {
-      class: `score-ring-arc score-ring-arc--${index % 3}`,
+      class: 'score-ring-arc',
       ...common,
       stroke: 'currentColor',
       'stroke-dasharray': ring.dashArray,
       'stroke-dashoffset': segment.dashOffset,
     }));
-  });
+  }
   const logo = el('div', '', 'score-logo');
   logo.setAttribute('aria-hidden', 'true');
   logo.append(portrait(m));
@@ -279,8 +294,19 @@ function metaItem(label, value) {
   return item;
 }
 
-/** How many runs saw the mint, and its software, labelled: the dialog's meta row and the card's peek share them. */
-const runItems = (m) => runFacts(m).map(({ key, value }) => metaItem(t(key), value ?? t('unknownVersion')));
+/** Runs, software, and deposit and withdrawal limits, labelled; a paused side is a red chip. Nothing for a ranking.json without limits. The dialog's meta row and the card's peek share them. */
+const metaItems = (m) => {
+  const { run, limits } = metaFacts(m, lang);
+  return [
+    ...run.map(({ key, value }) => metaItem(t(key), value ?? t('unknownVersion'))),
+    ...limits.map(({ key, paused, value }) => {
+      if (!paused) return metaItem(t(key), t(value.key, value.vars));
+      const item = el('span');
+      item.append(el('span', t(key)), document.createTextNode(' '), statusChip({ text: t('limitPaused'), tier: 'fail' }));
+      return item;
+    }),
+  ];
+};
 
 const latencyItem = (m) => metaItem(t('latencyLabel'), formatMeasure(m.latencyMs, (latency) => t('latencyMs', { latency })));
 
@@ -317,6 +343,7 @@ function keyStatuses(m, fee) {
   else if (!m.scam && !m.score.alerts.length) items.push({ text: t('online'), tier: 'ok' });
   const flag = feeFlag(fee);
   items.push({ text: t(flag.key), tier: flag.tier, faq: 'faq-fees' });
+  if (m.discovered === true) items.push({ text: t('discovered'), tier: 'info', faq: 'faq-discovered' });
   return items;
 }
 
@@ -411,7 +438,7 @@ function appendMintDetail(root, m, weights, view) {
   }
   appendParts(root, m, weights, view.fee);
   const meta = el('div', '', 'meta');
-  meta.append(...runItems(m));
+  meta.append(...metaItems(m));
   root.append(meta);
   appendChecks(root, m);
   return root;
@@ -443,7 +470,7 @@ function openMintDialog(m, i, weights, view, pointer) {
   openDialog(dialog);
 }
 
-/** What a hover card unfolds below itself: the fee, each scored part, checks, runs and software, and a hint to open the dialog. */
+/** What a hover card unfolds below itself: the fee, each scored part, checks, runs, software, deposit and withdrawal limits, and a hint to open the dialog. */
 function cardPeek(m, weights, fee) {
   const peek = el('div', '', 'card-peek');
   peek.setAttribute('aria-hidden', 'true');
@@ -453,7 +480,7 @@ function cardPeek(m, weights, fee) {
   const facts = el('div', '', 'meta');
   const checks = checksLine(m);
   if (checks.tier) facts.append(el('span', plainText(checks.text)));
-  facts.append(...runItems(m));
+  facts.append(...metaItems(m));
   peek.append(el('div', t(fee.key, fee.vars)), scores, facts, el('div', t('seeDetails'), 'peek-hint'));
   return peek;
 }
@@ -462,13 +489,25 @@ function renderMint(m, i, weights, view) {
   const card = el('li', '', 'card');
   if (m.score.alerts.length) card.classList.add('has-fraud');
   card.dataset.url = m.url;
-  /** The card starts with a random neon ignition and picks a new one each time it lights up (not while it already is). */
-  const reignite = () => { card.dataset.ignite = String(pickIgnite(Number(card.dataset.ignite))); };
-  reignite();
-  card.addEventListener('mouseenter', () => { if (!card.matches(LIT_BY_FOCUS)) reignite(); });
+  /** The card starts with a random neon ignition and picks a new one, with its sound, each time it lights up (not while it already is). */
+  const reignite = (play) => {
+    const index = pickIgnite(Number(card.dataset.ignite));
+    card.dataset.ignite = String(index);
+    if (play) igniteSound.play(index);
+  };
+  reignite(false);
+  card.addEventListener('mouseenter', () => { if (!card.matches(LIT_BY_FOCUS)) reignite(true); });
   card.addEventListener('focusin', (event) => {
-    if (card.matches(LIT_BY_FOCUS) && !card.contains(event.relatedTarget) && !card.matches(':hover')) reignite();
+    if (card.matches(LIT_BY_FOCUS) && !card.contains(event.relatedTarget) && !card.matches(':hover')) reignite(true);
   });
+  const silence = (event) => {
+    const next = event.relatedTarget;
+    if (next instanceof Node && card.contains(next)) return;
+    if (card.matches(`:hover, ${LIT_BY_FOCUS}`)) return;
+    igniteSound.stop();
+  };
+  card.addEventListener('mouseleave', silence);
+  card.addEventListener('focusout', silence);
 
   const nameText = mintName(m);
   const { ring, fee } = view;
@@ -578,6 +617,41 @@ const changelog = document.getElementById('whats-new');
 const changelogOpen = document.getElementById('whats-new-open');
 /** localStorage itself throws when the browser blocks storage; then the changelog never auto-opens. */
 const changelogStore = (() => { try { return window.localStorage; } catch { return null; } })();
+const soundStore = changelogStore;
+let soundMuted = readSoundMuted(soundStore);
+let audioCtx = null;
+const getAudioContext = () => audioCtx;
+const igniteSound = createIgnitePlayer({
+  getContext: getAudioContext,
+  now: () => getAudioContext()?.currentTime ?? 0,
+  isMuted: () => soundMuted,
+  reducedMotion: () => reducedMotion.matches,
+});
+const soundToggle = document.getElementById('sound-toggle');
+function applySoundButton() {
+  if (!soundToggle) return;
+  soundToggle.setAttribute('aria-pressed', String(!soundMuted));
+  const label = t(soundMuted ? 'soundOff' : 'soundOn');
+  soundToggle.setAttribute('aria-label', label);
+  soundToggle.setAttribute('title', label);
+}
+soundToggle?.addEventListener('click', () => {
+  soundMuted = !soundMuted;
+  writeSoundMuted(soundStore, soundMuted);
+  igniteSound.setMuted(soundMuted);
+  applySoundButton();
+});
+const unlockSound = () => {
+  if (!audioCtx) audioCtx = openAudioContext();
+  igniteSound.unlock();
+};
+document.addEventListener('pointerdown', unlockSound);
+document.addEventListener('keydown', unlockSound);
+document.addEventListener('click', (event) => {
+  if (!isSoundClickTarget(event.target)) return;
+  unlockSound();
+  igniteSound.tap();
+});
 
 function bindDialog(node) {
   node.querySelector('.site-dialog-close').addEventListener('click', () => node.close());

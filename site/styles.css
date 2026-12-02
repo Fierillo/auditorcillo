@@ -34,19 +34,23 @@ body {
     radial-gradient(1100px 460px at 50% -8%, #2a2116 0%, transparent 62%),
     var(--bg);
   min-height: 100vh;
+  padding-top: calc(var(--topbar-h) + env(safe-area-inset-top, 0px));
 }
 .topbar {
-  position: sticky;
+  position: fixed;
   top: 0;
-  z-index: 20;
+  left: 0;
+  right: 0;
+  z-index: 30;
   background: var(--bg);
   border-bottom: 1px solid var(--line);
   padding-top: env(safe-area-inset-top, 0px);
+  overflow-x: clip;
 }
 .topbar-inner {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  position: relative;
   gap: .5rem;
   max-width: var(--page-w);
   margin: 0 auto;
@@ -65,12 +69,28 @@ body {
   height: 1.75rem;
   width: calc(1.75rem * 5758.95 / 1064.54);
 }
+.topbar-version {
+  display: inline-flex;
+  align-items: center;
+  height: var(--topbar-h);
+  margin: 0;
+  color: var(--muted);
+  font: 0.7rem/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+.topbar:not(.docked) .topbar-version {
+  position: absolute;
+  left: max(1rem, env(safe-area-inset-left, 0px));
+}
 .topbar-actions {
   display: flex;
   align-items: center;
   gap: .15rem;
+  margin-left: auto;
 }
-.whats-new-open {
+.whats-new-open,
+.sound-toggle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -78,18 +98,25 @@ body {
   border: 0;
   background: transparent;
   cursor: pointer;
-  width: 2.75rem;
-  height: 2.75rem;
+  width: var(--topbar-h);
+  height: var(--topbar-h);
   padding: 0;
   color: var(--muted);
+  font: inherit;
+  line-height: 0;
 }
 .whats-new-open:hover,
-.whats-new-open[aria-expanded="true"] { color: var(--accent); }
-.whats-new-open svg {
+.whats-new-open[aria-expanded="true"],
+.sound-toggle:hover,
+.sound-toggle[aria-pressed="true"] { color: var(--accent); }
+.whats-new-open svg,
+.sound-toggle svg {
   display: block;
   width: 1.2rem;
   height: 1.2rem;
 }
+.sound-toggle[aria-pressed="true"] .sound-off,
+.sound-toggle[aria-pressed="false"] .sound-on { display: none; }
 .page {
   max-width: var(--page-w);
   margin: 0 auto;
@@ -149,9 +176,11 @@ h1.docked .wordmark { visibility: hidden; }
   border: 0;
   background: transparent;
   cursor: pointer;
-  min-height: 2.75rem;
-  padding: .5rem .15rem;
+  height: var(--topbar-h);
+  padding: 0 .15rem;
   color: var(--muted);
+  font: inherit;
+  line-height: 0;
 }
 .langs button[data-lang="en"] { padding-right: 0; }
 .langs button[data-lang="es"] { padding-left: 0; }
@@ -159,6 +188,7 @@ h1.docked .wordmark { visibility: hidden; }
 .topbar-mark:focus-visible,
 .langs button:focus-visible,
 .whats-new-open:focus-visible,
+.sound-toggle:focus-visible,
 .faq summary:focus-visible,
 .faq-link:focus-visible,
 .mint-site:focus-visible,
@@ -197,6 +227,7 @@ h1.docked .wordmark { visibility: hidden; }
   font-size: .72rem;
   font-weight: 700;
   letter-spacing: .05em;
+  line-height: 1;
   padding: 0 .15rem;
 }
 .toolbar {
@@ -254,9 +285,23 @@ a.faq-link:hover { color: var(--accent); }
 }
 .faq-a a { color: var(--accent); text-underline-offset: .15em; }
 .faq-a:has(+ .faq-states) { margin-bottom: .4rem; }
-.faq-states { padding-left: 1.2rem; }
-.faq-states li + li { margin-top: .3rem; }
-.faq-states strong { color: var(--text); font-weight: 600; }
+.faq-states {
+  margin: 0 0 1rem;
+  padding-left: 0;
+  list-style: none;
+  max-width: 46rem;
+}
+.faq-states li + li { margin-top: .55rem; }
+.faq-states li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .3rem .45rem;
+  color: var(--muted);
+  font-size: .92rem;
+  line-height: 1.5;
+}
+.faq-states .chip { flex: 0 0 auto; }
 .search {
   display: flex;
   gap: .45rem;
@@ -553,7 +598,7 @@ a.faq-link:hover { color: var(--accent); }
   background: var(--bg-chip);
 }
 /* A tier chip is one tone: its text, a tinted border and a faint fill. */
-.chip:is(.ok, .mid, .fail) {
+.chip:is(.ok, .mid, .fail, .info) {
   color: var(--chip-tone);
   border-color: color-mix(in srgb, var(--chip-tone) 35%, var(--line));
   background: color-mix(in srgb, var(--chip-tone) 12%, var(--bg-card));
@@ -561,6 +606,7 @@ a.faq-link:hover { color: var(--accent); }
 .chip.ok { --chip-tone: var(--high); }
 .chip.mid { --chip-tone: var(--accent); }
 .chip.fail { --chip-tone: var(--low); }
+.chip.info { --chip-tone: var(--focus); }
 .meta {
   display: flex;
   flex-wrap: wrap;
@@ -608,6 +654,16 @@ a.faq-link:hover { color: var(--accent); }
   scrollbar-color: var(--line) transparent;
   color: var(--text);
 }
+.site-dialog::-webkit-scrollbar {
+  width: 6px;
+}
+.site-dialog::-webkit-scrollbar-track {
+  background: transparent;
+}
+.site-dialog::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: 999px;
+}
 .mint-dialog {
   border-color: var(--card-tone);
   box-shadow: var(--shadow), 0 0 24px color-mix(in srgb, var(--card-tone) 30%, transparent);
@@ -650,84 +706,60 @@ html:has(.site-dialog[open]) { overflow: hidden; }
   display: grid;
   gap: .7rem;
 }
+/* Classic flicker: two short feints, a brief pause, then it catches. */
 @keyframes neon-0 {
   0% { opacity: 0; }
   4% { opacity: .9; }
-  7% { opacity: 0; }
-  11% { opacity: .35; }
+  8% { opacity: 0; }
+  14% { opacity: .7; }
   18% { opacity: 0; }
-  21% { opacity: .7; }
-  24% { opacity: 0; }
-  26% { opacity: 1; }
-  33% { opacity: .15; }
-  41% { opacity: 0; }
-  46% { opacity: .55; }
-  50% { opacity: .1; }
-  53% { opacity: .85; }
-  58% { opacity: 0; }
-  61% { opacity: 1; }
-  68% { opacity: .3; }
-  71% { opacity: 0; }
-  74% { opacity: .6; }
-  77% { opacity: 1; }
-  84% { opacity: .45; }
-  88% { opacity: 1; }
-  93% { opacity: .8; }
+  32% { opacity: 1; }
   100% { opacity: 1; }
 }
-/* Quick start with a double spark. */
+/* Quick double spark, then it comes on firmly. */
 @keyframes neon-1 {
   0% { opacity: 0; }
   3% { opacity: 1; }
   6% { opacity: 0; }
   10% { opacity: 1; }
-  14% { opacity: .2; }
-  20% { opacity: 1; }
+  13% { opacity: 0; }
+  16% { opacity: 1; }
   100% { opacity: 1; }
 }
-/* Old tube that takes a while to catch. */
+/* Old tube: three weak tries before it catches. */
 @keyframes neon-2 {
   0% { opacity: 0; }
-  10% { opacity: .2; }
-  14% { opacity: 0; }
-  30% { opacity: .3; }
-  34% { opacity: 0; }
-  50% { opacity: .5; }
-  53% { opacity: .1; }
-  70% { opacity: .7; }
-  74% { opacity: .3; }
-  85% { opacity: 1; }
-  88% { opacity: .6; }
+  12% { opacity: .25; }
+  18% { opacity: 0; }
+  32% { opacity: .35; }
+  38% { opacity: 0; }
+  52% { opacity: .5; }
+  58% { opacity: 0; }
+  78% { opacity: 1; }
   100% { opacity: 1; }
 }
 /* Short buzz, then it settles. */
 @keyframes neon-3 {
   0% { opacity: 0; }
-  5% { opacity: .6; }
-  8% { opacity: .3; }
-  11% { opacity: .7; }
-  14% { opacity: .35; }
-  17% { opacity: .8; }
-  20% { opacity: .4; }
-  23% { opacity: .85; }
-  26% { opacity: .5; }
-  30% { opacity: 1; }
-  45% { opacity: .85; }
-  60% { opacity: 1; }
+  4% { opacity: .6; }
+  7% { opacity: .25; }
+  10% { opacity: .75; }
+  13% { opacity: .3; }
+  16% { opacity: .85; }
+  19% { opacity: .4; }
+  24% { opacity: 1; }
   100% { opacity: 1; }
 }
-/* Two failed strikes, then it pops on. */
+/* Two missed strikes, then it pops on and stays. */
 @keyframes neon-4 {
   0% { opacity: 0; }
   8% { opacity: 1; }
-  10% { opacity: 0; }
-  40% { opacity: 0; }
+  12% { opacity: 0; }
+  38% { opacity: 0; }
   42% { opacity: .9; }
-  44% { opacity: 0; }
+  46% { opacity: 0; }
   70% { opacity: 0; }
-  72% { opacity: 1; }
-  75% { opacity: .4; }
-  78% { opacity: 1; }
+  74% { opacity: 1; }
   100% { opacity: 1; }
 }
 .card[data-ignite="0"] { --ignite: neon-0; }
@@ -743,8 +775,40 @@ html:has(.site-dialog[open]) { overflow: hidden; }
   filter: drop-shadow(0 0 4px var(--card-tone)) drop-shadow(0 0 10px var(--card-tone)) brightness(1.2);
   animation: var(--ignite) var(--ignite-time) ease-out forwards;
 }
-.card:is(:hover, :has(:focus-visible)) .score-ring-arc--1 { animation-delay: .08s; }
-.card:is(:hover, :has(:focus-visible)) .score-ring-arc--2 { animation-delay: .16s; }
+@media (max-width: 30rem) {
+  .topbar-inner {
+    gap: .35rem;
+    padding: 0 max(.65rem, env(safe-area-inset-right, 0px)) 0 max(.65rem, env(safe-area-inset-left, 0px));
+  }
+  .topbar-mark .wordmark {
+    height: 1.2rem;
+    width: calc(1.2rem * 5758.95 / 1064.54);
+  }
+  .topbar:not(.docked) .topbar-version {
+    left: max(.65rem, env(safe-area-inset-left, 0px));
+  }
+  .topbar-version {
+    font-size: 0.65rem;
+  }
+  .whats-new-open,
+  .sound-toggle {
+    width: 2.1rem;
+  }
+  .langs button {
+    gap: .2rem;
+    padding: 0 .1rem;
+  }
+  .langs button[data-lang="en"] { padding-right: 0; }
+  .langs button[data-lang="es"] { padding-left: 0; }
+  .langs .flag {
+    width: 1.5rem;
+    flex: 0 0 1.5rem;
+  }
+  .langs span {
+    font-size: .65rem;
+    padding: 0 .08rem;
+  }
+}
 @media (hover: hover) {
   /* The peek hangs below the card without moving the grid, and the card's one frame stretches down to the peek's
    * bottom (anchor), so card and peek light up as a single box: one ring, one glow, no seam to clip. */

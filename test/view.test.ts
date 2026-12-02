@@ -6,6 +6,9 @@ import {
   checkSummary,
   checkTier,
   feeFlag,
+  feeFaqCaption,
+  limitFacts,
+  metaFacts,
   feeStates,
   feeView,
   partCell,
@@ -16,6 +19,8 @@ import {
   expandedAfterModeChange,
   HOVER_MEDIA,
   headerMorph,
+  IGNITE_PATTERNS,
+  IGNITE_TIME_MS,
   IGNITE_VARIANTS,
   isHighlightedRank,
   isScoredPart,
@@ -356,14 +361,23 @@ describe('feeView', () => {
 });
 
 describe('feeFlag', () => {
-  it('gives every fee state its flag: estimated yellow, not measured red, measured green', () => {
+  it('gives every fee state its own flag and a distinct chip tier', () => {
     expect(feeFlag(feeView(null, 100, 'en'))).toEqual({ key: 'feeEstimated', tier: 'mid' });
-    expect(feeFlag(feeView(null, 0, 'en'))).toEqual({ key: 'feeEstimated', tier: 'mid' });
+    expect(feeFlag(feeView(null, 0, 'en'))).toEqual({ key: 'feeDeclaredFreeFlag', tier: 'info' });
     expect(feeFlag(feeView(null, null, 'en'))).toEqual({ key: 'feeNotMeasured', tier: 'fail' });
     expect(feeFlag(feeView({ keptPct: 2 }, 100, 'en'))).toEqual({ key: 'feeMeasuredFlag', tier: 'ok' });
+    const flags = feeStates('en').map((state) => feeFlag(state));
+    expect(new Set(flags.map((flag) => flag.tier)).size).toBe(flags.length);
+    expect(new Set(flags.map((flag) => flag.key)).size).toBe(flags.length);
     for (const lang of ['es', 'en'] as const) {
       for (const state of feeStates(lang)) expect(MESSAGES[lang][feeFlag(state).key], `${lang}.${state.key}`).toBeTruthy();
     }
+    const css = readFileSync(new URL('../site/styles.css', import.meta.url), 'utf8');
+    expect(css).toMatch(/\.chip:is\(\.ok, \.mid, \.fail, \.info\)/);
+    expect(css).toMatch(/\.chip\.ok \{ --chip-tone: var\(--high\); \}/);
+    expect(css).toMatch(/\.chip\.mid \{ --chip-tone: var\(--accent\); \}/);
+    expect(css).toMatch(/\.chip\.fail \{ --chip-tone: var\(--low\); \}/);
+    expect(css).toMatch(/\.chip\.info \{ --chip-tone: var\(--focus\); \}/);
   });
 
   it('colors only the flag: the ring and the card or dialog tone come from the score alone', () => {
@@ -383,6 +397,30 @@ describe('feeStates', () => {
     for (const kept of inputs) {
       for (const ppk of inputs) expect(keys, `${String(kept)} ${String(ppk)}`).toContain(feeView({ keptPct: kept }, ppk, 'en').key);
     }
+  });
+});
+
+describe('feeFaqCaption', () => {
+  const t = (key: string, vars: Record<string, string> = {}) => {
+    if (key === 'faqFeesExample') return `For example: ${vars.text}.`;
+    if (key.endsWith('Faq')) return `meaning-${key}`;
+    return `${key}:${JSON.stringify(vars)}`;
+  };
+
+  it('adds a sample only after the explanation, and only when the card text has a value', () => {
+    const declared = feeView(null, 100, 'en');
+    const declaredLine = feeFaqCaption(declared, t);
+    expect(declaredLine.startsWith('meaning-feeDeclaredFaq ')).toBe(true);
+    expect(declaredLine).toContain(` For example: feeDeclared:${JSON.stringify(declared.vars)}.`);
+    expect(declaredLine.indexOf('For example:')).toBeGreaterThan(declaredLine.indexOf('meaning-feeDeclaredFaq'));
+
+    expect(feeFaqCaption(feeView(null, 0, 'en'), t)).toBe('meaning-feeDeclaredFreeFaq');
+    expect(feeFaqCaption(feeView(null, null, 'en'), t)).toBe('meaning-feeNotMeasuredFaq');
+
+    const measured = feeView({ keptPct: 2 }, null, 'en');
+    const measuredLine = feeFaqCaption(measured, t);
+    expect(measuredLine.startsWith('meaning-feeMeasuredFaq ')).toBe(true);
+    expect(measuredLine).toContain(` For example: feeMeasured:${JSON.stringify(measured.vars)}.`);
   });
 });
 
@@ -526,6 +564,76 @@ describe('pickIgnite', () => {
   });
 });
 
+function keyframeFrames(css: string, name: string) {
+  const start = css.indexOf(`@keyframes ${name} {`);
+  if (start < 0) return [];
+  const open = css.indexOf('{', start);
+  let depth = 0;
+  let end = open;
+  for (let i = open; i < css.length; i += 1) {
+    if (css[i] === '{') depth += 1;
+    else if (css[i] === '}') {
+      depth -= 1;
+      if (depth === 0) {
+        end = i;
+        break;
+      }
+    }
+  }
+  const text = css.slice(open, end + 1);
+  return [...text.matchAll(/(\d+(?:\.\d+)?)%\s*\{\s*opacity:\s*(\d*\.?\d+)/g)].map((match) => ({
+    at: Number(match[1]) / 100,
+    opacity: Number(match[2]),
+  }));
+}
+
+describe('IGNITE_PATTERNS', () => {
+  const css = readFileSync(new URL('../site/styles.css', import.meta.url), 'utf8');
+
+  it('is the one table of five ignite patterns, with pulses in [0, 1] and a settle at or after the last pulse', () => {
+    expect(IGNITE_PATTERNS).toHaveLength(5);
+    expect(IGNITE_VARIANTS).toBe(IGNITE_PATTERNS.length);
+    for (const [index, pattern] of IGNITE_PATTERNS.entries()) {
+      expect(pattern.pulses.length, `neon-${index}`).toBeGreaterThan(0);
+      let previous = -1;
+      for (const pulse of pattern.pulses) {
+        expect(pulse.at, `neon-${index} at`).toBeGreaterThanOrEqual(0);
+        expect(pulse.at, `neon-${index} at`).toBeLessThanOrEqual(1);
+        expect(pulse.at, `neon-${index} order`).toBeGreaterThan(previous);
+        expect(pulse.intensity, `neon-${index} intensity`).toBeGreaterThan(0);
+        expect(pulse.intensity, `neon-${index} intensity`).toBeLessThanOrEqual(1);
+        previous = pulse.at;
+      }
+      expect(pattern.settle, `neon-${index} settle`).toBeGreaterThanOrEqual(pattern.pulses.at(-1)!.at);
+      expect(pattern.settle, `neon-${index} settle`).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('matches --ignite-time and the keyframe pulse times in styles.css', () => {
+    expect(css).toContain(`--ignite-time: ${IGNITE_TIME_MS / 1000}s`);
+    expect(IGNITE_TIME_MS).toBeGreaterThan(0);
+    for (const [index, pattern] of IGNITE_PATTERNS.entries()) {
+      const frames = keyframeFrames(css, `neon-${index}`);
+      expect(frames.length, `neon-${index} frames`).toBeGreaterThan(0);
+      for (const pulse of pattern.pulses) {
+        const frame = frames.find((item) => Math.abs(item.at - pulse.at) < 1e-9);
+        expect(frame, `neon-${index} pulse at ${pulse.at}`).toBeTruthy();
+        expect(frame?.opacity, `neon-${index} opacity at ${pulse.at}`).toBeCloseTo(pulse.intensity, 5);
+      }
+      const settled = frames.filter((item) => item.at + 1e-9 >= pattern.settle);
+      expect(settled.length, `neon-${index} after settle`).toBeGreaterThan(0);
+      for (const frame of settled) expect(frame.opacity, `neon-${index} stay on`).toBe(1);
+    }
+  });
+
+  it('ignites every lit ring segment at the same time as the card frame, with no staggered delay', () => {
+    expect(css).not.toMatch(/score-ring-arc--/);
+    expect(css).not.toMatch(/score-ring-arc[^;{}]*animation-delay/);
+    const app = readFileSync(new URL('../site/app.js', import.meta.url), 'utf8');
+    expect(app).not.toMatch(/score-ring-arc--/);
+  });
+});
+
 describe('card lighting', () => {
   const css = readFileSync(new URL('../site/styles.css', import.meta.url), 'utf8');
 
@@ -572,6 +680,18 @@ describe('dialog and chip layout', () => {
     expect(rule('.site-dialog-panel')).not.toMatch(/overflow|max-height/);
   });
 
+  it('uses a thin, dark scrollbar that matches the palette, in Firefox and WebKit', () => {
+    const dialog = rule('.site-dialog');
+    expect(dialog).toMatch(/scrollbar-width:\s*thin/);
+    expect(dialog).toMatch(/scrollbar-color:\s*var\(--line\)\s*transparent/);
+    const webkit = rule('.site-dialog::-webkit-scrollbar');
+    expect(webkit).toMatch(/width:\s*[2-8]px/);
+    expect(css).toMatch(/\.site-dialog::-webkit-scrollbar-track \{[^}]*background:\s*transparent/);
+    expect(css).toMatch(/\.site-dialog::-webkit-scrollbar-thumb \{[^}]*background:\s*var\(--line\)/);
+    expect(rule('.site-dialog-close')).toMatch(/position:\s*sticky/);
+    expect(rule('.site-dialog-close')).toMatch(/top:\s*0/);
+  });
+
   it('shares surface, backdrop, close button and scroll lock between the mint and what\'s-new dialogs', () => {
     const html = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
     expect(html).toMatch(/<dialog id="mint-dialog" class="[^"]*\bsite-dialog\b[^"]*\bmint-dialog\b/);
@@ -591,6 +711,138 @@ describe('dialog and chip layout', () => {
   it('keeps chips as inline text so «5 of 5 checks» keeps the space before its FAQ link', () => {
     expect(rule('.chip')).toBeTruthy();
     expect(rule('.chip')).not.toMatch(/display:\s*(inline-)?flex/);
+  });
+});
+
+describe('fixed topbar', () => {
+  const css = readFileSync(new URL('../site/styles.css', import.meta.url), 'utf8');
+  const html = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
+  const rule = (pattern: RegExp) => css.match(pattern)?.[0] ?? '';
+  const zIndex = (pattern: RegExp) => Number(rule(pattern).match(/z-index:\s*(-?\d+)/)?.[1]);
+  const REM = 16;
+  const MOBILE_WIDTH = 360;
+
+  const cssBlock = (source: string, start: RegExp) => {
+    const at = source.search(start);
+    if (at < 0) return '';
+    const open = source.indexOf('{', at);
+    let depth = 0;
+    for (let i = open; i < source.length; i++) {
+      if (source[i] === '{') depth += 1;
+      else if (source[i] === '}') {
+        depth -= 1;
+        if (depth === 0) return source.slice(at, i + 1);
+      }
+    }
+    return '';
+  };
+  const decl = (block: string, selector: string, prop: string) => {
+    const body = block.match(new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
+    return body.match(new RegExp(`${prop}\\s*:\\s*([^;]+)`))?.[1]?.trim() ?? '';
+  };
+  const rem = (value: string) => {
+    const match = value.match(/([\d.]+)rem/);
+    expect(match, value).toBeTruthy();
+    return Number(match?.[1]) * REM;
+  };
+  const wordmarkWidth = (value: string) => {
+    const match = value.match(/calc\(\s*([\d.]+)rem\s*\*\s*([\d.]+)\s*\/\s*([\d.]+)\s*\)/);
+    expect(match, value).toBeTruthy();
+    return (Number(match?.[1]) * REM * Number(match?.[2])) / Number(match?.[3]);
+  };
+  // Conservative advances so a 360px phone still fits even with wide system fonts.
+  const textWidth = (chars: number, fontRem: number, letterSpacingEm: number, padRem: number, em = 0.7) =>
+    chars * em * fontRem * REM + letterSpacingEm * fontRem * REM * Math.max(0, chars - 1) + padRem * REM * 2;
+
+  it('is position fixed to the viewport edges, with the header height reserved in the document flow', () => {
+    const topbar = rule(/\.topbar \{[^}]*\}/);
+    expect(topbar).toMatch(/position:\s*fixed/);
+    expect(topbar).toMatch(/top:\s*0/);
+    expect(topbar).toMatch(/left:\s*0/);
+    expect(topbar).toMatch(/right:\s*0/);
+    expect(topbar).toMatch(/overflow-x:\s*clip/);
+    expect(rule(/^body \{[^}]*\}/m)).toMatch(
+      /padding-top:\s*calc\(\s*var\(--topbar-h\)\s*\+\s*env\(safe-area-inset-top,\s*0px\)\s*\)/,
+    );
+  });
+
+  it('keeps id="top" on a flow element so the docked mark still scrolls to the top of the page', () => {
+    expect(html).toMatch(/<body[^>]*\sid="top"/);
+    expect(html).not.toMatch(/<header[^>]*id="top"/);
+    expect(html).toMatch(/class="topbar-mark"[^>]*href="#top"/);
+  });
+
+  it('stays above the flying hero wordmark, so the bar, the version and the docked mark remain visible while scrolling', () => {
+    const bar = zIndex(/\.topbar \{[^}]*\}/);
+    const mark = zIndex(/h1 \.wordmark \{[^}]*\}/);
+    expect(bar).toBeGreaterThan(0);
+    expect(mark).toBeGreaterThan(0);
+    expect(bar).toBeGreaterThan(mark);
+    const topbar = html.slice(html.indexOf('class="topbar"'), html.indexOf('class="page"'));
+    expect(topbar).toContain('topbar-version');
+    expect(topbar).toContain('topbar-mark');
+  });
+
+  it('fits the docked header row into a 360px viewport without cutting the mark, version, icons or language switch', () => {
+    const mobile = cssBlock(css, /@media \(max-width:\s*30rem\)/);
+    expect(mobile.length).toBeGreaterThan(0);
+    const inner = cssBlock(css, /\.topbar-inner \{/);
+    const version = cssBlock(css, /\.topbar-version \{/);
+    const actions = cssBlock(css, /\.topbar-actions \{/);
+    const langsBtn = cssBlock(css, /\.langs button \{/);
+    const langsFlag = cssBlock(css, /\.langs \.flag \{/);
+    const langsSpan = cssBlock(css, /\.langs span \{/);
+    const pad = rem(decl(mobile, '.topbar-inner', 'padding') || decl(inner, '.topbar-inner', 'padding'));
+    const gap = rem(decl(mobile, '.topbar-inner', 'gap') || decl(inner, '.topbar-inner', 'gap'));
+    const mark = wordmarkWidth(decl(mobile, '.topbar-mark .wordmark', 'width'));
+    const versionFont = rem(decl(mobile, '.topbar-version', 'font-size') || decl(version, '.topbar-version', 'font'));
+    const versionTracking = Number((decl(mobile, '.topbar-version', 'letter-spacing') || decl(version, '.topbar-version', 'letter-spacing')).replace('em', ''));
+    const versionW = textWidth(6, versionFont / REM, versionTracking, 0, 0.7);
+    const icon = rem(decl(mobile, '.whats-new-open,\n  .sound-toggle', 'width') || decl(mobile, '.whats-new-open, .sound-toggle', 'width'));
+    const actionGap = rem(decl(mobile, '.topbar-actions', 'gap') || decl(actions, '.topbar-actions', 'gap'));
+    const flag = rem(decl(mobile, '.langs .flag', 'width') || decl(langsFlag, '.langs .flag', 'width'));
+    const btnGap = rem(decl(mobile, '.langs button', 'gap') || decl(langsBtn, '.langs button', 'gap'));
+    const btnPad = rem(decl(mobile, '.langs button', 'padding') || decl(langsBtn, '.langs button', 'padding'));
+    const spanFont = rem(decl(mobile, '.langs span', 'font-size') || decl(langsSpan, '.langs span', 'font-size'));
+    const spanTrack = Number((decl(mobile, '.langs span', 'letter-spacing') || decl(langsSpan, '.langs span', 'letter-spacing')).replace('em', ''));
+    const spanPad = rem(decl(mobile, '.langs span', 'padding') || decl(langsSpan, '.langs span', 'padding'));
+    const label = textWidth(2, spanFont / REM, spanTrack, spanPad / REM, 0.8);
+    const langBtn = btnPad + flag + btnGap + label;
+    const total = pad * 2 + mark + gap * 2 + versionW + icon * 2 + actionGap * 2 + langBtn * 2;
+    expect(icon).toBeGreaterThan(0);
+    expect(mark).toBeGreaterThan(0);
+    expect(total).toBeLessThanOrEqual(MOBILE_WIDTH);
+  });
+});
+
+describe('topbar actions', () => {
+  const css = readFileSync(new URL('../site/styles.css', import.meta.url), 'utf8');
+  const rule = (pattern: RegExp) => css.match(pattern)?.[0] ?? '';
+
+  it('centers the note, the sound icon and the language switch on one flex axis, without a typographic strut or a magic offset', () => {
+    expect(rule(/\.topbar-actions \{[^}]*\}/)).toMatch(/align-items:\s*center/);
+    const icons = rule(/\.whats-new-open,\s*\.sound-toggle \{[^}]*\}/);
+    expect(icons).toMatch(/line-height:\s*0/);
+    expect(icons).toMatch(/font:\s*inherit/);
+    expect(icons).toMatch(/height:\s*var\(--topbar-h\)/);
+    expect(icons).not.toMatch(/translateY|margin-top/);
+    const langs = rule(/\.langs button \{[^}]*\}/);
+    expect(langs).toMatch(/height:\s*var\(--topbar-h\)/);
+    expect(langs).toMatch(/line-height:\s*0/);
+    expect(rule(/\.langs span \{[^}]*\}/)).toMatch(/line-height:\s*1/);
+  });
+
+  it('keeps a subtle version on the left, aligned to the bar height, without pushing the actions off their side', () => {
+    const version = rule(/\.topbar-version \{[^}]*\}/);
+    expect(version).toMatch(/color:\s*var\(--muted\)/);
+    expect(version).toMatch(/monospace/);
+    expect(version).toMatch(/height:\s*var\(--topbar-h\)/);
+    expect(version).toMatch(/align-items:\s*center/);
+    expect(version).toMatch(/font(?:-size)?:\s*0\.[67]rem/);
+    expect(rule(/\.topbar-actions \{[^}]*\}/)).toMatch(/margin-left:\s*auto/);
+    // While the wordmark is away, the version sits on the left over the reserved mark, so the docked logo does not jump.
+    expect(rule(/\.topbar:not\(\.docked\) \.topbar-version \{[^}]*\}/)).toMatch(/position:\s*absolute/);
+    expect(rule(/\.topbar-inner \{[^}]*\}/)).toMatch(/position:\s*relative/);
   });
 });
 
@@ -670,6 +922,65 @@ describe('changelog', () => {
   });
 
   it('lists the versioned what\'s-new items from one set of keys', () => {
-    expect(CHANGELOG_KEYS).toEqual(['whatsNewScore', 'whatsNewCards', 'whatsNewFees']);
+    const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+    expect(CHANGELOG_VERSION).toBe(pkg.version);
+    expect(CHANGELOG_VERSION).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(CHANGELOG_KEYS).toEqual(['whatsNewSound', 'whatsNewLimits', 'whatsNewFeeColors', 'whatsNewDiscovery', 'whatsNewIcons', 'whatsNewFaq']);
+  });
+});
+
+describe('limitFacts', () => {
+  const sides = (limits: unknown, lang = 'en') => limitFacts(limits as never, lang);
+
+  it('shows deposits first, then withdrawals, each with the text for what the mint declared', () => {
+    expect(sides({ mint: { min: 1, max: 500_000 }, melt: { min: 10 } })).toEqual([
+      { key: 'limitMint', paused: false, value: { key: 'limitBetween', vars: { min: '1', max: '500,000' } } },
+      { key: 'limitMelt', paused: false, value: { key: 'limitFrom', vars: { min: '10' } } },
+    ]);
+    expect(sides({ mint: { max: 500_000 } }, 'es')[0].value).toEqual({ key: 'limitUpTo', vars: { max: '500.000' } });
+    expect(sides({ mint: { min: 1 } })[0].value).toEqual({ key: 'limitFromOne', vars: {} });
+    expect(sides({ mint: { max: 1 } })[0].value).toEqual({ key: 'limitUpToOne', vars: {} });
+    expect(sides({ mint: {}, melt: {} }).map((f) => f.value)).toEqual([{ key: 'limitNone', vars: {} }, { key: 'limitNone', vars: {} }]);
+  });
+
+  it('says paused instead of the amounts when the side is disabled', () => {
+    expect(sides({ mint: { min: 1, disabled: true }, melt: { disabled: true } })).toEqual([
+      { key: 'limitMint', paused: true, value: null },
+      { key: 'limitMelt', paused: true, value: null },
+    ]);
+  });
+
+  it('renders nothing for an older ranking.json without the field, and survives bad data', () => {
+    for (const bad of [undefined, null, 'x', 5, [], {}, { mint: null, melt: 'x' }]) expect(sides(bad), String(bad)).toEqual([]);
+    expect(sides({ mint: { min: -1, max: 1.5 } })[0].value).toEqual({ key: 'limitNone', vars: {} });
+    expect(sides({ mint: { min: 100, max: 10 } })[0].value).toEqual({ key: 'limitNone', vars: {} });
+    expect(sides({ mint: { disabled: 'true' } })[0].paused).toBe(false);
+  });
+
+  it('has every key it can return in both languages', () => {
+    for (const lang of ['en', 'es'] as const) {
+      const all = [{ mint: { min: 1, max: 9 } }, { mint: { min: 1 } }, { mint: { min: 5 } }, { mint: { max: 1 } }, { mint: { max: 5 } }, { mint: {} }, { mint: { disabled: true } }];
+      for (const limits of all) {
+        for (const fact of sides(limits, lang)) {
+          for (const key of [fact.key, fact.value?.key, fact.paused ? 'limitPaused' : undefined]) if (key) expect(MESSAGES[lang][key], `${lang}.${key}`).toBeTruthy();
+        }
+      }
+    }
+  });
+});
+
+describe('metaFacts', () => {
+  it('is what the hover peek and the mint detail show: runs and software, then deposit and withdrawal limits', () => {
+    const m = { history: [1, 2], version: 'Nutshell/0.22.1', limits: { mint: { min: 1, max: 500_000 }, melt: { disabled: true } } };
+    expect(metaFacts(m, 'en')).toEqual({
+      run: runFacts(m),
+      limits: limitFacts(m.limits, 'en'),
+    });
+    expect(metaFacts(m, 'en').limits.map((f) => f.key)).toEqual(['limitMint', 'limitMelt']);
+  });
+
+  it('omits the limits when the ranking has none, so the peek does not invent a row', () => {
+    const m = { history: [true], version: null };
+    expect(metaFacts(m, 'es')).toEqual({ run: runFacts(m), limits: [] });
   });
 });

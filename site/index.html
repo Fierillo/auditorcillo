@@ -9,15 +9,26 @@
   <link rel="icon" href="logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
 </head>
-<body>
-  <header class="topbar" id="top">
+<body id="top">
+  <header class="topbar">
     <div class="topbar-inner">
       <a class="topbar-mark" href="#top" data-i18n-aria="heading">
       </a>
+      <span class="topbar-version" data-i18n="topbarVersion"></span>
       <div class="topbar-actions">
       <button type="button" class="whats-new-open" id="whats-new-open" aria-haspopup="dialog" aria-controls="whats-new" aria-expanded="false" data-i18n-aria="whatsNewTitle" data-i18n-title="whatsNewTitle">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path fill="currentColor" d="M12 2.1 13.4 8.4 19.8 9.7 15.2 13.8 16.6 20.2 12 16.9 7.4 20.2 8.8 13.8 4.2 9.7 10.6 8.4z"/>
+          <path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M8 11.25h8M8 14.5h8M8 17.75h5"/>
+        </svg>
+      </button>
+      <button type="button" class="sound-toggle" id="sound-toggle" aria-pressed="true">
+        <svg class="sound-on" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path fill="currentColor" d="M4 9v6h3.2L12 19V5L7.2 9H4z"/>
+          <path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" d="M15 9.5a4 4 0 0 1 0 5M17.2 7.2a7 7 0 0 1 0 9.6"/>
+        </svg>
+        <svg class="sound-off" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path fill="currentColor" d="M4 9v6h3.2L12 19V5L7.2 9H4z"/>
+          <path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" d="M16 9l5 6M21 9l-5 6"/>
         </svg>
       </button>
       <nav class="langs" data-i18n-aria="language">
@@ -93,9 +104,49 @@
       <summary data-i18n="faqCashuQ">What is Cashu, and what is a mint?</summary>
       <p class="faq-a" data-i18n="faqCashuA">Cashu is an ecash protocol. A mint is a server that issues and redeems Cashu tokens. Auditorcillo ranks public mints by what it observes when it probes them, not by what they announce.</p>
     </details>
+    <details id="faq-nuts">
+      <summary data-i18n="faqNutsQ">What are NUTs?</summary>
+      <p class="faq-a" data-i18n="faqNutsA">NUTs are Cashu’s specifications (Notation, Usage, and Terminology). Auditorcillo lists the ones each mint announces, and it checks some of them when it probes a mint:</p>
+      <ul class="faq-a faq-states">
+      <li data-i18n="faqNutsQ">What are NUTs?</li>
+      <li data-i18n="faqNutsA">NUTs are Cashu’s specifications (Notation, Usage, and Terminology). Auditorcillo lists the ones each mint announces, and it checks some of them when it probes a mint:</li>
+      <li data-i18n="faqNut00">NUT-00 — Cryptography and the basic model of Cashu tokens.</li>
+      <li data-i18n="faqNut01">NUT-01 — The mint’s public keys, used to issue and verify tokens.</li>
+      <li data-i18n="faqNut02">NUT-02 — [faq-keyset]Keysets[/faq-keyset]: their IDs, which ones are active, and the fee the mint declares per token.</li>
+      <li data-i18n="faqNut03">NUT-03 — Token swaps: exchange tokens for new ones, and reject one that was already spent.</li>
+      <li data-i18n="faqNut04">NUT-04 — Lightning deposits: after a Lightning payment, the mint issues tokens.</li>
+      <li data-i18n="faqNut05">NUT-05 — Lightning withdrawals: the mint pays a Lightning invoice and melts the tokens.</li>
+      <li data-i18n="faqNut06">NUT-06 — Mint info: name, version, contact, icon and website.</li>
+      <li data-i18n="faqNut07">NUT-07 — Token state: whether a token is unspent, spent or pending.</li>
+      <li data-i18n="faqNut08">NUT-08 — Lightning fee return: unused Lightning fees come back to the wallet on a withdrawal.</li>
+      <li data-i18n="faqNut09">NUT-09 — Restore: recover proofs from secrets the wallet already has.</li>
+      <li data-i18n="faqNut10">NUT-10 — Spending conditions attached to a token.</li>
+      <li data-i18n="faqNut11">NUT-11 — P2PK: only a given public key can spend the token.</li>
+      <li data-i18n="faqNut12">NUT-12 — DLEQ proofs: show that a signature used the mint’s real key, without revealing it.</li>
+      <li data-i18n="faqNut14">NUT-14 — HTLC: tokens locked to a hash until a secret is revealed, or a refund condition is met.</li>
+      <li data-i18n="faqNut15">NUT-15 — MPP: pay a Lightning invoice in several parts.</li>
+      <li data-i18n="faqNut17">NUT-17 — WebSockets: receive live updates from the mint instead of polling.</li>
+      <li data-i18n="faqNut20">NUT-20 — A signature on the mint quote, so only the wallet that created it can mint the tokens.</li>
+      <li data-i18n="faqNut29">NUT-29 — Batched mint: issue tokens for several paid quotes in a single request.</li>
+      </ul>
+    </details>
+    <details id="faq-keyset">
+      <summary data-i18n="faqKeysetQ">What is a keyset?</summary>
+      <p class="faq-a" data-i18n="faqKeysetA">A keyset is the set of public keys a mint uses to sign tokens of each amount. Auditorcillo checks that each keyset ID is derived from those published keys, so a mint cannot silently swap its keys and keep an old ID.</p>
+      <p class="faq-a" data-i18n="faqKeysetActive">When a mint rotates keys, the new keyset becomes active and signs new tokens. Inactive keysets stay published so previously issued tokens can still be redeemed.</p>
+    </details>
+    <details id="faq-limits">
+      <summary data-i18n="faqLimitsQ">What are deposit and withdrawal limits?</summary>
+      <p class="faq-a" data-i18n="faqLimitsA">Each mint can declare a minimum and a maximum in sats for a Lightning deposit ([faq-nuts]NUT-04[/faq-nuts]) and for a Lightning withdrawal ([faq-nuts]NUT-05[/faq-nuts]). Those amounts are informational: they do not change the score.</p>
+      <p class="faq-a" data-i18n="faqLimitsPaused">If a mint appears as paused, it has disabled that side: users cannot deposit or cannot withdraw. A mint with deposits paused cannot score above 5 out of 10, and one with withdrawals paused cannot score above 2. If both are paused, the lower cap applies.</p>
+    </details>
+    <details id="faq-discovered">
+      <summary data-i18n="faqDiscoveredQ">What does “Discovered” mean?</summary>
+      <p class="faq-a" data-i18n="faqDiscoveredA">Mints without the tag are on our curated list: we picked them by hand. “Discovered” mints were found automatically in announcements on Nostr (NIP-87) and we have not reviewed them. They only get the [faq-checks]public checks[/faq-checks]: we never send them sats, so their [faq-score]score[/faq-score] has no paid-cycle results. They stay in the ranking while they keep answering and leave it after a full week offline. Check a discovered mint yourself before trusting it with funds.</p>
+    </details>
     <details id="faq-checks">
       <summary data-i18n="faqChecksQ">What does Auditorcillo check?</summary>
-      <p class="faq-a" data-i18n="faqChecksA">On every run it checks that keyset IDs derive from the published keys and that active keysets publish keys (NUT-02), and that the mint can create a mint quote (NUT-04) and a melt quote (NUT-05). If the mint announces NUT-07, it also checks token state. A full cycle — issuing tokens, DLEQ proofs, swaps, rejecting a spent token, paying a Lightning invoice and marking tokens as spent — runs on every probe on local FakeWallet mints, and once a day on real mints when a wallet is configured (other runs reuse each mint’s last paid result).</p>
+      <p class="faq-a" data-i18n="faqChecksA">On every run it checks that [faq-keyset]keyset IDs[/faq-keyset] derive from the published keys and that [faq-keyset]active keysets[/faq-keyset] publish keys (NUT-02), and that the mint can create a mint quote (NUT-04) and a melt quote (NUT-05). If the mint announces NUT-07, it also checks token state. A full cycle — issuing tokens, DLEQ proofs, swaps, rejecting a spent token, paying a Lightning invoice and marking tokens as spent — runs on every probe on local FakeWallet mints, and once a day on real mints when a wallet is configured (other runs reuse each mint’s last paid result).</p>
     </details>
     <details id="faq-score">
       <summary data-i18n="faqScoreQ">How is the score calculated?</summary>
@@ -103,16 +154,16 @@
     </details>
     <details id="faq-fees">
       <summary data-i18n="faqFeesQ">How are fees shown and measured?</summary>
-      <p class="faq-a" data-i18n="faqFeesA">For now we show the fee each mint declares: how much it charges for every token you spend. When you pay, the mint adds up the fee of every token and rounds up to a whole sat. Next we will measure it for real: we load 100 sats into the mint, withdraw them and count how many it kept. A card shows one of these fees:</p>
+      <p class="faq-a" data-i18n="faqFeesA">For now we show the fee each mint declares: how much it charges for every token you spend. When you pay, the mint adds up the fee of every token and rounds up to a whole sat. Next we will measure it for real: on a real withdrawal we record what percentage the mint kept. A card shows one of these fees:</p>
       <ul id="faq-fees-states" class="faq-a faq-states"></ul>
     </details>
     <details id="faq-update">
       <summary data-i18n="faqUpdateQ">How often is the ranking updated?</summary>
-      <p class="faq-a" data-i18n="faqUpdateA">A scheduled GitHub Action runs public checks and updates uptime about every 3 hours, runs the paid cycle on real mints once a day (12:17 UTC / 09:17 Buenos Aires time), and publishes a new ranking.json.</p>
+      <p class="faq-a" data-i18n="faqUpdateA">A scheduled GitHub Action runs public checks and updates uptime about every 4 hours, runs the paid cycle on real mints once a day (12:17 UTC / 09:17 Buenos Aires time), and publishes a new ranking.json.</p>
     </details>
     <details id="faq-fraud">
       <summary data-i18n="faqFraudQ">What does “possible fraud” mean?</summary>
-      <p class="faq-a" data-i18n="faqFraudA">A mint is flagged and its score is set to 0 if it accepts an already spent token, or if its keyset IDs do not derive from its published keys.</p>
+      <p class="faq-a" data-i18n="faqFraudA">A mint is flagged and its score is set to 0 if it accepts an already spent token, if its [faq-keyset]keyset IDs[/faq-keyset] do not derive from its published keys, or if it stops answering after the payment cycle has started, before we can check that it rejects a spent token. A mint that does not respond in time before that cycle is marked as timed out, not as possible fraud. A mint that keeps sats we paid it is marked SCAM and is only tested without money until we review it by hand.</p>
     </details>
     <details id="faq-source">
       <summary data-i18n="faqSourceQ">Is the code open?</summary>

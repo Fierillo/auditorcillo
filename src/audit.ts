@@ -1,11 +1,15 @@
 import { rename, writeFile } from 'node:fs/promises';
 import { CYCLE_CHECKS } from '../site/checks.js';
+import { isLocalIcon } from '../site/urls.js';
 import { isObject, MINT_ERROR_MAX, NoTime, NotPaid, probeMint, type MintTarget, type ProbeDeps, type ProbeResult } from './probe.ts';
 import { SCORE, rank } from './score.ts';
 
 type PreviousMint = {
   url: string;
   history: boolean[];
+  discovered?: true;
+  /** The mint's saved icon (`icons/<id>.<ext>`), the last good one to keep when no new icon can be saved. */
+  iconUrl?: string;
   paidCheckedAt?: string;
   checks?: ProbeResult['checks'];
   incomplete?: true;
@@ -16,7 +20,7 @@ type Previous = { mints: PreviousMint[] };
 export const PAID_UTC_FROM = 12;
 export const PAID_UTC_TO = 15;
 
-/** Only the 12:17 UTC slot pays real mints; [12:00, 15:00) UTC absorbs GitHub cron delays without touching the 15:17 slot. */
+/** Only the 12:17 UTC slot pays real mints; [12:00, 15:00) UTC absorbs GitHub cron delays without reaching the 16:17 slot. */
 export function isPaidRun(now: number): boolean {
   if (!Number.isFinite(now)) return false;
   const hour = new Date(now).getUTCHours();
@@ -58,6 +62,8 @@ export function parsePrevious(text: string): Previous {
         const entry: PreviousMint = {
           url: m.url,
           history: Array.isArray(m.history) ? m.history.filter((h): h is boolean => typeof h === 'boolean') : [],
+          ...(m.discovered === true ? { discovered: true as const } : {}),
+          ...(isLocalIcon(m.iconUrl) ? { iconUrl: m.iconUrl } : {}),
         };
         const paidCheckedAt = typeof m.paidCheckedAt === 'string' && m.paidCheckedAt.length <= 64 && Number.isFinite(Date.parse(m.paidCheckedAt)) ? m.paidCheckedAt : undefined;
         if (paidCheckedAt) {
@@ -74,7 +80,7 @@ export function parsePrevious(text: string): Previous {
 }
 
 /** Writes `path` through a temporary file and a rename, so a crash never leaves it half written. */
-export async function writeAtomic(path: string, text: string) {
+export async function writeAtomic(path: string, text: string | Uint8Array) {
   const tmp = `${path}.tmp`;
   await writeFile(tmp, text);
   await rename(tmp, path);
@@ -101,6 +107,7 @@ function mintTarget(entry: unknown): MintTarget | undefined {
   const target: MintTarget = { url: entry.url, cycle: entry.cycle === true };
   if (entry.scam === true) target.scam = true;
   if (entry.pending === true) target.pending = true;
+  if (entry.discovered === true) target.discovered = true;
   return target;
 }
 
@@ -179,7 +186,9 @@ export async function audit(
       const r = target ? await probeMint(target, { ...deps, wallet: markBeforePaying(target.url) }) : invalidMint(deps.now());
       const prev = previous.mints.find((m) => m.url === r.url);
       // Real mints: a fresh paid-cycle measurement wins, even with mint failures; otherwise reuse the previous cycle.
-      if (target && !target.cycle) {
+      // A discovered mint that never answered and was never ranked is not worth a slot in the ranking.
+      if (target?.discovered && !r.online && !prev) continue;
+      if (target && !target.cycle && !target.discovered) {
         if (measuredFreshPaidCycle(r, target)) r.paidCheckedAt = r.checkedAt;
         else carryPaidCycle(r, prev);
       }
@@ -238,10 +247,16 @@ export function flaggedMintsJson(targets: readonly unknown[], mints: Array<{ url
 
 export const RANKING_MAX_BYTES = 100_000;
 
-export function rankingJson(ranking: unknown): string {
-  const json = JSON.stringify(ranking, null, 2) + '\n';
-  if (json.length > RANKING_MAX_BYTES) throw new Error(`ranking.json is ${json.length} bytes, exceeds ${RANKING_MAX_BYTES}`);
-  return json;
+/** Serializes the ranking. Over the cap, the lowest ranked discovered mints go first, so strangers cannot stop a run; curated ones never do. */
+export function rankingJson<T extends { mints: Array<{ discovered?: true }> }>(ranking: T): string {
+  let mints = ranking.mints;
+  for (;;) {
+    const json = JSON.stringify({ ...ranking, mints }, null, 2) + '\n';
+    if (json.length <= RANKING_MAX_BYTES) return json;
+    const last = mints.findLastIndex((m) => m.discovered);
+    if (last === -1) throw new Error(`ranking.json is ${json.length} bytes, exceeds ${RANKING_MAX_BYTES}`);
+    mints = mints.filter((_, i) => i !== last);
+  }
 }
 
 export function printRanking({ mints }: Awaited<ReturnType<typeof audit>>) {

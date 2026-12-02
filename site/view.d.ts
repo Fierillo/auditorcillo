@@ -23,8 +23,12 @@ export function feeView(
   inputFeePpk: unknown,
   lang: string,
 ): { key: 'feeMeasured' | 'feeDeclared' | 'feeDeclaredFree' | 'feeNotMeasured'; vars: Record<string, string> };
-export function feeFlag(fee: { key: string }): { key: 'feeEstimated' | 'feeNotMeasured' | 'feeMeasuredFlag'; tier: 'mid' | 'fail' | 'ok' };
+export function feeFlag(fee: { key: string }): { key: 'feeEstimated' | 'feeDeclaredFreeFlag' | 'feeNotMeasured' | 'feeMeasuredFlag'; tier: 'mid' | 'info' | 'fail' | 'ok' };
 export function feeStates(lang: string): Array<ReturnType<typeof feeView>>;
+export function feeFaqCaption(
+  state: { key: string; vars?: Record<string, string> },
+  t: (key: string, vars?: Record<string, string>) => string,
+): string;
 export function partCell<F>(
   part: string,
   value: number | null | undefined,
@@ -52,6 +56,9 @@ export type LinkedTextPart =
   | { type: 'link'; id: string; value: string };
 export function parseLinkedText(text: string | null | undefined): LinkedTextPart[];
 export function runFacts(m: { history?: readonly unknown[]; version?: string | null }): Array<{ key: string; value: string | null }>;
+export type LimitFact = { key: string; paused: boolean; value: { key: string; vars: Record<string, string> } | null };
+export function limitFacts(limits: unknown, lang: string): LimitFact[];
+export function metaFacts(m: { history?: readonly unknown[]; version?: string | null; limits?: unknown }, lang: string): { run: ReturnType<typeof runFacts>; limits: LimitFact[] };
 export const HOVER_MEDIA: string;
 export function toggleExpanded(expanded: ReadonlySet<string>, url: string): Set<string>;
 export function expandedAfterModeChange(expanded: ReadonlySet<string>, mode: { hoverCapable: boolean; dialogUrl: string | null }): Set<string>;
@@ -69,13 +76,17 @@ export function splitChecks<T>(checks: Record<string, T> | null | undefined): {
   cycleChecks: Array<[string, T]>;
 };
 export function formatBuenosAiresTime(iso: string | null | undefined, lang: string): string | null;
+export const IGNITE_TIME_MS: number;
+export type IgnitePulse = { at: number; intensity: number };
+export type IgnitePattern = { pulses: IgnitePulse[]; settle: number };
+export const IGNITE_PATTERNS: readonly IgnitePattern[];
 export const IGNITE_VARIANTS: number;
 export function pickIgnite(previous: number | undefined, rng?: () => number): number;
-/** Bumped when the what's-new list is replaced for a new dev → master pass. */
+/** Must match package.json version; bumped when the what's-new list is replaced. */
 export const CHANGELOG_VERSION: string;
 export const CHANGELOG_STORAGE_KEY: string;
 /** i18n keys of the items for the current pass only; not a running history. */
-export const CHANGELOG_KEYS: readonly ['whatsNewScore', 'whatsNewCards', 'whatsNewFees'];
+export const CHANGELOG_KEYS: readonly ['whatsNewSound', 'whatsNewLimits', 'whatsNewFeeColors', 'whatsNewDiscovery', 'whatsNewIcons', 'whatsNewFaq'];
 export function shouldShowChangelog(
   storage: { getItem(key: string): string | null } | null | undefined,
   version?: string,

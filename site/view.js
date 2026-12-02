@@ -1,5 +1,6 @@
 import { isFeePpk, isKeptPct } from './fees.js';
 import { locale } from './i18n.js';
+import { limitRange } from './limits.js';
 import { scoreTen } from './score.js';
 
 export function scoreTier(score) {
@@ -72,8 +73,24 @@ export function feeView(fees, inputFeePpk, lang) {
   return { key: 'feeNotMeasured', vars: {} };
 }
 
+/** Duration of one ignite, the same as --ignite-time in styles.css. */
+export const IGNITE_TIME_MS = 1600;
+
+/**
+ * The five neon ignitions, in time over [0, 1] of IGNITE_TIME_MS: each pulse is a
+ * spark, and settle is when the tube stays on. styles.css @keyframes neon-N follow this table.
+ * 0 classic flicker, 1 double spark, 2 old tube, 3 buzz then settle, 4 two misses then a hit.
+ */
+export const IGNITE_PATTERNS = [
+  { pulses: [{ at: 0.04, intensity: 0.9 }, { at: 0.14, intensity: 0.7 }], settle: 0.32 },
+  { pulses: [{ at: 0.03, intensity: 1 }, { at: 0.1, intensity: 1 }], settle: 0.16 },
+  { pulses: [{ at: 0.12, intensity: 0.25 }, { at: 0.32, intensity: 0.35 }, { at: 0.52, intensity: 0.5 }], settle: 0.78 },
+  { pulses: [{ at: 0.04, intensity: 0.6 }, { at: 0.1, intensity: 0.75 }, { at: 0.16, intensity: 0.85 }], settle: 0.24 },
+  { pulses: [{ at: 0.08, intensity: 1 }, { at: 0.42, intensity: 0.9 }, { at: 0.74, intensity: 1 }], settle: 0.74 },
+];
+
 /** How many neon ignitions styles.css defines (`neon-0`…, picked through `data-ignite`). */
-export const IGNITE_VARIANTS = 5;
+export const IGNITE_VARIANTS = IGNITE_PATTERNS.length;
 
 /** A random neon ignition for a card, never the one it just used. `rng` returns a number in [0, 1). */
 export function pickIgnite(previous, rng = Math.random) {
@@ -86,16 +103,24 @@ export function pickIgnite(previous, rng = Math.random) {
 }
 
 /** The flag every fee state wears in the card and the dialog: its i18n key and chip tier. Only the flag takes the fee's
- * color (estimated yellow, not measured red, measured green); the ring and the tone come from the score alone. */
+ * color (estimated yellow, left blank blue, not measured red, measured green); the ring and the tone come from the score alone. */
 export function feeFlag(fee) {
   if (fee.key === 'feeMeasured') return { key: 'feeMeasuredFlag', tier: 'ok' };
   if (fee.key === 'feeNotMeasured') return { key: 'feeNotMeasured', tier: 'fail' };
+  if (fee.key === 'feeDeclaredFree') return { key: 'feeDeclaredFreeFlag', tier: 'info' };
   return { key: 'feeEstimated', tier: 'mid' };
 }
 
 /** One example of every state feeView shows, in the order the fees FAQ explains them. */
 export function feeStates(lang) {
   return [feeView(null, 100, lang), feeView(null, 0, lang), feeView({ keptPct: 2 }, null, lang), feeView(null, null, lang)];
+}
+
+/** FAQ caption: the explanation, then a card-text sample only when that text has a value. */
+export function feeFaqCaption(state, t) {
+  const meaning = t(`${state.key}Faq`);
+  if (!Object.keys(state?.vars ?? {}).length) return meaning;
+  return `${meaning} ${t('faqFeesExample', { text: t(state.key, state.vars) })}`;
 }
 
 /** A score part's cell: fees always show `fee` (a feeView); the bar shows only when the part weighs in the score.
@@ -197,6 +222,29 @@ export function runFacts(m) {
   ];
 }
 
+/** What a mint declares for deposits (NUT-04) and withdrawals (NUT-05) of sat bolt11, as i18n keys with the amounts formatted for `lang`:
+ * a paused side says only that (`paused`, no value); a side with no amounts says so; an older ranking.json without limits gives nothing. */
+export function limitFacts(limits, lang) {
+  const sats = (value) => value.toLocaleString(locale(lang));
+  const text = ({ min, max }) => {
+    if (min !== undefined && max !== undefined) return { key: 'limitBetween', vars: { min: sats(min), max: sats(max) } };
+    if (min !== undefined) return min === 1 ? { key: 'limitFromOne', vars: {} } : { key: 'limitFrom', vars: { min: sats(min) } };
+    if (max !== undefined) return max === 1 ? { key: 'limitUpToOne', vars: {} } : { key: 'limitUpTo', vars: { max: sats(max) } };
+    return { key: 'limitNone', vars: {} };
+  };
+  return [['limitMint', limits?.mint], ['limitMelt', limits?.melt]]
+    .filter(([, side]) => typeof side === 'object' && side !== null)
+    .map(([key, side]) => {
+      const paused = side.disabled === true;
+      return { key, paused, value: paused ? null : text(limitRange(side.min, side.max)) };
+    });
+}
+
+/** Runs, software, and the mint's deposit and withdrawal limits: the detail meta row and the hover peek share them. */
+export function metaFacts(m, lang) {
+  return { run: runFacts(m), limits: limitFacts(m.limits, lang) };
+}
+
 /** The one query that splits devices: with hover a card peeks and opens the dialog; without it (touch) it opens in place. */
 export const HOVER_MEDIA = '(hover: hover)';
 
@@ -277,14 +325,15 @@ export function formatBuenosAiresTime(iso, lang) {
 }
 
 /**
- * What's-new copy for the current dev → master pass only. On each release,
- * replace the previous entries (do not append a history) and bump this so
- * returning visitors see the new list once.
+ * What's-new copy for the current pass only. On each release, replace the
+ * previous entries (do not append a history) and bump the version in
+ * package.json (this constant must stay equal to it) so returning visitors
+ * see the new list once. The static site cannot import package.json.
  */
-export const CHANGELOG_VERSION = '2026-12-01';
+export const CHANGELOG_VERSION = '0.2.0';
 export const CHANGELOG_STORAGE_KEY = 'auditorcillo-changelog';
 /** i18n keys of the items shown in this pass; drop the previous pass's keys. */
-export const CHANGELOG_KEYS = ['whatsNewScore', 'whatsNewCards', 'whatsNewFees'];
+export const CHANGELOG_KEYS = ['whatsNewSound', 'whatsNewLimits', 'whatsNewFeeColors', 'whatsNewDiscovery', 'whatsNewIcons', 'whatsNewFaq'];
 
 /** Whether the what's-new dialog should open on arrival. A blocked or missing store never auto-opens. */
 export function shouldShowChangelog(storage, version = CHANGELOG_VERSION) {

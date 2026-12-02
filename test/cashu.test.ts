@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { assertMintAddresses, assertMintUrl, mintAgent, type CallbackLookup } from '../src/url.ts';
-import { announcedNuts, cappedFetch, cashuPort, NUTS_MAX } from '../src/cashu.ts';
+import { announcedNuts, cappedFetch, cashuPort, mintLimits, NUTS_MAX } from '../src/cashu.ts';
 
 describe('announcedNuts', () => {
   it('lists supported NUTs and the enabled mint/melt methods, ignoring disabled or unsupported ones', () => {
@@ -202,6 +202,71 @@ describe('cashuPort keysets', () => {
         { id: '00bb', active: false, input_fee_ppk: 0 },
       ]);
       expect(fetch).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+describe('mintLimits', () => {
+  const method = (over: Record<string, unknown> = {}) => ({ method: 'bolt11', unit: 'sat', ...over });
+  const nuts = (n4: unknown, n5: unknown = undefined) => ({ '4': n4, '5': n5 });
+
+  it('reads min, max and disabled for sat bolt11 in NUT-04 (deposits) and NUT-05 (withdrawals)', () => {
+    expect(mintLimits(nuts({ methods: [method({ min_amount: 1, max_amount: 500_000 })] }, { methods: [method({ min_amount: 10 })], disabled: true }))).toEqual({
+      mint: { min: 1, max: 500_000 },
+      melt: { min: 10, disabled: true },
+    });
+    expect(mintLimits(nuts({ methods: [method({ max_amount: 100 })] }))).toEqual({ mint: { max: 100 } });
+  });
+
+  it('keeps an enabled method without limits as an empty entry, so the page can say no limit was declared', () => {
+    expect(mintLimits(nuts({ methods: [method()] }, { methods: [method({ min_amount: 0, max_amount: 0 })] }))).toEqual({ mint: {}, melt: {} });
+  });
+
+  it('picks the sat bolt11 method among others and ignores other units and methods', () => {
+    const methods = [{ method: 'bolt12', unit: 'sat', max_amount: 9 }, { method: 'bolt11', unit: 'usd', max_amount: 8 }, method({ max_amount: 7 })];
+    expect(mintLimits(nuts({ methods }))).toEqual({ mint: { max: 7 } });
+    expect(mintLimits(nuts({ methods: [{ method: 'bolt12', unit: 'sat' }, { method: 'bolt11', unit: 'usd' }] }))).toBeUndefined();
+  });
+
+  it('drops invalid values one by one and the whole pair when the min is above the max', () => {
+    expect(mintLimits(nuts({ methods: [method({ min_amount: -5, max_amount: 50 })] }))).toEqual({ mint: { max: 50 } });
+    expect(mintLimits(nuts({ methods: [method({ min_amount: 1.5, max_amount: '9' })] }))).toEqual({ mint: {} });
+    expect(mintLimits(nuts({ methods: [method({ min_amount: 2 ** 60, max_amount: Number.NaN })] }))).toEqual({ mint: {} });
+    expect(mintLimits(nuts({ methods: [method({ min_amount: 100, max_amount: 10 })] }))).toEqual({ mint: {} });
+    expect(mintLimits(nuts({ methods: [method({ min_amount: 100, max_amount: 10 })], disabled: true }))).toEqual({ mint: { disabled: true } });
+  });
+
+  it('is undefined for anything malformed or without a usable method, and omits disabled when it is falsy', () => {
+    for (const raw of [undefined, null, 'x', 5, [], [4], {}, nuts(null, null), nuts({}), nuts({ methods: 'x' }), nuts({ methods: [null, 3, 'x'] }), nuts({ methods: [] }, { disabled: true })]) {
+      expect(mintLimits(raw), JSON.stringify(raw)).toBeUndefined();
+    }
+    expect(mintLimits(nuts({ methods: [method()], disabled: false }))).toEqual({ mint: {} });
+    expect(mintLimits(nuts({ methods: [method()], disabled: 'yes' }))).toEqual({ mint: { disabled: true } });
+  });
+
+  it('is never fooled by prototype keys', () => {
+    expect(mintLimits(JSON.parse('{"__proto__":{"methods":[{"method":"bolt11","unit":"sat"}]}}'))).toBeUndefined();
+  });
+});
+
+describe('cashuPort info', () => {
+  it('returns the announced NUTs and the sat bolt11 limits, without the network', async () => {
+    const info = {
+      name: 'm',
+      nuts: {
+        '4': { methods: [{ method: 'bolt11', unit: 'sat', min_amount: 1, max_amount: 1000 }], disabled: false },
+        '5': { methods: [{ method: 'bolt11', unit: 'sat' }], disabled: true },
+        '7': { supported: true },
+      },
+    };
+    const fetch = vi.fn(async () => new Response(JSON.stringify(info), { headers: { 'content-type': 'application/json' } }));
+    vi.stubGlobal('fetch', fetch);
+    try {
+      const got = await cashuPort('https://localhost', { allowLocal: true }).info();
+      expect(got.nuts).toEqual([4, 7]);
+      expect(got.limits).toEqual({ mint: { min: 1, max: 1000 }, melt: { disabled: true } });
     } finally {
       vi.unstubAllGlobals();
     }

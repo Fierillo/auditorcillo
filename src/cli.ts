@@ -1,12 +1,17 @@
 // Wiring only: probe the mints in the list, rank them and write the JSON the page reads.
 // Usage: node src/cli.ts <mints.json> <ranking.json>   (NWC_URL optional: runs the paid cycle on real mints once a day in 12:00-15:00 UTC)
+// Mints announced on Nostr join the list for the run, with public checks only: they are never paid and never written to mints.json.
+// Previously discovered mints are kept even when the relays fail, until they have been down for a full history window.
 import { readFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { setGlobalRequestOptions } from '@cashu/cashu-ts';
 import { setGlobalDispatcher } from 'undici';
 import { audit, flaggedMintsJson, isPaidRun, MINT_TIMEOUT_MS, PAY_TIMEOUT_MS, parsePrevious, printRanking, rankingJson, writeAtomic } from './audit.ts';
 import { cappedFetch, cashuPort } from './cashu.ts';
+import { discoverLimit, discoverMints } from './discover.ts';
 import { nwcWallet } from './nwc.ts';
+import { localizeIcons, pruneIcons } from './icons.ts';
 import { mintAgent } from './url.ts';
 
 const [listPath, outPath] = process.argv.slice(2);
@@ -18,7 +23,9 @@ globalThis.fetch = cappedFetch(globalThis.fetch, 1_000_000);
 const wallet = process.env.NWC_URL && isPaidRun(Date.now()) ? nwcWallet(process.env.NWC_URL) : undefined;
 const previous = parsePrevious(await readFile(outPath, 'utf8').catch(() => '')); // carries uptime history
 const targets = JSON.parse(await readFile(listPath, 'utf8'));
-const ranking = await audit(targets, {
+const discovered = await discoverMints(targets, { previous: previous.mints, limit: discoverLimit(targets.length) });
+console.log(`discovered ${discovered.length} mints on Nostr`);
+const ranking = await audit([...targets, ...discovered], {
   port: cashuPort,
   now: Date.now,
   sleep: (ms) => sleep(ms),
@@ -27,7 +34,11 @@ const ranking = await audit(targets, {
   mintTimeoutMs: MINT_TIMEOUT_MS,
   wallet,
 }, previous, (flags) => writeAtomic(listPath, flaggedMintsJson(targets, flags))); // each new scam/pending flag is saved as soon as its probe ends
-await writeAtomic(outPath, rankingJson(ranking));
+const iconsDir = join(dirname(outPath), 'icons');
+await localizeIcons(ranking.mints, iconsDir, { previous: previous.mints }); // after this, no iconUrl is remote
+const text = rankingJson(ranking);
+await writeAtomic(outPath, text);
+await pruneIcons(iconsDir, JSON.parse(text).mints); // after the write, so a crash never leaves the ranking pointing at a deleted icon
 printRanking(ranking);
 console.log(`written ${outPath}`);
 process.exit(0); // an NWC relay socket would otherwise keep the process alive
