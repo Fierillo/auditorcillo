@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T16:02:32.475Z",
+  "generatedAt": "2026-12-02T15:07:14.999Z",
   "weights": {
     "availability": 40,
     "nuts": 30,
@@ -27,9 +27,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-01T16:02:44.164Z",
+      "checkedAt": "2026-12-02T15:07:25.691Z",
       "online": true,
-      "latencyMs": 42,
+      "latencyMs": 45,
       "info": {
         "name": true,
         "pubkey": true,
@@ -105,235 +105,12 @@
         true,
         true,
         true,
-        true
-      ],
-      "uptime": 100,
-      "score": {
-        "total": 100,
-        "parts": {
-          "availability": 40,
-          "nuts": 30,
-          "keysets": 20,
-          "fees": 0,
-          "info": 10
-        },
-        "alerts": []
-      }
-    },
-    {
-      "url": "https://mint.minibits.cash/Bitcoin",
-      "name": "Minibits mint",
-      "version": "cdk-mintd/0.18.3",
-      "nuts": [
-        4,
-        5,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12,
-        14,
-        15,
-        17,
-        20,
-        29
-      ],
-      "checkedAt": "2026-12-01T16:02:39.286Z",
-      "online": true,
-      "latencyMs": 99,
-      "info": {
-        "name": true,
-        "pubkey": true,
-        "version": true,
-        "description": true,
-        "contact": true
-      },
-      "checks": {
-        "keysetIds": {
-          "nut": 2,
-          "ok": true
-        },
-        "keysetsListed": {
-          "nut": 2,
-          "ok": true
-        },
-        "mintQuote": {
-          "nut": 4,
-          "ok": true
-        },
-        "meltQuote": {
-          "nut": 5,
-          "ok": true
-        },
-        "checkState": {
-          "nut": 7,
-          "ok": true
-        }
-      },
-      "error": null,
-      "websiteUrl": "https://mint.minibits.cash",
-      "iconUrl": "https://minibits.cash/icon-192.png",
-      "inputFeePpk": 0,
-      "history": [
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
         true,
         true
       ],
       "uptime": 100,
       "score": {
-        "total": 100,
-        "parts": {
-          "availability": 40,
-          "nuts": 30,
-          "keysets": 20,
-          "fees": 0,
-          "info": 10
-        },
-        "alerts": []
-      }
-    },
-    {
-      "url": "https://mint.macadamia.cash",
-      "name": "macadamia Mint",
-      "version": "cdk-mintd/0.18.1",
-      "nuts": [
-        4,
-        5,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12,
-        14,
-        15,
-        17,
-        20,
-        29
-      ],
-      "checkedAt": "2026-12-01T16:02:40.427Z",
-      "online": true,
-      "latencyMs": 111,
-      "info": {
-        "name": true,
-        "pubkey": true,
-        "version": true,
-        "description": true,
-        "contact": true
-      },
-      "checks": {
-        "keysetIds": {
-          "nut": 2,
-          "ok": true
-        },
-        "keysetsListed": {
-          "nut": 2,
-          "ok": true
-        },
-        "mintQuote": {
-          "nut": 4,
-          "ok": true
-        },
-        "meltQuote": {
-          "nut": 5,
-          "ok": true
-        },
-        "checkState": {
-          "nut": 7,
-          "ok": true
-        }
-      },
-      "error": null,
-      "websiteUrl": "https://mint.macadamia.cash",
-      "iconUrl": "https://cypherbase.cc/images/logo_w256.png",
-      "inputFeePpk": 150,
-      "history": [
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true
-      ],
-      "uptime": 100,
-      "score": {
-        "total": 100,
+        "total": 10,
         "parts": {
           "availability": 40,
           "nuts": 30,
@@ -363,9 +140,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-01T16:02:47.517Z",
+      "checkedAt": "2026-12-02T15:07:29.080Z",
       "online": true,
-      "latencyMs": 129,
+      "latencyMs": 117,
       "info": {
         "name": true,
         "pubkey": true,
@@ -441,11 +218,238 @@
         true,
         true,
         true,
+        true,
         true
       ],
       "uptime": 100,
       "score": {
-        "total": 100,
+        "total": 10,
+        "parts": {
+          "availability": 40,
+          "nuts": 30,
+          "keysets": 20,
+          "fees": 0,
+          "info": 10
+        },
+        "alerts": []
+      }
+    },
+    {
+      "url": "https://mint.macadamia.cash",
+      "name": "macadamia Mint",
+      "version": "cdk-mintd/0.18.1",
+      "nuts": [
+        4,
+        5,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        14,
+        15,
+        17,
+        20,
+        29
+      ],
+      "checkedAt": "2026-12-02T15:07:22.440Z",
+      "online": true,
+      "latencyMs": 120,
+      "info": {
+        "name": true,
+        "pubkey": true,
+        "version": true,
+        "description": true,
+        "contact": true
+      },
+      "checks": {
+        "keysetIds": {
+          "nut": 2,
+          "ok": true
+        },
+        "keysetsListed": {
+          "nut": 2,
+          "ok": true
+        },
+        "mintQuote": {
+          "nut": 4,
+          "ok": true
+        },
+        "meltQuote": {
+          "nut": 5,
+          "ok": true
+        },
+        "checkState": {
+          "nut": 7,
+          "ok": true
+        }
+      },
+      "error": null,
+      "websiteUrl": "https://mint.macadamia.cash",
+      "iconUrl": "https://cypherbase.cc/images/logo_w256.png",
+      "inputFeePpk": 150,
+      "history": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "uptime": 100,
+      "score": {
+        "total": 10,
+        "parts": {
+          "availability": 40,
+          "nuts": 30,
+          "keysets": 20,
+          "fees": 0,
+          "info": 10
+        },
+        "alerts": []
+      }
+    },
+    {
+      "url": "https://mint.minibits.cash/Bitcoin",
+      "name": "Minibits mint",
+      "version": "cdk-mintd/0.18.3",
+      "nuts": [
+        4,
+        5,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        14,
+        15,
+        17,
+        20,
+        29
+      ],
+      "checkedAt": "2026-12-02T15:07:21.110Z",
+      "online": true,
+      "latencyMs": 123,
+      "info": {
+        "name": true,
+        "pubkey": true,
+        "version": true,
+        "description": true,
+        "contact": true
+      },
+      "checks": {
+        "keysetIds": {
+          "nut": 2,
+          "ok": true
+        },
+        "keysetsListed": {
+          "nut": 2,
+          "ok": true
+        },
+        "mintQuote": {
+          "nut": 4,
+          "ok": true
+        },
+        "meltQuote": {
+          "nut": 5,
+          "ok": true
+        },
+        "checkState": {
+          "nut": 7,
+          "ok": true
+        }
+      },
+      "error": null,
+      "websiteUrl": "https://mint.minibits.cash",
+      "iconUrl": "https://minibits.cash/icon-192.png",
+      "inputFeePpk": 0,
+      "history": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "uptime": 100,
+      "score": {
+        "total": 10,
         "parts": {
           "availability": 40,
           "nuts": 30,
@@ -475,9 +479,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-01T16:02:42.255Z",
+      "checkedAt": "2026-12-02T15:07:23.991Z",
       "online": true,
-      "latencyMs": 183,
+      "latencyMs": 161,
       "info": {
         "name": true,
         "pubkey": true,
@@ -553,11 +557,12 @@
         true,
         true,
         true,
+        true,
         true
       ],
       "uptime": 100,
       "score": {
-        "total": 100,
+        "total": 10,
         "parts": {
           "availability": 40,
           "nuts": 30,
@@ -586,9 +591,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-01T16:02:44.544Z",
+      "checkedAt": "2026-12-02T15:07:26.177Z",
       "online": true,
-      "latencyMs": 214,
+      "latencyMs": 198,
       "info": {
         "name": true,
         "pubkey": true,
@@ -663,11 +668,12 @@
         true,
         true,
         true,
+        true,
         true
       ],
       "uptime": 100,
       "score": {
-        "total": 98,
+        "total": 9,
         "parts": {
           "availability": 40,
           "nuts": 30,
@@ -697,9 +703,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-01T16:02:32.476Z",
+      "checkedAt": "2026-12-02T15:07:15.000Z",
       "online": true,
-      "latencyMs": 232,
+      "latencyMs": 162,
       "info": {
         "name": true,
         "pubkey": true,
@@ -805,13 +811,14 @@
         true,
         true,
         true,
+        true,
         true
       ],
       "uptime": 98,
       "score": {
-        "total": 97,
+        "total": 9,
         "parts": {
-          "availability": 39.047619047619044,
+          "availability": 39.06976744186046,
           "nuts": 30,
           "keysets": 20,
           "fees": 0,
@@ -825,7 +832,7 @@
       "name": null,
       "version": null,
       "nuts": [],
-      "checkedAt": "2026-12-01T16:02:38.798Z",
+      "checkedAt": "2026-12-02T15:07:20.799Z",
       "online": false,
       "latencyMs": null,
       "info": {},
@@ -833,6 +840,7 @@
       "error": "getaddrinfo ENOTFOUND nofee.testnut.cashu.space",
       "websiteUrl": "https://nofee.testnut.cashu.space",
       "history": [
+        false,
         false,
         false,
         false,
@@ -894,7 +902,7 @@
       "name": null,
       "version": null,
       "nuts": [],
-      "checkedAt": "2026-12-01T16:02:38.844Z",
+      "checkedAt": "2026-12-02T15:07:20.818Z",
       "online": false,
       "latencyMs": null,
       "info": {},
@@ -902,6 +910,7 @@
       "error": "getaddrinfo ENOTFOUND fake.thesimplekid.dev",
       "websiteUrl": "https://fake.thesimplekid.dev",
       "history": [
+        false,
         false,
         false,
         false,
