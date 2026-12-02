@@ -1,11 +1,13 @@
 // Wiring only: probe the mints in the list, rank them and write the JSON the page reads.
 // Usage: node src/cli.ts <mints.json> <ranking.json>   (NWC_URL optional: runs the paid cycle on real mints once a day in 12:00-15:00 UTC)
+// Mints announced on Nostr join the list for the run, with public checks only: they are never paid and never written to mints.json.
 import { readFile } from 'node:fs/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { setGlobalRequestOptions } from '@cashu/cashu-ts';
 import { setGlobalDispatcher } from 'undici';
 import { audit, flaggedMintsJson, isPaidRun, MINT_TIMEOUT_MS, PAY_TIMEOUT_MS, parsePrevious, printRanking, rankingJson, writeAtomic } from './audit.ts';
 import { cappedFetch, cashuPort } from './cashu.ts';
+import { discoverLimit, discoverMints } from './discover.ts';
 import { nwcWallet } from './nwc.ts';
 import { mintAgent } from './url.ts';
 
@@ -18,7 +20,9 @@ globalThis.fetch = cappedFetch(globalThis.fetch, 1_000_000);
 const wallet = process.env.NWC_URL && isPaidRun(Date.now()) ? nwcWallet(process.env.NWC_URL) : undefined;
 const previous = parsePrevious(await readFile(outPath, 'utf8').catch(() => '')); // carries uptime history
 const targets = JSON.parse(await readFile(listPath, 'utf8'));
-const ranking = await audit(targets, {
+const discovered = await discoverMints(targets, { known: new Set(previous.mints.map((m) => m.url)), limit: discoverLimit(targets.length) });
+console.log(`discovered ${discovered.length} mints on Nostr`);
+const ranking = await audit([...targets, ...discovered], {
   port: cashuPort,
   now: Date.now,
   sleep: (ms) => sleep(ms),

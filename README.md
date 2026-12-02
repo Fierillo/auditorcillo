@@ -16,6 +16,8 @@ flowchart LR
   C --> D[Vercel publishes<br>the page]
 ```
 
+Besides the curated list, it adds mints announced on Nostr ([NIP-87](https://github.com/nostr-protocol/nips/blob/master/87.md)), up to 20 a run. They get public checks only: the code never pays a discovered mint, and they are never written to `mints.json`.
+
 Once a day it also does a small real payment (a few sats) on each mint, to check that minting, swapping and withdrawing really work.
 
 ## Score (0–10)
