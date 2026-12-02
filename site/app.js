@@ -37,7 +37,7 @@ import {
   toggleExpanded,
 } from './view.js';
 import { scoreTen, scoreTotal } from './score.js';
-import { isHttpsUrl } from './urls.js';
+import { isHttpsUrl, isLocalIcon } from './urls.js';
 import {
   createIgnitePlayer,
   isSoundClickTarget,
@@ -193,11 +193,11 @@ const displayTen = (value) => (value == null ? '—' : t('scoreOutOfTen', { scor
 /** The mint's display name: its declared name, or its URL. */
 const mintName = (m) => m.name || m.url;
 
-/** The mint's logo, or its initials when it has no safe https icon or the icon fails to load. */
+/** The mint's logo, or its initials when it has no local icon or the icon fails to load. */
 function portrait(m) {
   const fallback = el('div', mintInitials(m.name, m.url), 'score-logo-img-fallback');
   fallback.setAttribute('aria-hidden', 'true');
-  if (!isHttpsUrl(m.iconUrl)) return fallback;
+  if (!isLocalIcon(m.iconUrl)) return fallback;
   const img = document.createElement('img');
   img.className = 'score-logo-img';
   img.referrerPolicy = 'no-referrer';
