@@ -17,7 +17,7 @@ import {
   isDialogBackdrop,
   isHighlightedRank,
   isScoredPart,
-  limitFacts,
+  metaFacts,
   LIT_BY_FOCUS,
   markChangelogSeen,
   matchesMint,
@@ -29,7 +29,6 @@ import {
   partCell,
   pickIgnite,
   plainText,
-  runFacts,
   scoreRing,
   scoreTier,
   shouldShowChangelog,
@@ -290,16 +289,19 @@ function metaItem(label, value) {
   return item;
 }
 
-/** How many runs saw the mint, and its software, labelled: the dialog's meta row and the card's peek share them. */
-const runItems = (m) => runFacts(m).map(({ key, value }) => metaItem(t(key), value ?? t('unknownVersion')));
-
-/** The deposit and withdrawal limits the mint declares, labelled; a paused side is a red chip. Nothing for a ranking.json without them. */
-const limitItems = (m) => limitFacts(m.limits, lang).map(({ key, paused, value }) => {
-  if (!paused) return metaItem(t(key), t(value.key, value.vars));
-  const item = el('span');
-  item.append(el('span', t(key)), document.createTextNode(' '), statusChip({ text: t('limitPaused'), tier: 'fail' }));
-  return item;
-});
+/** Runs, software, and deposit and withdrawal limits, labelled; a paused side is a red chip. Nothing for a ranking.json without limits. The dialog's meta row and the card's peek share them. */
+const metaItems = (m) => {
+  const { run, limits } = metaFacts(m, lang);
+  return [
+    ...run.map(({ key, value }) => metaItem(t(key), value ?? t('unknownVersion'))),
+    ...limits.map(({ key, paused, value }) => {
+      if (!paused) return metaItem(t(key), t(value.key, value.vars));
+      const item = el('span');
+      item.append(el('span', t(key)), document.createTextNode(' '), statusChip({ text: t('limitPaused'), tier: 'fail' }));
+      return item;
+    }),
+  ];
+};
 
 const latencyItem = (m) => metaItem(t('latencyLabel'), formatMeasure(m.latencyMs, (latency) => t('latencyMs', { latency })));
 
@@ -430,7 +432,7 @@ function appendMintDetail(root, m, weights, view) {
   }
   appendParts(root, m, weights, view.fee);
   const meta = el('div', '', 'meta');
-  meta.append(...runItems(m), ...limitItems(m));
+  meta.append(...metaItems(m));
   root.append(meta);
   appendChecks(root, m);
   return root;
@@ -462,7 +464,7 @@ function openMintDialog(m, i, weights, view, pointer) {
   openDialog(dialog);
 }
 
-/** What a hover card unfolds below itself: the fee, each scored part, checks, runs and software, and a hint to open the dialog. */
+/** What a hover card unfolds below itself: the fee, each scored part, checks, runs, software, deposit and withdrawal limits, and a hint to open the dialog. */
 function cardPeek(m, weights, fee) {
   const peek = el('div', '', 'card-peek');
   peek.setAttribute('aria-hidden', 'true');
@@ -472,7 +474,7 @@ function cardPeek(m, weights, fee) {
   const facts = el('div', '', 'meta');
   const checks = checksLine(m);
   if (checks.tier) facts.append(el('span', plainText(checks.text)));
-  facts.append(...runItems(m));
+  facts.append(...metaItems(m));
   peek.append(el('div', t(fee.key, fee.vars)), scores, facts, el('div', t('seeDetails'), 'peek-hint'));
   return peek;
 }

@@ -8,6 +8,7 @@ import {
   feeFlag,
   feeFaqCaption,
   limitFacts,
+  metaFacts,
   feeStates,
   feeView,
   partCell,
@@ -818,5 +819,21 @@ describe('limitFacts', () => {
         }
       }
     }
+  });
+});
+
+describe('metaFacts', () => {
+  it('is what the hover peek and the mint detail show: runs and software, then deposit and withdrawal limits', () => {
+    const m = { history: [1, 2], version: 'Nutshell/0.22.1', limits: { mint: { min: 1, max: 500_000 }, melt: { disabled: true } } };
+    expect(metaFacts(m, 'en')).toEqual({
+      run: runFacts(m),
+      limits: limitFacts(m.limits, 'en'),
+    });
+    expect(metaFacts(m, 'en').limits.map((f) => f.key)).toEqual(['limitMint', 'limitMelt']);
+  });
+
+  it('omits the limits when the ranking has none, so the peek does not invent a row', () => {
+    const m = { history: [true], version: null };
+    expect(metaFacts(m, 'es')).toEqual({ run: runFacts(m), limits: [] });
   });
 });

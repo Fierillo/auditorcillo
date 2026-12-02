@@ -240,6 +240,11 @@ export function limitFacts(limits, lang) {
     });
 }
 
+/** Runs, software, and the mint's deposit and withdrawal limits: the detail meta row and the hover peek share them. */
+export function metaFacts(m, lang) {
+  return { run: runFacts(m), limits: limitFacts(m.limits, lang) };
+}
+
 /** The one query that splits devices: with hover a card peeks and opens the dialog; without it (touch) it opens in place. */
 export const HOVER_MEDIA = '(hover: hover)';
 
