@@ -271,6 +271,21 @@ describe('what\'s new', () => {
     expect(icon).not.toMatch(/M12 2\.1/);
     expect(icon).toMatch(/v5h5/);
     expect(icon.match(/h\d/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
+    const d = icon.match(/\sd="([^"]+)"/)?.[1] ?? '';
+    const stroke = Number(icon.match(/stroke-width="([\d.]+)"/)?.[1]);
+    const sheetBottom = 21;
+    const foldSeam = 8;
+    const lines = [...d.matchAll(/M8 ([\d.]+)h/g)].map((m) => Number(m[1]));
+    expect(lines.length).toBeGreaterThanOrEqual(2);
+    const half = stroke / 2;
+    const innerTop = foldSeam + half;
+    const innerBottom = sheetBottom - half;
+    expect(Math.min(...lines) - half).toBeGreaterThan(innerTop);
+    expect(Math.max(...lines) + half).toBeLessThan(innerBottom);
+    const edges = [innerTop, ...lines.flatMap((y) => [y - half, y + half]), innerBottom];
+    const gaps = edges.filter((_, i) => i % 2 === 0).map((start, i) => edges[i * 2 + 1] - start);
+    const mean = gaps.reduce((a, b) => a + b, 0) / gaps.length;
+    for (const gap of gaps) expect(Math.abs(gap - mean)).toBeLessThan(0.2);
   });
 });
 
