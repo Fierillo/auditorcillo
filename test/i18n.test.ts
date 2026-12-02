@@ -379,87 +379,30 @@ describe('what\'s new', () => {
     expect(MESSAGES.es.closeDialog).toBe('Cerrar');
     expect(MESSAGES.en).not.toHaveProperty('closeMint');
     expect(MESSAGES.es).not.toHaveProperty('closeMint');
-    expect(CHANGELOG_KEYS).toEqual(['whatsNewSound', 'whatsNewLimits', 'whatsNewFeeColors', 'whatsNewDiscovery', 'whatsNewIcons', 'whatsNewFaq']);
+    expect(CHANGELOG_KEYS).toEqual(['whatsNewLimitLinks']);
     for (const key of CHANGELOG_KEYS) {
       expect(MESSAGES.en[key].length, `en.${key}`).toBeGreaterThan(0);
       expect(MESSAGES.es[key].length, `es.${key}`).toBeGreaterThan(0);
     }
-    for (const key of ['whatsNewScore', 'whatsNewCards', 'whatsNewFees']) {
+    for (const key of ['whatsNewScore', 'whatsNewCards', 'whatsNewFees', 'whatsNewSound', 'whatsNewLimits', 'whatsNewFeeColors', 'whatsNewDiscovery', 'whatsNewIcons', 'whatsNewFaq']) {
       expect(MESSAGES.en).not.toHaveProperty(key);
       expect(MESSAGES.es).not.toHaveProperty(key);
     }
   });
 
-  it('summarizes the neon sound, deposit and withdrawal limits with their score caps, and the four fee colors', () => {
-    expect(MESSAGES.en.whatsNewSound.toLowerCase()).toMatch(/neon/);
-    expect(MESSAGES.en.whatsNewSound).toMatch(/five patterns|5 patterns/);
-    expect(MESSAGES.en.whatsNewSound.toLowerCase()).toMatch(/synthesiz/);
-    expect(MESSAGES.en.whatsNewSound.toLowerCase()).toMatch(/tick/);
-    expect(MESSAGES.en.whatsNewSound.toLowerCase()).toMatch(/mute|silence/);
-    expect(MESSAGES.es.whatsNewSound.toLowerCase()).toMatch(/ne[oó]n/);
-    expect(MESSAGES.es.whatsNewSound).toMatch(/cinco patrones/);
-    expect(MESSAGES.es.whatsNewSound.toLowerCase()).toMatch(/sintetiz/);
-    expect(MESSAGES.es.whatsNewSound.toLowerCase()).toMatch(/tick/);
-    expect(MESSAGES.es.whatsNewSound.toLowerCase()).toMatch(/silenci/);
-    expect(MESSAGES.en.whatsNewLimits.toLowerCase()).toMatch(/deposit/);
-    expect(MESSAGES.en.whatsNewLimits.toLowerCase()).toMatch(/withdrawal/);
-    expect(MESSAGES.en.whatsNewLimits).toMatch(/NUT-04/);
-    expect(MESSAGES.en.whatsNewLimits).toMatch(/NUT-05/);
-    expect(MESSAGES.en.whatsNewLimits).toMatch(/2/);
-    expect(MESSAGES.en.whatsNewLimits).toMatch(/5/);
-    expect(MESSAGES.es.whatsNewLimits.toLowerCase()).toMatch(/carga/);
-    expect(MESSAGES.es.whatsNewLimits.toLowerCase()).toMatch(/retiro/);
-    expect(MESSAGES.es.whatsNewLimits).toMatch(/NUT-04/);
-    expect(MESSAGES.es.whatsNewLimits).toMatch(/NUT-05/);
-    expect(MESSAGES.es.whatsNewLimits).toMatch(/2/);
-    expect(MESSAGES.es.whatsNewLimits).toMatch(/5/);
-    expect(MESSAGES.en.whatsNewFeeColors.toLowerCase()).toMatch(/four colors|four colours/);
-    expect(MESSAGES.es.whatsNewFeeColors.toLowerCase()).toMatch(/cuatro colores/);
-    expect(MESSAGES.en.whatsNewFeeColors.toLowerCase()).toMatch(/measured/);
-    expect(MESSAGES.en.whatsNewFeeColors.toLowerCase()).toMatch(/estimated/);
-    expect(MESSAGES.es.whatsNewFeeColors.toLowerCase()).toMatch(/medida/);
-    expect(MESSAGES.es.whatsNewFeeColors.toLowerCase()).toMatch(/estimada/);
-  });
-
-  it('says that mints announced on Nostr join the ranking by themselves and only get public checks, never sats', () => {
-    expect(MESSAGES.en.whatsNewDiscovery).toMatch(/Nostr/);
-    expect(MESSAGES.en.whatsNewDiscovery).toMatch(/NIP-87/);
-    expect(MESSAGES.en.whatsNewDiscovery.toLowerCase()).toMatch(/public checks/);
-    expect(MESSAGES.en.whatsNewDiscovery.toLowerCase()).toMatch(/never.*sats/);
-    expect(MESSAGES.es.whatsNewDiscovery).toMatch(/Nostr/);
-    expect(MESSAGES.es.whatsNewDiscovery).toMatch(/NIP-87/);
-    expect(MESSAGES.es.whatsNewDiscovery.toLowerCase()).toMatch(/chequeos públicos/);
-    expect(MESSAGES.es.whatsNewDiscovery.toLowerCase()).toMatch(/nunca.*sats/);
-    expect(MESSAGES.en.whatsNewDiscovery.toLowerCase()).toMatch(/7-day|7 days|seven days/);
-    expect(MESSAGES.es.whatsNewDiscovery.toLowerCase()).toMatch(/7 días|siete días/);
-    expect(MESSAGES.en.whatsNewDiscovery.toLowerCase()).toMatch(/4 hours|four hours/);
-    expect(MESSAGES.es.whatsNewDiscovery.toLowerCase()).toMatch(/4 horas|cuatro horas/);
-  });
-
-  it('says mint icons are stored and served from this site, and that the page no longer loads them from elsewhere', () => {
-    expect(MESSAGES.en.whatsNewIcons.toLowerCase()).toMatch(/icon/);
-    expect(MESSAGES.es.whatsNewIcons.toLowerCase()).toMatch(/icono|ícono/);
-    expect(MESSAGES.en.whatsNewIcons.toLowerCase()).toMatch(/this site|itself|our site|here/);
-    expect(MESSAGES.es.whatsNewIcons.toLowerCase()).toMatch(/este sitio|este mismo sitio|aquí|propias/);
-    expect(MESSAGES.en.whatsNewIcons.toLowerCase()).toMatch(/external|another server|other servers|from the mint/);
-    expect(MESSAGES.es.whatsNewIcons.toLowerCase()).toMatch(/extern|ajen|de los mints|otro servidor/);
-  });
-
-  it('says the FAQ now explains NUTs, keysets and limits, with links, and that the version is in the header', () => {
-    expect(MESSAGES.en.whatsNewFaq).toMatch(/FAQ|NUT/);
-    expect(MESSAGES.es.whatsNewFaq).toMatch(/FAQ|NUT/);
-    expect(MESSAGES.en.whatsNewFaq).toMatch(/NUT/);
-    expect(MESSAGES.es.whatsNewFaq).toMatch(/NUT/);
-    expect(MESSAGES.en.whatsNewFaq.toLowerCase()).toMatch(/keyset/);
-    expect(MESSAGES.es.whatsNewFaq.toLowerCase()).toMatch(/keyset/);
-    expect(MESSAGES.en.whatsNewFaq.toLowerCase()).toMatch(/limit/);
-    expect(MESSAGES.es.whatsNewFaq.toLowerCase()).toMatch(/l[ií]mite/);
-    expect(MESSAGES.en.whatsNewFaq.toLowerCase()).toMatch(/link|linked/);
-    expect(MESSAGES.es.whatsNewFaq.toLowerCase()).toMatch(/enlace|v[ií]nculo|hiperv[ií]nculo/);
-    expect(MESSAGES.en.whatsNewFaq.toLowerCase()).toMatch(/version/);
-    expect(MESSAGES.en.whatsNewFaq.toLowerCase()).toMatch(/header|top bar|topbar/);
-    expect(MESSAGES.es.whatsNewFaq.toLowerCase()).toMatch(/versi[oó]n/);
-    expect(MESSAGES.es.whatsNewFaq.toLowerCase()).toMatch(/encabezado|header|barra/);
+  it('says deposit and withdrawal limit labels on the cards and in the detail now link to the limits FAQ', () => {
+    expect(MESSAGES.en.whatsNewLimitLinks.toLowerCase()).toMatch(/deposit/);
+    expect(MESSAGES.en.whatsNewLimitLinks.toLowerCase()).toMatch(/withdrawal/);
+    expect(MESSAGES.en.whatsNewLimitLinks.toLowerCase()).toMatch(/card/);
+    expect(MESSAGES.en.whatsNewLimitLinks.toLowerCase()).toMatch(/detail/);
+    expect(MESSAGES.en.whatsNewLimitLinks.toLowerCase()).toMatch(/link/);
+    expect(MESSAGES.en.whatsNewLimitLinks).toMatch(/FAQ/);
+    expect(MESSAGES.es.whatsNewLimitLinks.toLowerCase()).toMatch(/carga/);
+    expect(MESSAGES.es.whatsNewLimitLinks.toLowerCase()).toMatch(/retiro/);
+    expect(MESSAGES.es.whatsNewLimitLinks.toLowerCase()).toMatch(/tarjeta/);
+    expect(MESSAGES.es.whatsNewLimitLinks.toLowerCase()).toMatch(/detalle/);
+    expect(MESSAGES.es.whatsNewLimitLinks.toLowerCase()).toMatch(/enlaz/);
+    expect(MESSAGES.es.whatsNewLimitLinks).toMatch(/FAQ/);
   });
 
   it('renders the site version in the left of the topbar from CHANGELOG_VERSION, with no hardcoded v0.2.0 in the markup', () => {
@@ -617,12 +560,6 @@ describe('discovered mints', () => {
     }
   });
 
-  it('mentions the tag in the v0.2.0 notes, and that icons are checked for format and size', () => {
-    expect(MESSAGES.en.whatsNewDiscovery).toMatch(/“Discovered”/);
-    expect(MESSAGES.es.whatsNewDiscovery).toMatch(/«Descubierto»/);
-    expect(MESSAGES.en.whatsNewIcons.toLowerCase()).toMatch(/format and size/);
-    expect(MESSAGES.es.whatsNewIcons.toLowerCase()).toMatch(/formato y tamaño/);
-  });
 });
 
 describe('FAQ link tokens in the UI', () => {

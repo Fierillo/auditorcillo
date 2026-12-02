@@ -86,7 +86,7 @@ export function pickIgnite(previous: number | undefined, rng?: () => number): nu
 export const CHANGELOG_VERSION: string;
 export const CHANGELOG_STORAGE_KEY: string;
 /** i18n keys of the items for the current pass only; not a running history. */
-export const CHANGELOG_KEYS: readonly ['whatsNewSound', 'whatsNewLimits', 'whatsNewFeeColors', 'whatsNewDiscovery', 'whatsNewIcons', 'whatsNewFaq'];
+export const CHANGELOG_KEYS: readonly ['whatsNewLimitLinks'];
 export function shouldShowChangelog(
   storage: { getItem(key: string): string | null } | null | undefined,
   version?: string,
