@@ -702,6 +702,37 @@ describe('dialog and chip layout', () => {
   });
 });
 
+describe('sticky topbar', () => {
+  const css = readFileSync(new URL('../site/styles.css', import.meta.url), 'utf8');
+  const rule = (pattern: RegExp) => css.match(pattern)?.[0] ?? '';
+  const zIndex = (pattern: RegExp) => Number(rule(pattern).match(/z-index:\s*(-?\d+)/)?.[1]);
+
+  it('is position sticky at the top, and no ancestor creates an overflow box that would cancel it', () => {
+    const topbar = rule(/\.topbar \{[^}]*\}/);
+    expect(topbar).toMatch(/position:\s*sticky/);
+    expect(topbar).toMatch(/top:\s*0/);
+    for (const [name, pattern] of [
+      ['html', /^html \{[^}]*\}/m],
+      ['body', /^body \{[^}]*\}/m],
+      ['page', /^\.page \{[^}]*\}/m],
+    ] as const) {
+      expect(rule(pattern), name).not.toMatch(/overflow(-[xy])?:\s*(hidden|auto|scroll|clip)/);
+    }
+  });
+
+  it('stays above the flying hero wordmark, so the bar, the version and the docked mark remain visible while scrolling', () => {
+    const bar = zIndex(/\.topbar \{[^}]*\}/);
+    const mark = zIndex(/h1 \.wordmark \{[^}]*\}/);
+    expect(bar).toBeGreaterThan(0);
+    expect(mark).toBeGreaterThan(0);
+    expect(bar).toBeGreaterThan(mark);
+    const html = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
+    const topbar = html.slice(html.indexOf('class="topbar"'), html.indexOf('class="page"'));
+    expect(topbar).toContain('topbar-version');
+    expect(topbar).toContain('topbar-mark');
+  });
+});
+
 describe('topbar actions', () => {
   const css = readFileSync(new URL('../site/styles.css', import.meta.url), 'utf8');
   const rule = (pattern: RegExp) => css.match(pattern)?.[0] ?? '';
