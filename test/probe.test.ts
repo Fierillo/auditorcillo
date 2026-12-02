@@ -882,13 +882,12 @@ describe('probeMint with a discovered mint', () => {
     expect(Object.keys(r.checks).some((name) => CYCLE_CHECK_NAMES.includes(name))).toBe(false);
   });
 
-  it('does not keep the icon of a discovered mint: visitors must not load images from a stranger', async () => {
+  it('keeps the declared icon URL like any other mint: the icon cache treats every mint the same', async () => {
     const clock = fakeClock();
     const info = async () => ({ name: 'Found', contact: [], nuts: [4, 5], icon_url: 'https://cdn.example.com/mint.png' });
-    const found = await probeMint({ url: 'https://m', cycle: false, discovered: true }, deps(clock, honestPort(clock, { info })));
-    expect(found.iconUrl).toBeUndefined();
-    const curated = await probeMint({ url: 'https://m', cycle: false }, deps(clock, honestPort(clock, { info })));
-    expect(curated.iconUrl).toBe('https://cdn.example.com/mint.png');
+    for (const target of [{ url: 'https://m', cycle: false, discovered: true }, { url: 'https://m', cycle: false }]) {
+      expect((await probeMint(target, deps(clock, honestPort(clock, { info })))).iconUrl).toBe('https://cdn.example.com/mint.png');
+    }
   });
 
   it('leaves the discovered mark off every other mint', async () => {

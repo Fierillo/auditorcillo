@@ -254,8 +254,7 @@ export async function probeMint(target: MintTarget, deps: ProbeDeps): Promise<Pr
   r.version = mintText(info.version);
   r.nuts = info.nuts;
   if (info.limits) r.limits = info.limits;
-  // Visitors' browsers load the icon, so a mint we did not pick never gets to choose which server they contact.
-  const iconUrl = target.discovered ? undefined : publicHttpsUrl(info.icon_url);
+  const iconUrl = publicHttpsUrl(info.icon_url); // the remote URL; `localizeIcons` swaps it for a saved copy
   if (iconUrl) r.iconUrl = iconUrl;
   const inputFeePpk = declaredInputFeePpk(keysets);
   if (inputFeePpk !== undefined) r.inputFeePpk = inputFeePpk;
