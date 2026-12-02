@@ -74,7 +74,7 @@ export function parsePrevious(text: string): Previous {
 }
 
 /** Writes `path` through a temporary file and a rename, so a crash never leaves it half written. */
-export async function writeAtomic(path: string, text: string) {
+export async function writeAtomic(path: string, text: string | Uint8Array) {
   const tmp = `${path}.tmp`;
   await writeFile(tmp, text);
   await rename(tmp, path);
