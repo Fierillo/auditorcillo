@@ -107,15 +107,54 @@ describe('discoverMints', () => {
     expect(found).toEqual([{ url: 'https://new.example.com', cycle: false, discovered: true }]);
   });
 
-  it('takes at most the limit per run: previously discovered mints first, in their ranked order, then new announcements alphabetically', async () => {
+  it('takes at most the limit per run: previously discovered mints first, then new announcements by URL', async () => {
     const urls = ['z', 'y', 'x', 'w', 'v'].map((h) => `https://${h}.example.com`);
     const previous = [
       { url: 'https://z.example.com', history: [true], discovered: true },
       { url: 'https://y.example.com', history: [true], discovered: true },
     ];
     const found = await discoverMints([], deps(relays([event(urls)]), { limit: 3, previous }));
-    expect(found.map((t) => t.url)).toEqual(['https://z.example.com', 'https://y.example.com', 'https://v.example.com']);
+    expect(found.map((t) => t.url)).toEqual(['https://y.example.com', 'https://z.example.com', 'https://v.example.com']);
     expect(await discoverMints([], deps(relays([event(urls)]), { limit: 0 }))).toEqual([]);
+  });
+
+  describe('trusts a track record over a new announcement', () => {
+    const run = (previous: unknown[], announced: string[], limit?: number) =>
+      discoverMints([], deps(relays(announced.length ? [event(announced)] : []), { previous, ...(limit === undefined ? {} : { limit }) })).then((found) => found.map((t) => t.url.replace(/^https:\/\//, '').replace('.example.com', '')));
+    const rec = (name: string, history: boolean[]) => ({ url: `https://${name}.example.com`, history, discovered: true });
+
+    it('orders mints already ranked by their uptime, best first, whatever order the last ranking listed them in', async () => {
+      const previous = [rec('half', [true, false]), rec('bad', [false, false, false, true]), rec('great', [true, true, true, true]), rec('good', [true, true, true, false])];
+      expect(await run(previous, [])).toEqual(['great', 'good', 'half', 'bad']);
+    });
+
+    it('breaks an uptime tie by the longer history, then by URL', async () => {
+      const previous = [rec('zz', [true, true]), rec('bb', [true, true]), rec('long', [true, true, true]), rec('aa', [true, true])];
+      expect(await run(previous, [])).toEqual(['long', 'aa', 'bb', 'zz']);
+    });
+
+    it('puts a mint with no history at the end of the ranked ones, still before any new announcement', async () => {
+      const previous = [rec('empty', []), rec('seen', [true])];
+      expect(await run(previous, ['https://0new.example.com'])).toEqual(['seen', 'empty', '0new']);
+    });
+
+    it('lists new announcements after every ranked mint, by URL, even when they sort first', async () => {
+      const previous = [rec('zebra', [true]), rec('yak', [false, false])];
+      expect(await run(previous, ['https://b.example.com', 'https://a.example.com', 'https://0.example.com'])).toEqual(['zebra', 'yak', '0', 'a', 'b']);
+    });
+
+    it('lets new announcements fill only the slots the ranked mints leave, so a flood of new names cannot push a ranked one out', async () => {
+      const previous = [rec('zebra', [true, true]), rec('yak', [true, false])];
+      const flood = Array.from({ length: 30 }, (_, i) => `https://a${String(i).padStart(2, '0')}.example.com`);
+      expect(await run(previous, flood, 3)).toEqual(['zebra', 'yak', 'a00']);
+      expect(await run(previous, flood, 1)).toEqual(['zebra']);
+    });
+
+    it('is the same on every run for the same input', async () => {
+      const previous = [rec('b', [true, false]), rec('a', [true, false]), rec('c', [true])];
+      const first = await run(previous, ['https://n2.example.com', 'https://n1.example.com']);
+      expect(await run([...previous].reverse(), ['https://n1.example.com', 'https://n2.example.com'])).toEqual(first);
+    });
   });
 
   it('caps a flood of announcements at MAX_DISCOVERED by default', async () => {
@@ -160,7 +199,7 @@ describe('discoverMints', () => {
       seen('https://almost.example.com', Array(SCORE.historyRuns - 1).fill(false)),
       seen('https://up.example.com', [...Array(SCORE.historyRuns - 1).fill(false), true]),
     ];
-    expect((await discoverMints([], deps(relays([]), { previous }))).map((t) => t.url)).toEqual(['https://almost.example.com', 'https://up.example.com']);
+    expect((await discoverMints([], deps(relays([]), { previous }))).map((t) => t.url)).toEqual(['https://up.example.com', 'https://almost.example.com']);
   });
 
   it('drops a previously discovered mint that was down for a full history window, and frees the slot for a new announcement', async () => {

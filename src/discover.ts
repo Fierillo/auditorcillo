@@ -71,17 +71,19 @@ function deadDiscovered(previous: readonly PreviousMint[]): Set<string> {
   }));
 }
 
-/** Previously discovered mints still worth a slot, in ranking order, excluding the curated list and those down for a full window. */
+/** Previously discovered mints still worth a slot, excluding the curated list and those down for a full window.
+ * Best track record first: higher uptime, then the longer history, then URL, so the order never depends on how the last ranking listed them. */
 function retainedMints(curated: ReadonlySet<string | undefined>, previous: readonly PreviousMint[]): string[] {
-  const urls: string[] = [];
   const seen = new Set<string>();
+  const kept: Array<{ url: string; uptime: number; runs: number }> = [];
   for (const mint of previous) {
     const url = previousUrl(mint);
-    if (!url || curated.has(url) || seen.has(url) || goneFromHistory(previousHistory(mint))) continue;
+    const history = previousHistory(mint);
+    if (!url || curated.has(url) || seen.has(url) || goneFromHistory(history)) continue;
     seen.add(url);
-    urls.push(url);
+    kept.push({ url, uptime: history.length ? history.filter(Boolean).length / history.length : 0, runs: history.length });
   }
-  return urls;
+  return kept.sort((a, b) => b.uptime - a.uptime || b.runs - a.runs || a.url.localeCompare(b.url)).map((mint) => mint.url);
 }
 
 const poolQuery: Query = async (relays, filter, params) => {
@@ -93,7 +95,7 @@ const poolQuery: Query = async (relays, filter, params) => {
   }
 };
 
-/** Discovered mints to probe this run: ones already ranked, then new NIP-87 announcements, never the curated list.
+/** Discovered mints to probe this run: ones already ranked by track record, then new NIP-87 announcements by URL, never the curated list.
  * Relays that fail or stay silent leave the previously discovered mints in place, minus those down for a full history window. */
 export async function discoverMints(curated: readonly unknown[], { query = poolQuery, previous = [], limit = MAX_DISCOVERED, timeoutMs = DISCOVERY_TIMEOUT_MS }: Options = {}): Promise<MintTarget[]> {
   const have = new Set(curated.map((entry) => (isObject(entry) ? normalizeMintUrl(entry.url) : undefined)));
