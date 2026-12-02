@@ -17,6 +17,7 @@ import {
   isDialogBackdrop,
   isHighlightedRank,
   isScoredPart,
+  limitFacts,
   LIT_BY_FOCUS,
   markChangelogSeen,
   matchesMint,
@@ -292,6 +293,14 @@ function metaItem(label, value) {
 /** How many runs saw the mint, and its software, labelled: the dialog's meta row and the card's peek share them. */
 const runItems = (m) => runFacts(m).map(({ key, value }) => metaItem(t(key), value ?? t('unknownVersion')));
 
+/** The deposit and withdrawal limits the mint declares, labelled; a paused side is a red chip. Nothing for a ranking.json without them. */
+const limitItems = (m) => limitFacts(m.limits, lang).map(({ key, paused, value }) => {
+  if (!paused) return metaItem(t(key), t(value.key, value.vars));
+  const item = el('span');
+  item.append(el('span', t(key)), document.createTextNode(' '), statusChip({ text: t('limitPaused'), tier: 'fail' }));
+  return item;
+});
+
 const latencyItem = (m) => metaItem(t('latencyLabel'), formatMeasure(m.latencyMs, (latency) => t('latencyMs', { latency })));
 
 /** The mint's name, linked to its website when it has a safe one, and its URL unless `url` is false. */
@@ -421,7 +430,7 @@ function appendMintDetail(root, m, weights, view) {
   }
   appendParts(root, m, weights, view.fee);
   const meta = el('div', '', 'meta');
-  meta.append(...runItems(m));
+  meta.append(...runItems(m), ...limitItems(m));
   root.append(meta);
   appendChecks(root, m);
   return root;

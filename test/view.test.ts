@@ -7,6 +7,7 @@ import {
   checkTier,
   feeFlag,
   feeFaqCaption,
+  limitFacts,
   feeStates,
   feeView,
   partCell,
@@ -777,5 +778,45 @@ describe('changelog', () => {
 
   it('lists the versioned what\'s-new items from one set of keys', () => {
     expect(CHANGELOG_KEYS).toEqual(['whatsNewScore', 'whatsNewCards', 'whatsNewFees']);
+  });
+});
+
+describe('limitFacts', () => {
+  const sides = (limits: unknown, lang = 'en') => limitFacts(limits as never, lang);
+
+  it('shows deposits first, then withdrawals, each with the text for what the mint declared', () => {
+    expect(sides({ mint: { min: 1, max: 500_000 }, melt: { min: 10 } })).toEqual([
+      { key: 'limitMint', paused: false, value: { key: 'limitBetween', vars: { min: '1', max: '500,000' } } },
+      { key: 'limitMelt', paused: false, value: { key: 'limitFrom', vars: { min: '10' } } },
+    ]);
+    expect(sides({ mint: { max: 500_000 } }, 'es')[0].value).toEqual({ key: 'limitUpTo', vars: { max: '500.000' } });
+    expect(sides({ mint: { min: 1 } })[0].value).toEqual({ key: 'limitFromOne', vars: {} });
+    expect(sides({ mint: { max: 1 } })[0].value).toEqual({ key: 'limitUpToOne', vars: {} });
+    expect(sides({ mint: {}, melt: {} }).map((f) => f.value)).toEqual([{ key: 'limitNone', vars: {} }, { key: 'limitNone', vars: {} }]);
+  });
+
+  it('says paused instead of the amounts when the side is disabled', () => {
+    expect(sides({ mint: { min: 1, disabled: true }, melt: { disabled: true } })).toEqual([
+      { key: 'limitMint', paused: true, value: null },
+      { key: 'limitMelt', paused: true, value: null },
+    ]);
+  });
+
+  it('renders nothing for an older ranking.json without the field, and survives bad data', () => {
+    for (const bad of [undefined, null, 'x', 5, [], {}, { mint: null, melt: 'x' }]) expect(sides(bad), String(bad)).toEqual([]);
+    expect(sides({ mint: { min: -1, max: 1.5 } })[0].value).toEqual({ key: 'limitNone', vars: {} });
+    expect(sides({ mint: { min: 100, max: 10 } })[0].value).toEqual({ key: 'limitNone', vars: {} });
+    expect(sides({ mint: { disabled: 'true' } })[0].paused).toBe(false);
+  });
+
+  it('has every key it can return in both languages', () => {
+    for (const lang of ['en', 'es'] as const) {
+      const all = [{ mint: { min: 1, max: 9 } }, { mint: { min: 1 } }, { mint: { min: 5 } }, { mint: { max: 1 } }, { mint: { max: 5 } }, { mint: {} }, { mint: { disabled: true } }];
+      for (const limits of all) {
+        for (const fact of sides(limits, lang)) {
+          for (const key of [fact.key, fact.value?.key, fact.paused ? 'limitPaused' : undefined]) if (key) expect(MESSAGES[lang][key], `${lang}.${key}`).toBeTruthy();
+        }
+      }
+    }
   });
 });

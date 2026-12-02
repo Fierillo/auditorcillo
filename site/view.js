@@ -1,5 +1,6 @@
 import { isFeePpk, isKeptPct } from './fees.js';
 import { locale } from './i18n.js';
+import { limitRange } from './limits.js';
 import { scoreTen } from './score.js';
 
 export function scoreTier(score) {
@@ -219,6 +220,24 @@ export function runFacts(m) {
     { key: 'runs', value: String(m.history?.length ?? 0) },
     { key: 'software', value: m.version || null },
   ];
+}
+
+/** What a mint declares for deposits (NUT-04) and withdrawals (NUT-05) of sat bolt11, as i18n keys with the amounts formatted for `lang`:
+ * a paused side says only that (`paused`, no value); a side with no amounts says so; an older ranking.json without limits gives nothing. */
+export function limitFacts(limits, lang) {
+  const sats = (value) => value.toLocaleString(locale(lang));
+  const text = ({ min, max }) => {
+    if (min !== undefined && max !== undefined) return { key: 'limitBetween', vars: { min: sats(min), max: sats(max) } };
+    if (min !== undefined) return min === 1 ? { key: 'limitFromOne', vars: {} } : { key: 'limitFrom', vars: { min: sats(min) } };
+    if (max !== undefined) return max === 1 ? { key: 'limitUpToOne', vars: {} } : { key: 'limitUpTo', vars: { max: sats(max) } };
+    return { key: 'limitNone', vars: {} };
+  };
+  return [['limitMint', limits?.mint], ['limitMelt', limits?.melt]]
+    .filter(([, side]) => typeof side === 'object' && side !== null)
+    .map(([key, side]) => {
+      const paused = side.disabled === true;
+      return { key, paused, value: paused ? null : text(limitRange(side.min, side.max)) };
+    });
 }
 
 /** The one query that splits devices: with hover a card peeks and opens the dialog; without it (touch) it opens in place. */

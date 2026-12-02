@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { locale, MESSAGES, pickLanguage, translate } from '../site/i18n.js';
+import { SCORE } from '../src/score.ts';
 import { CHANGELOG_KEYS, feeFaqCaption, feeStates } from '../site/view.js';
 
 describe('pickLanguage', () => {
@@ -274,5 +275,37 @@ describe('neon sound toggle', () => {
     expect(html).toContain('class="sound-off"');
     expect(html.indexOf('id="sound-toggle"')).toBeLessThan(html.indexOf('class="langs"'));
     expect(html.indexOf('id="sound-toggle"')).toBeGreaterThan(html.indexOf('class="topbar-actions"'));
+  });
+});
+
+describe('limit texts', () => {
+  it('reads naturally with the number formatted for each language', () => {
+    expect(translate(MESSAGES, 'es', 'limitBetween', { min: '1', max: '500.000' })).toBe('1 – 500.000 sats');
+    expect(translate(MESSAGES, 'en', 'limitBetween', { min: '1', max: '500,000' })).toBe('1 – 500,000 sats');
+    expect(translate(MESSAGES, 'es', 'limitFrom', { min: '10' })).toBe('Desde 10 sats');
+    expect(translate(MESSAGES, 'en', 'limitFrom', { min: '10' })).toBe('From 10 sats');
+    expect(MESSAGES.es.limitFromOne).toBe('Desde 1 sat');
+    expect(MESSAGES.en.limitFromOne).toBe('From 1 sat');
+    expect(translate(MESSAGES, 'es', 'limitUpTo', { max: '500.000' })).toBe('Hasta 500.000 sats');
+    expect(translate(MESSAGES, 'en', 'limitUpTo', { max: '500,000' })).toBe('Up to 500,000 sats');
+    expect(MESSAGES.es.limitUpToOne).toBe('Hasta 1 sat');
+    expect(MESSAGES.en.limitUpToOne).toBe('Up to 1 sat');
+    expect(MESSAGES.es.limitNone).toBe('Sin tope declarado');
+    expect(MESSAGES.en.limitNone).toBe('No limit declared');
+    expect(MESSAGES.es.limitPaused).toBe('Pausado');
+    expect(MESSAGES.en.limitPaused).toBe('Paused');
+    expect(MESSAGES.es.limitMint).toBe('Límite de carga');
+    expect(MESSAGES.es.limitMelt).toBe('Límite de retiro');
+    expect(MESSAGES.en.limitMint).toBe('Deposit limit');
+    expect(MESSAGES.en.limitMelt).toBe('Withdrawal limit');
+  });
+
+  it('says in the score FAQ, in both languages, that paused withdrawals and deposits cap the score with the numbers the model uses', () => {
+    for (const lang of ['en', 'es'] as const) {
+      const text = translate(MESSAGES, lang, 'faqScoreA', { availability: 40, nuts: 30, keysets: 20, info: 10 });
+      expect(text, lang).toContain(lang === 'es' ? `retiros pausados (NUT-05) no pasa de ${SCORE.pausedCap.melt}` : `withdrawals (NUT-05) paused scores at most ${SCORE.pausedCap.melt}`);
+      expect(text, lang).toContain(lang === 'es' ? `depósitos pausados (NUT-04), de ${SCORE.pausedCap.mint}` : `deposits (NUT-04) paused, at most ${SCORE.pausedCap.mint}`);
+      expect(text, lang).toMatch(lang === 'es' ? /topes de carga y retiro solo informan/ : /deposit and withdrawal limits are only informational/i);
+    }
   });
 });
