@@ -17,16 +17,6 @@ type PreviousMint = {
 };
 type Previous = { mints: PreviousMint[] };
 
-export const PAID_UTC_FROM = 12;
-export const PAID_UTC_TO = 15;
-
-/** Only the 12:17 UTC slot pays real mints; [12:00, 15:00) UTC absorbs GitHub cron delays without reaching the 16:17 slot. */
-export function isPaidRun(now: number): boolean {
-  if (!Number.isFinite(now)) return false;
-  const hour = new Date(now).getUTCHours();
-  return hour >= PAID_UTC_FROM && hour < PAID_UTC_TO;
-}
-
 function parseCycleChecks(raw: unknown): ProbeResult['checks'] | undefined {
   if (!isObject(raw)) return undefined;
   const checks: ProbeResult['checks'] = {};

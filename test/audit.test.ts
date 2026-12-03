@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { CYCLE_CHECKS } from '../site/checks.js';
-import { audit, concurrency, flaggedMintsJson, isPaidRun, MAX_PAYMENT_CONCURRENCY, MINT_TIMEOUT_MS, parsePrevious, PAY_TIMEOUT_MS, rankingJson, RANKING_MAX_BYTES, RUN_BUDGET_MS, writeAtomic } from '../src/audit.ts';
+import { audit, concurrency, flaggedMintsJson, MAX_PAYMENT_CONCURRENCY, MINT_TIMEOUT_MS, parsePrevious, PAY_TIMEOUT_MS, rankingJson, RANKING_MAX_BYTES, RUN_BUDGET_MS, writeAtomic } from '../src/audit.ts';
 import { NotPaid, type MintPort, type ProbeDeps } from '../src/probe.ts';
 import { SCORE } from '../src/score.ts';
 
@@ -630,35 +630,15 @@ describe('writeAtomic', () => {
   });
 });
 
-describe('isPaidRun', () => {
-  it('allows real-wallet payments only in the [12:00, 15:00) UTC window (09:17 ART slot + cron delay)', () => {
-    expect(isPaidRun(Date.UTC(2026, 10, 24, 11, 59, 59, 999))).toBe(false);
-    expect(isPaidRun(Date.UTC(2026, 10, 24, 12, 0, 0))).toBe(true);
-    expect(isPaidRun(Date.UTC(2026, 10, 24, 12, 17, 0))).toBe(true);
-    expect(isPaidRun(Date.UTC(2026, 10, 24, 14, 59, 59, 999))).toBe(true);
-    expect(isPaidRun(Date.UTC(2026, 10, 24, 15, 0, 0))).toBe(false);
-    for (const h of [0, 4, 8, 16, 20]) {
-      expect(isPaidRun(Date.UTC(2026, 10, 24, h, 17, 0)), `hour ${h}`).toBe(false);
-    }
-    expect(isPaidRun(Number.NaN)).toBe(false);
-    expect(isPaidRun(Number.POSITIVE_INFINITY)).toBe(false);
-  });
-});
-
 describe('ranking schedule', () => {
   const cron = rankingWorkflow.match(/- cron: '([^']+)'/)?.[1] ?? '';
-  const [minute, hours] = cron.split(' ');
+  const hours = cron.split(' ')[1] ?? '';
   const every = Number(hours.match(/^\*\/(\d+)$/)?.[1]);
   const slots = Array.from({ length: Math.floor(24 / every) }, (_, i) => i * every);
 
   it('runs every 4 hours, and the uptime history keeps 7 days of those runs', () => {
     expect(cron).toBe('17 */4 * * *');
     expect(SCORE.historyRuns).toBe(7 * slots.length);
-  });
-
-  it('has exactly one slot a day inside the paid window, so the real wallet pays once a day', () => {
-    const paid = slots.filter((h) => isPaidRun(Date.UTC(2026, 10, 24, h, Number(minute), 0)));
-    expect(paid).toEqual([12]);
   });
 });
 

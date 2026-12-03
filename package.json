@@ -15,6 +15,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "rank": "node src/cli.ts mints.json site/ranking.json",
+    "rank:paid": "node src/cli.ts mints.json site/ranking.json --paid",
     "demo": "node src/demo.ts"
   },
   "dependencies": {
