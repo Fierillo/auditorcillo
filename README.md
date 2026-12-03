@@ -68,7 +68,7 @@ pnpm demo
 
 ## Versioning
 
-The version in `package.json` (semver) is `APP_VERSION` in [`site/view.js`](site/view.js) — the static page cannot import `package.json` — and is shown in the header and in the What's new title (`v0.2.1`). `CHANGELOG_VERSION` is the `major.minor.0` of that version and is the localStorage key that records whether the dialog was already seen: on a patch the title follows the full version and a brief patch line may be added, but that key stays on the minor so the dialog does not open again. A test checks that `APP_VERSION` matches `package.json` and that `CHANGELOG_VERSION` is its `major.minor.0`.
+The version in `package.json` (semver) is `APP_VERSION` in [`site/view.js`](site/view.js) — the static page cannot import `package.json` — and is shown in the header and in the What's new title (the full `APP_VERSION`). `CHANGELOG_VERSION` is the `major.minor.0` of that version and is the localStorage key that records whether the dialog was already seen: on a patch the title follows the full version and a brief patch line may be added, but that key stays on the minor so the dialog does not open again. A test checks that `APP_VERSION` matches `package.json` and that `CHANGELOG_VERSION` is its `major.minor.0`.
 
 - **patch**: fixes and wording
 - **minor**: user-visible features

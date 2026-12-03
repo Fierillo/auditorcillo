@@ -331,7 +331,7 @@ export function formatBuenosAiresTime(iso, lang) {
  * reopens once. A patch may append one brief line, but that seen key stays on the minor so the
  * dialog does not open again.
  */
-export const APP_VERSION = '0.2.1';
+export const APP_VERSION = '0.2.2';
 export const CHANGELOG_VERSION = '0.2.0';
 export const CHANGELOG_STORAGE_KEY = 'auditorcillo-changelog';
 /** i18n keys of the items shown in this pass; drop the previous pass's keys. */
