@@ -325,16 +325,17 @@ export function formatBuenosAiresTime(iso, lang) {
 }
 
 /**
- * The version shown in the header. Must match package.json; the static site cannot import it.
- * What's-new copy is only for a minor or major: replace the previous entries (do not append a
- * history) and bump CHANGELOG_VERSION, the major.minor.0 of APP_VERSION, so a patch does not
- * reopen the dialog. Returning visitors see the new list once when that version changes.
+ * The version shown in the header and in the what's-new title. Must match package.json; the
+ * static site cannot import it. What's-new copy is replaced on a minor or major (do not append
+ * a history) and CHANGELOG_VERSION, the major.minor.0 of APP_VERSION, is bumped so the dialog
+ * reopens once. A patch may append one brief line, but that seen key stays on the minor so the
+ * dialog does not open again.
  */
 export const APP_VERSION = '0.2.1';
 export const CHANGELOG_VERSION = '0.2.0';
 export const CHANGELOG_STORAGE_KEY = 'auditorcillo-changelog';
 /** i18n keys of the items shown in this pass; drop the previous pass's keys. */
-export const CHANGELOG_KEYS = ['whatsNewSound', 'whatsNewLimits', 'whatsNewFeeColors', 'whatsNewDiscovery', 'whatsNewIcons', 'whatsNewFaq'];
+export const CHANGELOG_KEYS = ['whatsNewSound', 'whatsNewLimits', 'whatsNewFeeColors', 'whatsNewDiscovery', 'whatsNewIcons', 'whatsNewFaq', 'whatsNewPatch'];
 
 /** Whether the what's-new dialog should open on arrival. A blocked or missing store never auto-opens. */
 export function shouldShowChangelog(storage, version = CHANGELOG_VERSION) {

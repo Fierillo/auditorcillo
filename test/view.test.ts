@@ -909,6 +909,12 @@ describe('changelog', () => {
     expect(shouldShowChangelog(storage)).toBe(false);
   });
 
+  it('does not auto-open a patch when the minor was already seen', () => {
+    const storage = memory({ [CHANGELOG_STORAGE_KEY]: CHANGELOG_VERSION });
+    expect(shouldShowChangelog(storage)).toBe(false);
+    expect(shouldShowChangelog(storage, APP_VERSION)).toBe(APP_VERSION !== CHANGELOG_VERSION);
+  });
+
   it('does not auto-open when storage is missing, blocked or throws, and marking seen never throws', () => {
     expect(shouldShowChangelog(null)).toBe(false);
     expect(shouldShowChangelog(undefined)).toBe(false);
@@ -929,7 +935,7 @@ describe('changelog', () => {
     expect(APP_VERSION).toMatch(/^\d+\.\d+\.\d+$/);
     expect(CHANGELOG_VERSION).toBe(`${major}.${minor}.0`);
     expect(CHANGELOG_VERSION).toMatch(/^\d+\.\d+\.0$/);
-    expect(CHANGELOG_KEYS).toEqual(['whatsNewSound', 'whatsNewLimits', 'whatsNewFeeColors', 'whatsNewDiscovery', 'whatsNewIcons', 'whatsNewFaq']);
+    expect(CHANGELOG_KEYS).toEqual(['whatsNewSound', 'whatsNewLimits', 'whatsNewFeeColors', 'whatsNewDiscovery', 'whatsNewIcons', 'whatsNewFaq', 'whatsNewPatch']);
   });
 });
 
