@@ -2,6 +2,7 @@
 
 [![ci](https://github.com/Fierillo/auditorcillo/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/Fierillo/auditorcillo/actions/workflows/ci.yml)
 [![ranking](https://github.com/Fierillo/auditorcillo/actions/workflows/ranking.yml/badge.svg?branch=master)](https://github.com/Fierillo/auditorcillo/actions/workflows/ranking.yml)
+[![paid](https://github.com/Fierillo/auditorcillo/actions/workflows/paid.yml/badge.svg?branch=master)](https://github.com/Fierillo/auditorcillo/actions/workflows/paid.yml)
 [![vercel](https://img.shields.io/website?url=https%3A%2F%2Fauditorcillo.vercel.app&label=vercel&logo=vercel)](https://auditorcillo.vercel.app)
 
 A public ranking that audits [Cashu](https://cashu.space) mints: it tests what each mint actually does, not what it claims.
@@ -9,25 +10,23 @@ A public ranking that audits [Cashu](https://cashu.space) mints: it tests what e
 
 ## How it works
 
-A scheduled GitHub Action on `master` runs [`pnpm rank`](src/cli.ts) six times a day (`17 */4 * * *` UTC: 00:17, 04:17, 08:17, 12:17, 16:17 and 20:17). Every run does the public flow. The 12:17 UTC (09:17 Buenos Aires) run also does the paid flow when `NWC_URL` is set. The Action commits `site/ranking.json` and `site/icons/` to `master` (and `mints.json` if flags change); Vercel publishes the page.
+Two scheduled GitHub Actions on `master` share a push lock so they never overwrite each other. [`ranking.yml`](.github/workflows/ranking.yml) runs [`pnpm rank`](src/cli.ts) six times a day (`17 */4 * * *` UTC: 00:17, 04:17, 08:17, 12:17, 16:17 and 20:17) with public checks only: it never receives `NWC_URL`. [`paid.yml`](.github/workflows/paid.yml) runs [`pnpm rank:paid`](src/cli.ts) once a day at 12:17 UTC (09:17 Buenos Aires), and can also be started by hand at any hour. Each run commits `site/ranking.json` and `site/icons/` to `master` (and `mints.json` if flags change); Vercel publishes the page.
 
 ```mermaid
 flowchart LR
-  A[GitHub Action<br>every 4 h] --> B[Public flow]
-  B --> C{12:17 UTC<br>and NWC_URL?}
-  C -->|yes| D[Paid flow<br>curated mints only]
-  C -->|no| E[Reuse last<br>paid result]
-  D --> F[ranking.json<br>+ site/icons/]
-  E --> F
-  F --> G[Commit on master]
-  G --> H[Vercel publishes<br>the page]
+  A[ranking.yml<br>every 4 h] --> B[Public flow<br>no NWC_URL]
+  C[paid.yml<br>daily 12:17 UTC] --> D[Paid flow<br>curated mints only]
+  B --> E[ranking.json<br>+ site/icons/]
+  D --> E
+  E --> F[Commit on master]
+  F --> G[Vercel publishes<br>the page]
 ```
 
-**Every 4 hours (public flow).** Six runs a day; the 7-day uptime window is 42 runs. Each run probes the curated mints in `mints.json` with public checks, then adds mints announced on Nostr ([NIP-87](https://github.com/nostr-protocol/nips/blob/master/87.md), kind 38172), up to 20 a run: already ranked first (best uptime), then new announcements by URL. Discovered mints get public checks only: the code never pays them, and they are never written to `mints.json`. A discovered mint stays in the ranking even if the relays miss it later, until it has been down for a full 7-day history window.
+**Every 4 hours (public flow, `ranking.yml`).** Six runs a day; the 7-day uptime window is 42 runs. Each run probes the curated mints in `mints.json` with public checks, then adds mints announced on Nostr ([NIP-87](https://github.com/nostr-protocol/nips/blob/master/87.md), kind 38172), up to 20 a run: already ranked first (best uptime), then new announcements by URL. Discovered mints get public checks only: the code never pays them, and they are never written to `mints.json`. A discovered mint stays in the ranking even if the relays miss it later, until it has been down for a full 7-day history window.
 
 Mint icons are saved in `site/icons/` by `pnpm rank`, for curated and discovered mints alike: only PNG, JPEG and WebP up to 256 KB and 2048 × 2048 px, checked by their bytes and their real header size, so the page loads images only from itself (`img-src 'self'`). The file is named after the icon URL the mint announces and is never downloaded again while that URL stays the same; one run adds at most 1 MB of new icons. A mint whose new icon cannot be saved keeps its last good one, and icons of mints that left the ranking or changed URL are deleted.
 
-**Once a day (paid flow).** In the 12:17 UTC run (09:17 Buenos Aires), if `NWC_URL` is set, a few sats go through a real cycle (`mint` → `swap` → `melt`) on each curated mint. The window is `[12, 15)` UTC so a delayed cron still pays in that slot and not at 16:17. Discovered mints never enter this cycle. The other runs reuse each curated mint's last paid result until the next day's paid slot.
+**Once a day (paid flow, `paid.yml`).** At 12:17 UTC (09:17 Buenos Aires), if `NWC_URL` is set, a few sats go through a real cycle (`mint` → `swap` → `melt`) on each curated mint. The same workflow can be started by hand at any hour. Discovered mints never enter this cycle. The public runs reuse each curated mint's last paid result until the next paid run.
 
 ## Score (0–10)
 

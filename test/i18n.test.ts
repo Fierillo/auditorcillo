@@ -124,8 +124,10 @@ describe('MESSAGES', () => {
     expect(MESSAGES.es.paidCheckedAt).toContain('{time}');
     expect(MESSAGES.en.faqUpdateA).toMatch(/4 hours/i);
     expect(MESSAGES.en.faqUpdateA).toMatch(/once a day/i);
+    expect(MESSAGES.en.faqUpdateA).toMatch(/separate Action/i);
     expect(MESSAGES.es.faqUpdateA).toMatch(/4 horas/i);
     expect(MESSAGES.es.faqUpdateA).toMatch(/una vez por d[ií]a/i);
+    expect(MESSAGES.es.faqUpdateA).toMatch(/[Oo]tra Action/);
     expect(MESSAGES.en.faqChecksA).toMatch(/once a day/i);
     expect(MESSAGES.es.faqChecksA).toMatch(/una vez por d[ií]a/i);
     const html = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
