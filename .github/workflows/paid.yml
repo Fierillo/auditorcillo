@@ -1,0 +1,21 @@
+# Once a day, runs the paid cycle (mint → swap → melt) on curated mints and commits the ranking to master.
+# Also runnable by hand at any hour via workflow_dispatch. Shares the ranking-master lock with the 4-hour
+# public workflow so the two never push over each other. Runs only from master.
+name: paid
+on:
+  schedule:
+    - cron: '17 12 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: ranking-master
+  cancel-in-progress: false
+jobs:
+  audit:
+    if: github.ref == 'refs/heads/master'
+    uses: ./.github/workflows/rank-and-commit.yml
+    with:
+      paid: true
+    secrets:
+      NWC_URL: ${{ secrets.NWC_URL }}
