@@ -73,7 +73,7 @@ export const MESSAGES = {
     faqChecksA:
       'On every run it checks that [faq-keyset]keyset IDs[/faq-keyset] derive from the published keys and that [faq-keyset]active keysets[/faq-keyset] publish keys (NUT-02), and that the mint can create a mint quote (NUT-04) and a melt quote (NUT-05). If the mint announces NUT-07, it also checks token state. A full cycle — issuing tokens, DLEQ proofs, swaps, rejecting a spent token, paying a Lightning invoice and marking tokens as spent — runs on every probe on local FakeWallet mints, and once a day on real mints when a wallet is configured (other runs reuse each mint’s last paid result).',
     faqUpdateQ: 'How often is the ranking updated?',
-    faqUpdateA: 'A scheduled GitHub Action runs public checks and updates uptime about every 4 hours, runs the paid cycle on real mints once a day (12:17 UTC / 09:17 Buenos Aires time), and publishes a new ranking.json.',
+    faqUpdateA: 'A scheduled GitHub Action runs public checks and updates uptime about every 4 hours. A separate Action runs the paid cycle on real mints once a day (12:17 UTC / 09:17 Buenos Aires time) and can also be started by hand. Each run publishes a new ranking.json.',
     faqFraudQ: 'What does “possible fraud” mean?',
     faqFraudA:
       'A mint is flagged and its score is set to 0 if it accepts an already spent token, if its [faq-keyset]keyset IDs[/faq-keyset] do not derive from its published keys, or if it stops answering after the payment cycle has started, before we can check that it rejects a spent token. A mint that does not respond in time before that cycle is marked as timed out, not as possible fraud. A mint that keeps sats we paid it is marked SCAM and is only tested without money until we review it by hand.',
@@ -84,14 +84,15 @@ export const MESSAGES = {
     footerCredit: 'With 🧡 by [author]Fierillo[/author]',
     openMintSite: 'Open {name} website',
     closeDialog: 'Close',
-    // What's new: only the current dev → master pass. Replace these entries on the next release; do not append.
-    whatsNewTitle: "What's new · v{changelog}",
+    // What's new: replace these entries on the next minor or major; a patch may append one brief line.
+    whatsNewTitle: "What's new · v{version}",
     whatsNewSound: 'Cards light up with a synced neon pulse — one of five patterns at random — and a synthesized neon sound when you hover. Clicks play a short digital tick. You can mute the sound from the header.',
     whatsNewLimits: 'Each mint now shows its deposit and withdrawal limits in sats (NUT-04 and NUT-05) on the expanded card and in the mint detail. A mint that pauses withdrawals cannot score above 2 out of 10, and one that pauses deposits cannot score above 5.',
     whatsNewFeeColors: 'Fee flags now use four colors, one for each state: measured, estimated, declared as free (not yet measured with real sats), and not measured. The fees FAQ explains each one.',
     whatsNewDiscovery: 'Mints announced on Nostr (NIP-87) now join the ranking automatically. They only get public checks: we never send them sats. Once found, they stay even if the relays miss them later, until they have been offline for a full 7-day window. Each one carries a “Discovered” tag, explained in the FAQ. Public checks now run about every 4 hours.',
     whatsNewIcons: 'Mint icons are now downloaded, checked (format and size) and served from this site, so your browser no longer loads images from the mint or any other external server.',
     whatsNewFaq: 'The FAQ now has separate, linked entries for NUTs, keysets and deposit and withdrawal limits. The site version is visible in the header.',
+    whatsNewPatch: 'Patched bugs related to help links in mint cards.',
     soundOn: 'Neon sound on',
     soundOff: 'Neon sound off',
     openMintDetails: 'View the audit of {name}, score {score}/10',
@@ -217,7 +218,7 @@ export const MESSAGES = {
     faqChecksA:
       'En cada corrida comprueba que los [faq-keyset]IDs de keyset[/faq-keyset] deriven de las claves publicadas y que los [faq-keyset]keysets activos[/faq-keyset] publiquen claves (NUT-02), y que el mint pueda crear una cotización de mint (NUT-04) y una de melt (NUT-05). Si el mint anuncia NUT-07, también chequea el estado de los tokens. Un ciclo completo — emitir tokens, pruebas DLEQ, intercambios, rechazar un token gastado, pagar una factura Lightning y marcar tokens como gastados — corre en cada corrida en mints locales con FakeWallet, y una vez por día en mints reales cuando hay una wallet configurada (las demás corridas reutilizan el último resultado pago de cada mint).',
     faqUpdateQ: '¿Cada cuánto se actualiza el ranking?',
-    faqUpdateA: 'Una GitHub Action programada corre los chequeos públicos y actualiza el tiempo en línea cada 4 horas aproximadamente, corre el ciclo con pago en mints reales una vez por día (09:17 hora de Buenos Aires) y publica un nuevo ranking.json.',
+    faqUpdateA: 'Una GitHub Action programada corre los chequeos públicos y actualiza el tiempo en línea cada 4 horas aproximadamente. Otra Action corre el ciclo con pago en mints reales una vez por día (12:17 UTC / 09:17 hora de Buenos Aires) y también se puede disparar a mano. Cada corrida publica un nuevo ranking.json.',
     faqFraudQ: '¿Qué significa «posible fraude»?',
     faqFraudA:
       'Un mint queda marcado y su puntaje en 0 si acepta un token ya gastado, si los [faq-keyset]IDs de sus keysets[/faq-keyset] no derivan de las claves que publica, o si deja de responder después de que el ciclo de pago empezó, antes de que podamos comprobar que rechaza un token gastado. Un mint que no responde a tiempo antes de ese ciclo queda como «no respondió a tiempo», no como posible fraude. Un mint que se queda con sats que le pagamos queda marcado como SCAM y solo se prueba sin plata hasta que lo revisemos a mano.',
@@ -228,14 +229,15 @@ export const MESSAGES = {
     footerCredit: 'Con 🧡 por [author]Fierillo[/author]',
     openMintSite: 'Abrir el sitio de {name}',
     closeDialog: 'Cerrar',
-    // What's new: only the current dev → master pass. Replace these entries on the next release; do not append.
-    whatsNewTitle: 'Novedades · v{changelog}',
+    // What's new: replace these entries on the next minor or major; a patch may append one brief line.
+    whatsNewTitle: 'Novedades · v{version}',
     whatsNewSound: 'Las tarjetas se encienden con un pulso de neón sincronizado — uno de cinco patrones al azar — y un sonido de neón sintetizado al pasar el cursor. Los clics suenan con un tick digital breve. El sonido se puede silenciar desde el encabezado.',
     whatsNewLimits: 'Cada mint ahora muestra sus límites de carga y de retiro en sats (NUT-04 y NUT-05) en la tarjeta ampliada y en el detalle. Un mint que pausa los retiros no puede superar 2 sobre 10, y uno que pausa los depósitos no puede superar 5.',
     whatsNewFeeColors: 'Los flags de comisión usan ahora cuatro colores, uno por estado: medida, estimada, declarada gratis (todavía no medida con sats reales) y sin medir. El FAQ de comisiones explica cada uno.',
     whatsNewDiscovery: 'Los mints anunciados en Nostr (NIP-87) ahora se suman solos al ranking. Solo reciben chequeos públicos: nunca les enviamos sats. Una vez encontrados, siguen aunque los relays no los vuelvan a anunciar, hasta que lleven 7 días offline. Cada uno lleva una etiqueta «Descubierto», explicada en el FAQ. Los chequeos públicos ahora corren cada 4 horas aproximadamente.',
     whatsNewIcons: 'Los íconos de los mints ahora se descargan, se validan (formato y tamaño) y se sirven desde este sitio: tu navegador ya no carga imágenes de los mints ni de otros servidores ajenos.',
     whatsNewFaq: 'El FAQ ahora tiene entradas propias, con enlaces, para NUTs, keysets y los límites de carga y retiro. La versión del sitio se ve en el encabezado.',
+    whatsNewPatch: 'Se parchearon errores relacionados a los enlaces de ayuda en las tarjetas.',
     soundOn: 'Sonido de neón activado',
     soundOff: 'Sonido de neón desactivado',
     openMintDetails: 'Ver la auditoría de {name}, puntaje {score}/10',

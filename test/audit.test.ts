@@ -4,12 +4,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { CYCLE_CHECKS } from '../site/checks.js';
-import { audit, concurrency, flaggedMintsJson, isPaidRun, MAX_PAYMENT_CONCURRENCY, MINT_TIMEOUT_MS, parsePrevious, PAY_TIMEOUT_MS, rankingJson, RANKING_MAX_BYTES, RUN_BUDGET_MS, writeAtomic } from '../src/audit.ts';
+import { audit, concurrency, flaggedMintsJson, MAX_PAYMENT_CONCURRENCY, MINT_TIMEOUT_MS, parsePrevious, PAY_TIMEOUT_MS, rankingJson, RANKING_MAX_BYTES, RUN_BUDGET_MS, writeAtomic } from '../src/audit.ts';
 import { NotPaid, type MintPort, type ProbeDeps } from '../src/probe.ts';
 import { SCORE } from '../src/score.ts';
 
 const rankingWorkflow = await readFile(new URL('../.github/workflows/ranking.yml', import.meta.url), 'utf8');
-const rankingSteps = rankingWorkflow.split('\n      - ');
+const paidWorkflow = await readFile(new URL('../.github/workflows/paid.yml', import.meta.url), 'utf8');
+const rankJob = await readFile(new URL('../.github/workflows/rank-and-commit.yml', import.meta.url), 'utf8');
+const rankingSteps = rankJob.split('\n      - ');
+const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8')) as { scripts: Record<string, string> };
 
 const reachable = (latency: number, now: { t: number }): MintPort =>
   ({
@@ -368,7 +371,7 @@ describe('run time budget', () => {
     expect(MINT_TIMEOUT_MS).toBe(60_000);
     expect(PAY_TIMEOUT_MS).toBeLessThan(MINT_TIMEOUT_MS);
     expect(MAX_PAYMENT_CONCURRENCY).toBe(2);
-    const timeoutMinutes = Number(/timeout-minutes:\s*(\d+)/.exec(rankingWorkflow)?.[1]);
+    const timeoutMinutes = Number(/timeout-minutes:\s*(\d+)/.exec(rankJob)?.[1]);
     const list = JSON.parse(await readFile(new URL('../mints.json', import.meta.url), 'utf8')) as unknown[];
     const needed = (n: number) => Math.ceil(n / concurrency(n, MINT_TIMEOUT_MS)) * MINT_TIMEOUT_MS;
     expect(RUN_BUDGET_MS + 5 * 60_000).toBeLessThanOrEqual(timeoutMinutes * 60_000);
@@ -388,7 +391,7 @@ describe('run time budget', () => {
   });
 
   it('stops starting payments early enough that install, the probe, and the commit fit in the job timeout', () => {
-    const jobMs = Number(/^ {4}timeout-minutes:\s*(\d+)/m.exec(rankingWorkflow)?.[1]) * 60_000;
+    const jobMs = Number(/^ {4}timeout-minutes:\s*(\d+)/m.exec(rankJob)?.[1]) * 60_000;
     const timeoutOf = (chunk: string) => {
       const m = /timeout-minutes:\s*(\d+)/.exec(chunk);
       return m ? Number(m[1]) * 60_000 : undefined;
@@ -456,15 +459,16 @@ describe('flaggedMintsJson', () => {
   });
 
   it('commits mints.json even when the probe step crashes or times out, so a flag saved mid-run is not lost', () => {
-    expect(rankingWorkflow).toMatch(/- name: Commit ranking\n\s+if: always\(\)/);
+    expect(rankJob).toMatch(/- name: Commit ranking\n\s+if: always\(\)/);
   });
 
   it('is committed by the ranking workflow next to ranking.json', () => {
-    expect(rankingWorkflow).toMatch(/git add -A site\/ranking\.json mints\.json site\/icons/);
+    expect(rankJob).toMatch(/git add -A site\/ranking\.json mints\.json site\/icons/);
   });
 
   it('runs only from master, the production branch, so the plain checkout already is master', () => {
     expect(rankingWorkflow).toMatch(/^ {4}if: github\.ref == 'refs\/heads\/master'$/m);
+    expect(paidWorkflow).toMatch(/^ {4}if: github\.ref == 'refs\/heads\/master'$/m);
     const checkout = rankingSteps.find((s) => s.startsWith('uses: actions/checkout@')) ?? '';
     expect(checkout).not.toMatch(/^\s+ref:/m);
   });
@@ -630,24 +634,9 @@ describe('writeAtomic', () => {
   });
 });
 
-describe('isPaidRun', () => {
-  it('allows real-wallet payments only in the [12:00, 15:00) UTC window (09:17 ART slot + cron delay)', () => {
-    expect(isPaidRun(Date.UTC(2026, 10, 24, 11, 59, 59, 999))).toBe(false);
-    expect(isPaidRun(Date.UTC(2026, 10, 24, 12, 0, 0))).toBe(true);
-    expect(isPaidRun(Date.UTC(2026, 10, 24, 12, 17, 0))).toBe(true);
-    expect(isPaidRun(Date.UTC(2026, 10, 24, 14, 59, 59, 999))).toBe(true);
-    expect(isPaidRun(Date.UTC(2026, 10, 24, 15, 0, 0))).toBe(false);
-    for (const h of [0, 4, 8, 16, 20]) {
-      expect(isPaidRun(Date.UTC(2026, 10, 24, h, 17, 0)), `hour ${h}`).toBe(false);
-    }
-    expect(isPaidRun(Number.NaN)).toBe(false);
-    expect(isPaidRun(Number.POSITIVE_INFINITY)).toBe(false);
-  });
-});
-
 describe('ranking schedule', () => {
   const cron = rankingWorkflow.match(/- cron: '([^']+)'/)?.[1] ?? '';
-  const [minute, hours] = cron.split(' ');
+  const hours = cron.split(' ')[1] ?? '';
   const every = Number(hours.match(/^\*\/(\d+)$/)?.[1]);
   const slots = Array.from({ length: Math.floor(24 / every) }, (_, i) => i * every);
 
@@ -655,10 +644,40 @@ describe('ranking schedule', () => {
     expect(cron).toBe('17 */4 * * *');
     expect(SCORE.historyRuns).toBe(7 * slots.length);
   });
+});
 
-  it('has exactly one slot a day inside the paid window, so the real wallet pays once a day', () => {
-    const paid = slots.filter((h) => isPaidRun(Date.UTC(2026, 10, 24, h, Number(minute), 0)));
-    expect(paid).toEqual([12]);
+describe('public and paid workflows', () => {
+  const callers = [
+    ['ranking', rankingWorkflow],
+    ['paid', paidWorkflow],
+  ] as const;
+
+  it('are two independent scheduled workflows that share one probe-and-commit job and the same master push lock', () => {
+    for (const [name, text] of callers) {
+      expect(text, name).toMatch(/uses: \.\/\.github\/workflows\/rank-and-commit\.yml/);
+      expect(text, name).toMatch(/^concurrency:\n {2}group: ranking-master\n {2}cancel-in-progress: false$/m);
+      expect(text, name).toMatch(/^ {4}if: github\.ref == 'refs\/heads\/master'$/m);
+      expect(text, name).toMatch(/^ {2}workflow_dispatch:$/m);
+    }
+    expect(rankJob).toMatch(/^on:\n {2}workflow_call:/m);
+    expect(rankJob).not.toMatch(/schedule:|workflow_dispatch:|push:/);
+  });
+
+  it('runs the public ranking without NWC_URL, and the paid ranking once a day at 12:17 UTC with the secret only on the probe', () => {
+    expect(rankingWorkflow).toMatch(/- cron: '17 \*\/4 \* \* \*'/);
+    expect(rankingWorkflow).not.toMatch(/NWC_URL|secrets\./);
+    expect(rankingWorkflow).not.toMatch(/paid:\s*true/);
+    expect(paidWorkflow).toMatch(/- cron: '17 12 \* \* \*'/);
+    expect(paidWorkflow).toMatch(/paid:\s*true/);
+    expect(paidWorkflow).toMatch(/NWC_URL: \$\{\{ secrets\.NWC_URL \}\}/);
+    expect(paidWorkflow).not.toMatch(/pnpm rank/);
+    expect(pkg.scripts['rank:paid']).toBe('node src/cli.ts mints.json site/ranking.json --paid');
+    const probe = rankingSteps.find((s) => s.startsWith('name: Probe mints')) ?? '';
+    expect(probe).toMatch(/run: \$\{\{ inputs\.paid && 'pnpm rank:paid' \|\| 'pnpm rank' \}\}/);
+    expect(probe).toMatch(/NWC_URL: \$\{\{ inputs\.paid && secrets\.NWC_URL \|\| '' \}\}/);
+    const otherSteps = rankingSteps.filter((s) => /^(?:uses:|run:|name:)/.test(s) && !s.startsWith('name: Probe mints'));
+    expect(otherSteps.join('\n')).not.toMatch(/NWC_URL|secrets\.NWC_URL/);
+    expect(rankJob).toMatch(/persist-credentials: false/);
   });
 });
 

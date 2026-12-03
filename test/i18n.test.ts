@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { locale, MESSAGES, pickLanguage, translate } from '../site/i18n.js';
 import { SCORE } from '../src/score.ts';
-import { APP_VERSION, CHANGELOG_KEYS, CHANGELOG_VERSION, feeFaqCaption, feeStates, parseLinkedText, plainText } from '../site/view.js';
+import { APP_VERSION, CHANGELOG_KEYS, feeFaqCaption, feeStates, parseLinkedText, plainText } from '../site/view.js';
 
 describe('pickLanguage', () => {
   it('prefers a stored en or es over the browser language', () => {
@@ -90,7 +90,7 @@ describe('MESSAGES', () => {
 
   it('never renders a placeholder left unfilled, in any message or language', () => {
     for (const lang of ['en', 'es'] as const) {
-      for (const key of Object.keys(MESSAGES.en)) expect(translate(MESSAGES, lang, key, { version: APP_VERSION, changelog: CHANGELOG_VERSION }), `${lang}.${key}`).not.toMatch(/\{\w+\}/);
+      for (const key of Object.keys(MESSAGES.en)) expect(translate(MESSAGES, lang, key, { version: APP_VERSION }), `${lang}.${key}`).not.toMatch(/\{\w+\}/);
     }
   });
 
@@ -124,8 +124,10 @@ describe('MESSAGES', () => {
     expect(MESSAGES.es.paidCheckedAt).toContain('{time}');
     expect(MESSAGES.en.faqUpdateA).toMatch(/4 hours/i);
     expect(MESSAGES.en.faqUpdateA).toMatch(/once a day/i);
+    expect(MESSAGES.en.faqUpdateA).toMatch(/separate Action/i);
     expect(MESSAGES.es.faqUpdateA).toMatch(/4 horas/i);
     expect(MESSAGES.es.faqUpdateA).toMatch(/una vez por d[ií]a/i);
+    expect(MESSAGES.es.faqUpdateA).toMatch(/[Oo]tra Action/);
     expect(MESSAGES.en.faqChecksA).toMatch(/once a day/i);
     expect(MESSAGES.es.faqChecksA).toMatch(/una vez por d[ií]a/i);
     const html = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
@@ -371,15 +373,15 @@ describe('glossary FAQ', () => {
 
 describe('what\'s new', () => {
   it('has a title, a close label and the changelog items in both languages, all non-empty', () => {
-    expect(MESSAGES.en.whatsNewTitle).toBe("What's new · v{changelog}");
-    expect(MESSAGES.es.whatsNewTitle).toBe('Novedades · v{changelog}');
-    expect(translate(MESSAGES, 'en', 'whatsNewTitle', { changelog: CHANGELOG_VERSION })).toBe(`What's new · v${CHANGELOG_VERSION}`);
-    expect(translate(MESSAGES, 'es', 'whatsNewTitle', { changelog: CHANGELOG_VERSION })).toBe(`Novedades · v${CHANGELOG_VERSION}`);
+    expect(MESSAGES.en.whatsNewTitle).toBe("What's new · v{version}");
+    expect(MESSAGES.es.whatsNewTitle).toBe('Novedades · v{version}');
+    expect(translate(MESSAGES, 'en', 'whatsNewTitle', { version: APP_VERSION })).toBe(`What's new · v${APP_VERSION}`);
+    expect(translate(MESSAGES, 'es', 'whatsNewTitle', { version: APP_VERSION })).toBe(`Novedades · v${APP_VERSION}`);
     expect(MESSAGES.en.closeDialog).toBe('Close');
     expect(MESSAGES.es.closeDialog).toBe('Cerrar');
     expect(MESSAGES.en).not.toHaveProperty('closeMint');
     expect(MESSAGES.es).not.toHaveProperty('closeMint');
-    expect(CHANGELOG_KEYS).toEqual(['whatsNewSound', 'whatsNewLimits', 'whatsNewFeeColors', 'whatsNewDiscovery', 'whatsNewIcons', 'whatsNewFaq']);
+    expect(CHANGELOG_KEYS).toEqual(['whatsNewSound', 'whatsNewLimits', 'whatsNewFeeColors', 'whatsNewDiscovery', 'whatsNewIcons', 'whatsNewFaq', 'whatsNewPatch']);
     for (const key of CHANGELOG_KEYS) {
       expect(MESSAGES.en[key].length, `en.${key}`).toBeGreaterThan(0);
       expect(MESSAGES.es[key].length, `es.${key}`).toBeGreaterThan(0);
@@ -460,6 +462,21 @@ describe('what\'s new', () => {
     expect(MESSAGES.en.whatsNewFaq.toLowerCase()).toMatch(/header|top bar|topbar/);
     expect(MESSAGES.es.whatsNewFaq.toLowerCase()).toMatch(/versi[oó]n/);
     expect(MESSAGES.es.whatsNewFaq.toLowerCase()).toMatch(/encabezado|header|barra/);
+  });
+
+  it('adds a brief patch line in both languages after the 0.2.0 notes, without technical detail', () => {
+    expect(CHANGELOG_KEYS.at(-1)).toBe('whatsNewPatch');
+    expect(MESSAGES.en.whatsNewPatch).toBe('Patched bugs related to help links in mint cards.');
+    expect(MESSAGES.es.whatsNewPatch).toBe('Se parchearon errores relacionados a los enlaces de ayuda en las tarjetas.');
+    expect(MESSAGES.en.whatsNewPatch.toLowerCase()).toMatch(/patch/);
+    expect(MESSAGES.en.whatsNewPatch.toLowerCase()).toMatch(/help links/);
+    expect(MESSAGES.en.whatsNewPatch.toLowerCase()).toMatch(/card/);
+    expect(MESSAGES.es.whatsNewPatch.toLowerCase()).toMatch(/parche/);
+    expect(MESSAGES.es.whatsNewPatch.toLowerCase()).toMatch(/enlaces de ayuda/);
+    expect(MESSAGES.es.whatsNewPatch.toLowerCase()).toMatch(/tarjeta/);
+    for (const lang of ['en', 'es'] as const) {
+      expect(MESSAGES[lang].whatsNewPatch).not.toMatch(/\[faq-|<>|FAQ_HREF|marker/i);
+    }
   });
 
   it('renders the site version in the left of the topbar from CHANGELOG_VERSION, with no hardcoded v0.2.0 in the markup', () => {

@@ -1,5 +1,6 @@
 // Wiring only: probe the mints in the list, rank them and write the JSON the page reads.
-// Usage: node src/cli.ts <mints.json> <ranking.json>   (NWC_URL optional: runs the paid cycle on real mints once a day in 12:00-15:00 UTC)
+// Usage: node src/cli.ts <mints.json> <ranking.json> [--paid]
+// `--paid` plus NWC_URL runs the paid cycle on curated mints; without the URL it logs and runs public checks only.
 // Mints announced on Nostr join the list for the run, with public checks only: they are never paid and never written to mints.json.
 // Previously discovered mints are kept even when the relays fail, until they have been down for a full history window.
 import { readFile } from 'node:fs/promises';
@@ -7,20 +8,20 @@ import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { setGlobalRequestOptions } from '@cashu/cashu-ts';
 import { setGlobalDispatcher } from 'undici';
-import { audit, flaggedMintsJson, isPaidRun, MINT_TIMEOUT_MS, PAY_TIMEOUT_MS, parsePrevious, printRanking, rankingJson, writeAtomic } from './audit.ts';
+import { parseRankArgs, walletForRun } from './args.ts';
+import { audit, flaggedMintsJson, MINT_TIMEOUT_MS, PAY_TIMEOUT_MS, parsePrevious, printRanking, rankingJson, writeAtomic } from './audit.ts';
 import { cappedFetch, cashuPort } from './cashu.ts';
 import { discoverLimit, discoverMints } from './discover.ts';
-import { nwcWallet } from './nwc.ts';
 import { localizeIcons, pruneIcons } from './icons.ts';
 import { mintAgent } from './url.ts';
 
-const [listPath, outPath] = process.argv.slice(2);
-if (!listPath || !outPath) throw new Error('usage: node src/cli.ts <mints.json> <ranking.json>');
+const { listPath, outPath, paid } = parseRankArgs(process.argv.slice(2));
+const wallet = walletForRun(paid, process.env.NWC_URL);
+if (paid && !wallet) console.log('NWC_URL is unset; running public checks only');
 
 setGlobalDispatcher(mintAgent()); // every connection re-checks the resolved address (DNS rebinding)
 setGlobalRequestOptions({ requestTimeout: 15_000, redirect: 'error' });
 globalThis.fetch = cappedFetch(globalThis.fetch, 1_000_000);
-const wallet = process.env.NWC_URL && isPaidRun(Date.now()) ? nwcWallet(process.env.NWC_URL) : undefined;
 const previous = parsePrevious(await readFile(outPath, 'utf8').catch(() => '')); // carries uptime history
 const targets = JSON.parse(await readFile(listPath, 'utf8'));
 const discovered = await discoverMints(targets, { previous: previous.mints, limit: discoverLimit(targets.length) });
