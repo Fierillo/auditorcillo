@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T23:17:35.392Z",
+  "generatedAt": "2026-12-05T07:54:39.841Z",
   "weights": {
     "availability": 40,
     "nuts": 30,
@@ -27,9 +27,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-04T23:17:50.591Z",
+      "checkedAt": "2026-12-05T07:54:50.104Z",
       "online": true,
-      "latencyMs": 72,
+      "latencyMs": 52,
       "info": {
         "name": true,
         "pubkey": true,
@@ -125,128 +125,6 @@
       }
     },
     {
-      "url": "https://mint.macadamia.cash",
-      "name": "macadamia Mint",
-      "version": "cdk-mintd/0.18.1",
-      "nuts": [
-        4,
-        5,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12,
-        14,
-        15,
-        17,
-        20,
-        29
-      ],
-      "checkedAt": "2026-12-04T23:17:48.044Z",
-      "online": true,
-      "latencyMs": 109,
-      "info": {
-        "name": true,
-        "pubkey": true,
-        "version": true,
-        "description": true,
-        "contact": true
-      },
-      "checks": {
-        "keysetIds": {
-          "nut": 2,
-          "ok": true
-        },
-        "keysetsListed": {
-          "nut": 2,
-          "ok": true
-        },
-        "mintQuote": {
-          "nut": 4,
-          "ok": true
-        },
-        "meltQuote": {
-          "nut": 5,
-          "ok": true
-        },
-        "checkState": {
-          "nut": 7,
-          "ok": true
-        }
-      },
-      "error": null,
-      "websiteUrl": "https://mint.macadamia.cash",
-      "limits": {
-        "mint": {
-          "min": 1,
-          "max": 150000
-        },
-        "melt": {
-          "min": 1,
-          "max": 150000
-        }
-      },
-      "iconUrl": "icons/12251ff242f9ce62.png",
-      "inputFeePpk": 150,
-      "history": [
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true
-      ],
-      "uptime": 100,
-      "score": {
-        "total": 10,
-        "parts": {
-          "availability": 40,
-          "nuts": 30,
-          "keysets": 20,
-          "fees": 0,
-          "info": 10
-        },
-        "alerts": []
-      }
-    },
-    {
       "url": "https://21mint.me",
       "name": "21Mint",
       "version": "Nutshell/0.21.0",
@@ -265,9 +143,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-04T23:17:49.267Z",
+      "checkedAt": "2026-12-05T07:54:48.512Z",
       "online": true,
-      "latencyMs": 131,
+      "latencyMs": 141,
       "info": {
         "name": true,
         "pubkey": true,
@@ -384,9 +262,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-04T23:17:55.099Z",
+      "checkedAt": "2026-12-05T07:54:54.285Z",
       "online": true,
-      "latencyMs": 144,
+      "latencyMs": 164,
       "info": {
         "name": true,
         "pubkey": true,
@@ -433,6 +311,7 @@
         true,
         true,
         true,
+        true,
         true
       ],
       "uptime": 100,
@@ -467,9 +346,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-04T23:17:35.392Z",
+      "checkedAt": "2026-12-05T07:54:39.842Z",
       "online": true,
-      "latencyMs": 141,
+      "latencyMs": 154,
       "info": {
         "name": true,
         "pubkey": true,
@@ -618,9 +497,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-04T23:17:51.357Z",
+      "checkedAt": "2026-12-05T07:54:50.686Z",
       "online": true,
-      "latencyMs": 219,
+      "latencyMs": 244,
       "info": {
         "name": true,
         "pubkey": true,
@@ -733,9 +612,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-04T23:17:46.408Z",
+      "checkedAt": "2026-12-05T07:54:45.780Z",
       "online": true,
-      "latencyMs": 104,
+      "latencyMs": 114,
       "info": {
         "name": true,
         "pubkey": true,
@@ -813,10 +692,10 @@
         true,
         true,
         true,
+        false,
+        false,
+        false,
         true,
-        false,
-        false,
-        false,
         true,
         true,
         true,
@@ -854,9 +733,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-04T23:17:56.395Z",
+      "checkedAt": "2026-12-05T07:54:55.754Z",
       "online": true,
-      "latencyMs": 36,
+      "latencyMs": 61,
       "info": {
         "name": true,
         "pubkey": true,
@@ -901,6 +780,7 @@
         true,
         true,
         true,
+        true,
         true
       ],
       "uptime": 100,
@@ -912,6 +792,130 @@
           "keysets": 20,
           "fees": 0,
           "info": 6
+        },
+        "alerts": []
+      }
+    },
+    {
+      "url": "https://mint.macadamia.cash",
+      "name": "macadamia Mint",
+      "version": "cdk-mintd/0.18.1",
+      "nuts": [
+        4,
+        5,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        14,
+        15,
+        17,
+        20,
+        29
+      ],
+      "checkedAt": "2026-12-05T07:54:46.897Z",
+      "online": true,
+      "latencyMs": 127,
+      "info": {
+        "name": true,
+        "pubkey": true,
+        "version": true,
+        "description": true,
+        "contact": true
+      },
+      "checks": {
+        "keysetIds": {
+          "nut": 2,
+          "ok": true
+        },
+        "keysetsListed": {
+          "nut": 2,
+          "ok": true
+        },
+        "mintQuote": {
+          "nut": 4,
+          "ok": false,
+          "error": "database or disk is full"
+        },
+        "meltQuote": {
+          "nut": 5,
+          "ok": false,
+          "error": "Invalid payment method"
+        },
+        "checkState": {
+          "nut": 7,
+          "ok": true
+        }
+      },
+      "error": "mintQuote: database or disk is full",
+      "websiteUrl": "https://mint.macadamia.cash",
+      "limits": {
+        "mint": {
+          "min": 1,
+          "max": 150000
+        },
+        "melt": {
+          "min": 1,
+          "max": 150000
+        }
+      },
+      "iconUrl": "icons/12251ff242f9ce62.png",
+      "inputFeePpk": 150,
+      "history": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "uptime": 100,
+      "score": {
+        "total": 8,
+        "parts": {
+          "availability": 40,
+          "nuts": 10,
+          "keysets": 20,
+          "fees": 0,
+          "info": 10
         },
         "alerts": []
       }
@@ -932,9 +936,9 @@
         14,
         20
       ],
-      "checkedAt": "2026-12-04T23:17:56.707Z",
+      "checkedAt": "2026-12-05T07:54:56.342Z",
       "online": true,
-      "latencyMs": 54,
+      "latencyMs": 40,
       "info": {
         "name": true,
         "pubkey": true,
@@ -977,6 +981,7 @@
         true,
         true,
         true,
+        true,
         true
       ],
       "uptime": 100,
@@ -997,7 +1002,7 @@
       "name": null,
       "version": null,
       "nuts": [],
-      "checkedAt": "2026-12-04T23:17:46.094Z",
+      "checkedAt": "2026-12-05T07:54:45.435Z",
       "online": false,
       "latencyMs": null,
       "info": {},
@@ -1066,7 +1071,7 @@
       "name": null,
       "version": null,
       "nuts": [],
-      "checkedAt": "2026-12-04T23:17:46.124Z",
+      "checkedAt": "2026-12-05T07:54:45.479Z",
       "online": false,
       "latencyMs": null,
       "info": {},
@@ -1135,7 +1140,7 @@
       "name": null,
       "version": null,
       "nuts": [],
-      "checkedAt": "2026-12-04T23:17:54.714Z",
+      "checkedAt": "2026-12-05T07:54:53.853Z",
       "online": false,
       "latencyMs": null,
       "info": {},
@@ -1182,11 +1187,11 @@
         true,
         true,
         true,
-        true,
+        false,
         false,
         false
       ],
-      "uptime": 95,
+      "uptime": 93,
       "score": {
         "total": 0,
         "parts": {
