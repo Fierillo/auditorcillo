@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-06T22:48:29.426Z",
+  "generatedAt": "2026-12-07T08:22:39.387Z",
   "weights": {
     "availability": 40,
     "nuts": 30,
@@ -27,9 +27,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-06T22:48:40.399Z",
+      "checkedAt": "2026-12-07T08:22:48.004Z",
       "online": true,
-      "latencyMs": 55,
+      "latencyMs": 35,
       "info": {
         "name": true,
         "pubkey": true,
@@ -143,9 +143,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-06T22:48:36.911Z",
+      "checkedAt": "2026-12-07T08:22:46.196Z",
       "online": true,
-      "latencyMs": 128,
+      "latencyMs": 107,
       "info": {
         "name": true,
         "pubkey": true,
@@ -265,9 +265,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-06T22:48:38.822Z",
+      "checkedAt": "2026-12-07T08:22:47.152Z",
       "online": true,
-      "latencyMs": 151,
+      "latencyMs": 133,
       "info": {
         "name": true,
         "pubkey": true,
@@ -384,9 +384,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-06T22:48:44.789Z",
+      "checkedAt": "2026-12-07T08:22:52.160Z",
       "online": true,
-      "latencyMs": 157,
+      "latencyMs": 149,
       "info": {
         "name": true,
         "pubkey": true,
@@ -440,6 +440,7 @@
         true,
         true,
         true,
+        true,
         true
       ],
       "uptime": 100,
@@ -474,9 +475,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-06T22:48:29.426Z",
+      "checkedAt": "2026-12-07T08:22:39.387Z",
       "online": true,
-      "latencyMs": 176,
+      "latencyMs": 124,
       "info": {
         "name": true,
         "pubkey": true,
@@ -625,9 +626,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-06T22:48:41.128Z",
+      "checkedAt": "2026-12-07T08:22:48.362Z",
       "online": true,
-      "latencyMs": 197,
+      "latencyMs": 223,
       "info": {
         "name": true,
         "pubkey": true,
@@ -740,9 +741,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-06T22:48:35.561Z",
+      "checkedAt": "2026-12-07T08:22:45.225Z",
       "online": true,
-      "latencyMs": 125,
+      "latencyMs": 107,
       "info": {
         "name": true,
         "pubkey": true,
@@ -813,10 +814,10 @@
         true,
         true,
         true,
+        false,
+        false,
+        false,
         true,
-        false,
-        false,
-        false,
         true,
         true,
         true,
@@ -861,9 +862,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-06T22:48:46.218Z",
+      "checkedAt": "2026-12-07T08:22:53.301Z",
       "online": true,
-      "latencyMs": 56,
+      "latencyMs": 44,
       "info": {
         "name": true,
         "pubkey": true,
@@ -915,6 +916,7 @@
         true,
         true,
         true,
+        true,
         true
       ],
       "uptime": 100,
@@ -946,9 +948,9 @@
         14,
         20
       ],
-      "checkedAt": "2026-12-06T22:48:46.788Z",
+      "checkedAt": "2026-12-07T08:22:53.706Z",
       "online": true,
-      "latencyMs": 41,
+      "latencyMs": 71,
       "info": {
         "name": true,
         "pubkey": true,
@@ -998,6 +1000,7 @@
         true,
         true,
         true,
+        true,
         true
       ],
       "uptime": 100,
@@ -1018,7 +1021,7 @@
       "name": null,
       "version": null,
       "nuts": [],
-      "checkedAt": "2026-12-06T22:48:35.345Z",
+      "checkedAt": "2026-12-07T08:22:45.081Z",
       "online": false,
       "latencyMs": null,
       "info": {},
@@ -1087,7 +1090,7 @@
       "name": null,
       "version": null,
       "nuts": [],
-      "checkedAt": "2026-12-06T22:48:35.387Z",
+      "checkedAt": "2026-12-07T08:22:45.090Z",
       "online": false,
       "latencyMs": null,
       "info": {},
@@ -1156,7 +1159,7 @@
       "name": null,
       "version": null,
       "nuts": [],
-      "checkedAt": "2026-12-06T22:48:44.445Z",
+      "checkedAt": "2026-12-07T08:22:52.034Z",
       "online": false,
       "latencyMs": null,
       "info": {},
@@ -1196,7 +1199,7 @@
         true,
         true,
         true,
-        true,
+        false,
         false,
         false,
         false,
@@ -1207,7 +1210,7 @@
         false,
         false
       ],
-      "uptime": 79,
+      "uptime": 76,
       "score": {
         "total": 0,
         "parts": {
