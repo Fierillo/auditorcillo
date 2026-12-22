@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T19:17:06.139Z",
+  "generatedAt": "2026-12-22T19:23:39.340Z",
   "weights": {
     "availability": 40,
     "nuts": 30,
@@ -27,9 +27,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-22T19:17:13.004Z",
+      "checkedAt": "2026-12-22T19:23:44.573Z",
       "online": true,
-      "latencyMs": 157,
+      "latencyMs": 105,
       "info": {
         "name": true,
         "pubkey": true,
@@ -149,9 +149,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-22T19:17:14.766Z",
+      "checkedAt": "2026-12-22T19:23:45.490Z",
       "online": true,
-      "latencyMs": 158,
+      "latencyMs": 109,
       "info": {
         "name": true,
         "pubkey": true,
@@ -270,9 +270,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-22T19:17:22.877Z",
+      "checkedAt": "2026-12-22T19:24:01.708Z",
       "online": true,
-      "latencyMs": 186,
+      "latencyMs": 132,
       "info": {
         "name": true,
         "pubkey": true,
@@ -388,9 +388,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-22T19:17:16.482Z",
+      "checkedAt": "2026-12-22T19:23:46.434Z",
       "online": true,
-      "latencyMs": 267,
+      "latencyMs": 191,
       "info": {
         "name": true,
         "pubkey": true,
@@ -490,120 +490,6 @@
       }
     },
     {
-      "url": "https://mint.cashu.chat",
-      "name": "cashu.chat",
-      "version": "Nutshell/0.20.2",
-      "nuts": [
-        4,
-        5,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12,
-        14,
-        17,
-        20,
-        29
-      ],
-      "checkedAt": "2026-12-22T19:17:19.367Z",
-      "online": true,
-      "latencyMs": 162,
-      "info": {
-        "name": true,
-        "pubkey": true,
-        "version": true,
-        "description": true,
-        "contact": false
-      },
-      "checks": {
-        "keysetIds": {
-          "nut": 2,
-          "ok": true
-        },
-        "keysetsListed": {
-          "nut": 2,
-          "ok": true
-        },
-        "mintQuote": {
-          "nut": 4,
-          "ok": true
-        },
-        "meltQuote": {
-          "nut": 5,
-          "ok": true
-        },
-        "checkState": {
-          "nut": 7,
-          "ok": true
-        }
-      },
-      "error": null,
-      "websiteUrl": "https://mint.cashu.chat",
-      "limits": {
-        "mint": {},
-        "melt": {}
-      },
-      "inputFeePpk": 0,
-      "history": [
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true
-      ],
-      "uptime": 100,
-      "score": {
-        "total": 9,
-        "parts": {
-          "availability": 40,
-          "nuts": 30,
-          "keysets": 20,
-          "fees": 0,
-          "info": 8
-        },
-        "alerts": []
-      }
-    },
-    {
       "url": "https://testnut.cashu.space",
       "name": "Testnut mint",
       "version": "cdk-mintd/0.18.7",
@@ -622,9 +508,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-22T19:17:06.140Z",
+      "checkedAt": "2026-12-22T19:23:39.341Z",
       "online": true,
-      "latencyMs": 208,
+      "latencyMs": 185,
       "info": {
         "name": true,
         "pubkey": true,
@@ -756,9 +642,9 @@
       }
     },
     {
-      "url": "https://mint.cubabitcoin.org",
-      "name": "Mint Cuba Bitcoin",
-      "version": "Nutshell/0.22.1",
+      "url": "https://mint.cashu.chat",
+      "name": "cashu.chat",
+      "version": "Nutshell/0.20.2",
       "nuts": [
         4,
         5,
@@ -769,20 +655,19 @@
         11,
         12,
         14,
-        15,
         17,
         20,
         29
       ],
-      "checkedAt": "2026-12-22T19:17:18.547Z",
+      "checkedAt": "2026-12-22T19:23:58.105Z",
       "online": true,
-      "latencyMs": 95,
+      "latencyMs": 227,
       "info": {
         "name": true,
         "pubkey": true,
         "version": true,
         "description": true,
-        "contact": true
+        "contact": false
       },
       "checks": {
         "keysetIds": {
@@ -807,13 +692,12 @@
         }
       },
       "error": null,
-      "websiteUrl": "https://mint.cubabitcoin.org",
+      "websiteUrl": "https://mint.cashu.chat",
       "limits": {
         "mint": {},
         "melt": {}
       },
-      "iconUrl": "icons/6a0c92bd50e36a83.jpg",
-      "inputFeePpk": 100,
+      "inputFeePpk": 0,
       "history": [
         true,
         true,
@@ -836,7 +720,6 @@
         true,
         true,
         true,
-        false,
         true,
         true,
         true,
@@ -845,28 +728,29 @@
         true,
         true,
         true,
-        false,
-        false,
         true,
         true,
         true,
         true,
         true,
         true,
-        false,
+        true,
+        true,
+        true,
+        true,
         true,
         true,
         true
       ],
-      "uptime": 90,
+      "uptime": 100,
       "score": {
         "total": 9,
         "parts": {
-          "availability": 36.19047619047619,
+          "availability": 40,
           "nuts": 30,
           "keysets": 20,
           "fees": 0,
-          "info": 10
+          "info": 8
         },
         "alerts": []
       }
@@ -889,9 +773,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-22T19:17:24.545Z",
+      "checkedAt": "2026-12-22T19:24:02.978Z",
       "online": true,
-      "latencyMs": 81,
+      "latencyMs": 48,
       "info": {
         "name": true,
         "pubkey": true,
@@ -1003,9 +887,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-22T19:17:22.050Z",
+      "checkedAt": "2026-12-22T19:24:00.009Z",
       "online": true,
-      "latencyMs": 146,
+      "latencyMs": 295,
       "info": {
         "name": true,
         "pubkey": true,
@@ -1061,8 +945,8 @@
         true,
         true,
         true,
-        true,
         false,
+        true,
         true,
         true,
         true,
@@ -1114,9 +998,9 @@
         14,
         20
       ],
-      "checkedAt": "2026-12-22T19:17:25.290Z",
+      "checkedAt": "2026-12-22T19:24:03.409Z",
       "online": true,
-      "latencyMs": 6,
+      "latencyMs": 70,
       "info": {
         "name": true,
         "pubkey": true,
@@ -1225,9 +1109,9 @@
         14,
         20
       ],
-      "checkedAt": "2026-12-22T19:17:25.617Z",
+      "checkedAt": "2026-12-22T19:24:04.182Z",
       "online": true,
-      "latencyMs": 6,
+      "latencyMs": 71,
       "info": {
         "name": true,
         "pubkey": true,
@@ -1296,6 +1180,7 @@
         true,
         true,
         true,
+        true,
         true
       ],
       "uptime": 100,
@@ -1316,7 +1201,7 @@
       "name": null,
       "version": null,
       "nuts": [],
-      "checkedAt": "2026-12-22T19:17:12.463Z",
+      "checkedAt": "2026-12-22T19:23:44.449Z",
       "online": false,
       "latencyMs": null,
       "info": {},
@@ -1385,7 +1270,7 @@
       "name": null,
       "version": null,
       "nuts": [],
-      "checkedAt": "2026-12-22T19:17:12.510Z",
+      "checkedAt": "2026-12-22T19:23:44.460Z",
       "online": false,
       "latencyMs": null,
       "info": {},
@@ -1448,6 +1333,76 @@
         },
         "alerts": []
       }
+    },
+    {
+      "url": "https://mint.cubabitcoin.org",
+      "name": null,
+      "version": null,
+      "nuts": [],
+      "checkedAt": "2026-12-22T19:23:48.066Z",
+      "online": false,
+      "latencyMs": null,
+      "info": {},
+      "checks": {},
+      "error": "fetch failed (Connect Timeout Error (attempted address: mint.cubabitcoin.org:443, timeout: 10000ms), UND_ERR_CONNECT_TIMEOUT) at https://mint.cubabitcoin.org",
+      "websiteUrl": "https://mint.cubabitcoin.org",
+      "history": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        false
+      ],
+      "uptime": 88,
+      "score": {
+        "total": 0,
+        "parts": {
+          "availability": 0,
+          "nuts": 0,
+          "keysets": 0,
+          "fees": 0,
+          "info": 0
+        },
+        "alerts": []
+      },
+      "iconUrl": "icons/6a0c92bd50e36a83.jpg"
     }
   ]
 }
