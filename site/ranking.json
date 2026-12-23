@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-23T00:31:33.474Z",
+  "generatedAt": "2026-12-23T11:32:58.643Z",
   "weights": {
     "availability": 40,
     "nuts": 30,
@@ -8,128 +8,6 @@
     "info": 10
   },
   "mints": [
-    {
-      "url": "https://mint.minibits.cash/Bitcoin",
-      "name": "Minibits mint",
-      "version": "cdk-mintd/0.18.7",
-      "nuts": [
-        4,
-        5,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12,
-        14,
-        15,
-        17,
-        20,
-        29
-      ],
-      "checkedAt": "2026-12-23T00:31:38.896Z",
-      "online": true,
-      "latencyMs": 103,
-      "info": {
-        "name": true,
-        "pubkey": true,
-        "version": true,
-        "description": true,
-        "contact": true
-      },
-      "checks": {
-        "keysetIds": {
-          "nut": 2,
-          "ok": true
-        },
-        "keysetsListed": {
-          "nut": 2,
-          "ok": true
-        },
-        "mintQuote": {
-          "nut": 4,
-          "ok": true
-        },
-        "meltQuote": {
-          "nut": 5,
-          "ok": true
-        },
-        "checkState": {
-          "nut": 7,
-          "ok": true
-        }
-      },
-      "error": null,
-      "websiteUrl": "https://mint.minibits.cash",
-      "limits": {
-        "mint": {
-          "min": 1,
-          "max": 1000000
-        },
-        "melt": {
-          "min": 1,
-          "max": 1000000
-        }
-      },
-      "iconUrl": "icons/224f3c6e9ba88185.png",
-      "inputFeePpk": 0,
-      "history": [
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true
-      ],
-      "uptime": 100,
-      "score": {
-        "total": 10,
-        "parts": {
-          "availability": 40,
-          "nuts": 30,
-          "keysets": 20,
-          "fees": 0,
-          "info": 10
-        },
-        "alerts": []
-      }
-    },
     {
       "url": "https://mint.macadamia.cash",
       "name": "macadamia Mint",
@@ -149,9 +27,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-23T00:31:40.241Z",
+      "checkedAt": "2026-12-23T11:33:06.283Z",
       "online": true,
-      "latencyMs": 108,
+      "latencyMs": 130,
       "info": {
         "name": true,
         "pubkey": true,
@@ -253,6 +131,128 @@
       }
     },
     {
+      "url": "https://mint.minibits.cash/Bitcoin",
+      "name": "Minibits mint",
+      "version": "cdk-mintd/0.18.7",
+      "nuts": [
+        4,
+        5,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        14,
+        15,
+        17,
+        20,
+        29
+      ],
+      "checkedAt": "2026-12-23T11:33:04.731Z",
+      "online": true,
+      "latencyMs": 133,
+      "info": {
+        "name": true,
+        "pubkey": true,
+        "version": true,
+        "description": true,
+        "contact": true
+      },
+      "checks": {
+        "keysetIds": {
+          "nut": 2,
+          "ok": true
+        },
+        "keysetsListed": {
+          "nut": 2,
+          "ok": true
+        },
+        "mintQuote": {
+          "nut": 4,
+          "ok": true
+        },
+        "meltQuote": {
+          "nut": 5,
+          "ok": true
+        },
+        "checkState": {
+          "nut": 7,
+          "ok": true
+        }
+      },
+      "error": null,
+      "websiteUrl": "https://mint.minibits.cash",
+      "limits": {
+        "mint": {
+          "min": 1,
+          "max": 1000000
+        },
+        "melt": {
+          "min": 1,
+          "max": 1000000
+        }
+      },
+      "iconUrl": "icons/224f3c6e9ba88185.png",
+      "inputFeePpk": 0,
+      "history": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "uptime": 100,
+      "score": {
+        "total": 10,
+        "parts": {
+          "availability": 40,
+          "nuts": 30,
+          "keysets": 20,
+          "fees": 0,
+          "info": 10
+        },
+        "alerts": []
+      }
+    },
+    {
       "url": "https://21mint.me",
       "name": "21Mint",
       "version": "Nutshell/0.21.0",
@@ -271,9 +271,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-23T00:31:41.743Z",
+      "checkedAt": "2026-12-23T11:33:08.562Z",
       "online": true,
-      "latencyMs": 129,
+      "latencyMs": 172,
       "info": {
         "name": true,
         "pubkey": true,
@@ -390,9 +390,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-23T00:31:47.884Z",
+      "checkedAt": "2026-12-23T11:33:24.848Z",
       "online": true,
-      "latencyMs": 158,
+      "latencyMs": 187,
       "info": {
         "name": true,
         "pubkey": true,
@@ -508,9 +508,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-23T00:31:33.475Z",
+      "checkedAt": "2026-12-23T11:32:58.644Z",
       "online": true,
-      "latencyMs": 139,
+      "latencyMs": 156,
       "info": {
         "name": true,
         "pubkey": true,
@@ -659,9 +659,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-23T00:31:43.616Z",
+      "checkedAt": "2026-12-23T11:33:20.668Z",
       "online": true,
-      "latencyMs": 212,
+      "latencyMs": 194,
       "info": {
         "name": true,
         "pubkey": true,
@@ -773,9 +773,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-23T00:31:49.163Z",
+      "checkedAt": "2026-12-23T11:33:26.542Z",
       "online": true,
-      "latencyMs": 67,
+      "latencyMs": 61,
       "info": {
         "name": true,
         "pubkey": true,
@@ -871,122 +871,6 @@
       }
     },
     {
-      "url": "https://mint.cubabitcoin.org",
-      "name": "Mint Cuba Bitcoin",
-      "version": "Nutshell/0.22.1",
-      "nuts": [
-        4,
-        5,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12,
-        14,
-        15,
-        17,
-        20,
-        29
-      ],
-      "checkedAt": "2026-12-23T00:31:43.087Z",
-      "online": true,
-      "latencyMs": 48,
-      "info": {
-        "name": true,
-        "pubkey": true,
-        "version": true,
-        "description": true,
-        "contact": true
-      },
-      "checks": {
-        "keysetIds": {
-          "nut": 2,
-          "ok": true
-        },
-        "keysetsListed": {
-          "nut": 2,
-          "ok": true
-        },
-        "mintQuote": {
-          "nut": 4,
-          "ok": true
-        },
-        "meltQuote": {
-          "nut": 5,
-          "ok": true
-        },
-        "checkState": {
-          "nut": 7,
-          "ok": true
-        }
-      },
-      "error": null,
-      "websiteUrl": "https://mint.cubabitcoin.org",
-      "limits": {
-        "mint": {},
-        "melt": {}
-      },
-      "iconUrl": "icons/6a0c92bd50e36a83.jpg",
-      "inputFeePpk": 100,
-      "history": [
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        false,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        false,
-        false,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        false,
-        true,
-        true,
-        true,
-        false,
-        true
-      ],
-      "uptime": 88,
-      "score": {
-        "total": 9,
-        "parts": {
-          "availability": 35.23809523809524,
-          "nuts": 30,
-          "keysets": 20,
-          "fees": 0,
-          "info": 10
-        },
-        "alerts": []
-      }
-    },
-    {
       "url": "https://mint.coinos.io",
       "name": "Coinos",
       "version": "Nutshell/0.22.1",
@@ -1003,9 +887,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-23T00:31:46.653Z",
+      "checkedAt": "2026-12-23T11:33:23.695Z",
       "online": true,
-      "latencyMs": 225,
+      "latencyMs": 273,
       "info": {
         "name": true,
         "pubkey": true,
@@ -1059,8 +943,8 @@
         true,
         true,
         true,
-        true,
         false,
+        true,
         true,
         true,
         true,
@@ -1114,9 +998,9 @@
         14,
         20
       ],
-      "checkedAt": "2026-12-23T00:31:49.761Z",
+      "checkedAt": "2026-12-23T11:33:27.163Z",
       "online": true,
-      "latencyMs": 64,
+      "latencyMs": 41,
       "info": {
         "name": true,
         "pubkey": true,
@@ -1225,9 +1109,9 @@
         14,
         20
       ],
-      "checkedAt": "2026-12-23T00:31:50.602Z",
+      "checkedAt": "2026-12-23T11:33:27.861Z",
       "online": true,
-      "latencyMs": 66,
+      "latencyMs": 43,
       "info": {
         "name": true,
         "pubkey": true,
@@ -1298,6 +1182,7 @@
         true,
         true,
         true,
+        true,
         true
       ],
       "uptime": 100,
@@ -1318,7 +1203,7 @@
       "name": null,
       "version": null,
       "nuts": [],
-      "checkedAt": "2026-12-23T00:31:38.423Z",
+      "checkedAt": "2026-12-23T11:33:04.306Z",
       "online": false,
       "latencyMs": null,
       "info": {},
@@ -1387,7 +1272,7 @@
       "name": null,
       "version": null,
       "nuts": [],
-      "checkedAt": "2026-12-23T00:31:38.540Z",
+      "checkedAt": "2026-12-23T11:33:04.403Z",
       "online": false,
       "latencyMs": null,
       "info": {},
@@ -1450,6 +1335,76 @@
         },
         "alerts": []
       }
+    },
+    {
+      "url": "https://mint.cubabitcoin.org",
+      "name": null,
+      "version": null,
+      "nuts": [],
+      "checkedAt": "2026-12-23T11:33:10.176Z",
+      "online": false,
+      "latencyMs": null,
+      "info": {},
+      "checks": {},
+      "error": "fetch failed (Connect Timeout Error (attempted address: mint.cubabitcoin.org:443, timeout: 10000ms), UND_ERR_CONNECT_TIMEOUT) at https://mint.cubabitcoin.org",
+      "websiteUrl": "https://mint.cubabitcoin.org",
+      "history": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        false,
+        true,
+        false
+      ],
+      "uptime": 86,
+      "score": {
+        "total": 0,
+        "parts": {
+          "availability": 0,
+          "nuts": 0,
+          "keysets": 0,
+          "fees": 0,
+          "info": 0
+        },
+        "alerts": []
+      },
+      "iconUrl": "icons/6a0c92bd50e36a83.jpg"
     }
   ]
 }
