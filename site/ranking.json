@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-23T11:32:58.643Z",
+  "generatedAt": "2026-12-23T18:58:24.344Z",
   "weights": {
     "availability": 40,
     "nuts": 30,
@@ -8,128 +8,6 @@
     "info": 10
   },
   "mints": [
-    {
-      "url": "https://mint.macadamia.cash",
-      "name": "macadamia Mint",
-      "version": "cdk-mintd/0.18.6",
-      "nuts": [
-        4,
-        5,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12,
-        14,
-        15,
-        17,
-        20,
-        29
-      ],
-      "checkedAt": "2026-12-23T11:33:06.283Z",
-      "online": true,
-      "latencyMs": 130,
-      "info": {
-        "name": true,
-        "pubkey": true,
-        "version": true,
-        "description": true,
-        "contact": true
-      },
-      "checks": {
-        "keysetIds": {
-          "nut": 2,
-          "ok": true
-        },
-        "keysetsListed": {
-          "nut": 2,
-          "ok": true
-        },
-        "mintQuote": {
-          "nut": 4,
-          "ok": true
-        },
-        "meltQuote": {
-          "nut": 5,
-          "ok": true
-        },
-        "checkState": {
-          "nut": 7,
-          "ok": true
-        }
-      },
-      "error": null,
-      "websiteUrl": "https://mint.macadamia.cash",
-      "limits": {
-        "mint": {
-          "min": 1,
-          "max": 150000
-        },
-        "melt": {
-          "min": 1,
-          "max": 150000
-        }
-      },
-      "iconUrl": "icons/12251ff242f9ce62.png",
-      "inputFeePpk": 150,
-      "history": [
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true
-      ],
-      "uptime": 100,
-      "score": {
-        "total": 10,
-        "parts": {
-          "availability": 40,
-          "nuts": 30,
-          "keysets": 20,
-          "fees": 0,
-          "info": 10
-        },
-        "alerts": []
-      }
-    },
     {
       "url": "https://mint.minibits.cash/Bitcoin",
       "name": "Minibits mint",
@@ -149,9 +27,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-23T11:33:04.731Z",
+      "checkedAt": "2026-12-23T18:58:30.752Z",
       "online": true,
-      "latencyMs": 133,
+      "latencyMs": 138,
       "info": {
         "name": true,
         "pubkey": true,
@@ -253,6 +131,245 @@
       }
     },
     {
+      "url": "https://mint.macadamia.cash",
+      "name": "macadamia Mint",
+      "version": "cdk-mintd/0.18.6",
+      "nuts": [
+        4,
+        5,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        14,
+        15,
+        17,
+        20,
+        29
+      ],
+      "checkedAt": "2026-12-23T18:58:32.125Z",
+      "online": true,
+      "latencyMs": 149,
+      "info": {
+        "name": true,
+        "pubkey": true,
+        "version": true,
+        "description": true,
+        "contact": true
+      },
+      "checks": {
+        "keysetIds": {
+          "nut": 2,
+          "ok": true
+        },
+        "keysetsListed": {
+          "nut": 2,
+          "ok": true
+        },
+        "mintQuote": {
+          "nut": 4,
+          "ok": true
+        },
+        "meltQuote": {
+          "nut": 5,
+          "ok": true
+        },
+        "checkState": {
+          "nut": 7,
+          "ok": true
+        }
+      },
+      "error": null,
+      "websiteUrl": "https://mint.macadamia.cash",
+      "limits": {
+        "mint": {
+          "min": 1,
+          "max": 150000
+        },
+        "melt": {
+          "min": 1,
+          "max": 150000
+        }
+      },
+      "iconUrl": "icons/12251ff242f9ce62.png",
+      "inputFeePpk": 150,
+      "history": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "uptime": 100,
+      "score": {
+        "total": 10,
+        "parts": {
+          "availability": 40,
+          "nuts": 30,
+          "keysets": 20,
+          "fees": 0,
+          "info": 10
+        },
+        "alerts": []
+      }
+    },
+    {
+      "url": "https://forge.flashapp.me",
+      "name": "Forge",
+      "version": "Nutshell/0.22.1",
+      "nuts": [
+        4,
+        5,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        14,
+        17,
+        20,
+        29
+      ],
+      "checkedAt": "2026-12-23T18:58:49.146Z",
+      "online": true,
+      "latencyMs": 189,
+      "info": {
+        "name": true,
+        "pubkey": true,
+        "version": true,
+        "description": true,
+        "contact": true
+      },
+      "checks": {
+        "keysetIds": {
+          "nut": 2,
+          "ok": true
+        },
+        "keysetsListed": {
+          "nut": 2,
+          "ok": true
+        },
+        "mintQuote": {
+          "nut": 4,
+          "ok": true
+        },
+        "meltQuote": {
+          "nut": 5,
+          "ok": true
+        },
+        "checkState": {
+          "nut": 7,
+          "ok": true
+        }
+      },
+      "error": null,
+      "discovered": true,
+      "websiteUrl": "https://forge.flashapp.me",
+      "limits": {
+        "mint": {
+          "max": 10000000
+        },
+        "melt": {}
+      },
+      "inputFeePpk": 0,
+      "history": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "uptime": 100,
+      "score": {
+        "total": 10,
+        "parts": {
+          "availability": 40,
+          "nuts": 30,
+          "keysets": 20,
+          "fees": 0,
+          "info": 10
+        },
+        "alerts": []
+      }
+    },
+    {
       "url": "https://21mint.me",
       "name": "21Mint",
       "version": "Nutshell/0.21.0",
@@ -271,9 +388,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-23T11:33:08.562Z",
+      "checkedAt": "2026-12-23T18:58:34.088Z",
       "online": true,
-      "latencyMs": 172,
+      "latencyMs": 198,
       "info": {
         "name": true,
         "pubkey": true,
@@ -373,9 +490,9 @@
       }
     },
     {
-      "url": "https://forge.flashapp.me",
-      "name": "Forge",
-      "version": "Nutshell/0.22.1",
+      "url": "https://mint.cashu.chat",
+      "name": "cashu.chat",
+      "version": "Nutshell/0.20.2",
       "nuts": [
         4,
         5,
@@ -390,15 +507,15 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-23T11:33:24.848Z",
+      "checkedAt": "2026-12-23T18:58:46.479Z",
       "online": true,
-      "latencyMs": 187,
+      "latencyMs": 181,
       "info": {
         "name": true,
         "pubkey": true,
         "version": true,
         "description": true,
-        "contact": true
+        "contact": false
       },
       "checks": {
         "keysetIds": {
@@ -423,12 +540,9 @@
         }
       },
       "error": null,
-      "discovered": true,
-      "websiteUrl": "https://forge.flashapp.me",
+      "websiteUrl": "https://mint.cashu.chat",
       "limits": {
-        "mint": {
-          "max": 10000000
-        },
+        "mint": {},
         "melt": {}
       },
       "inputFeePpk": 0,
@@ -478,13 +592,13 @@
       ],
       "uptime": 100,
       "score": {
-        "total": 10,
+        "total": 9,
         "parts": {
           "availability": 40,
           "nuts": 30,
           "keysets": 20,
           "fees": 0,
-          "info": 10
+          "info": 8
         },
         "alerts": []
       }
@@ -508,9 +622,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-23T11:32:58.644Z",
+      "checkedAt": "2026-12-23T18:58:24.345Z",
       "online": true,
-      "latencyMs": 156,
+      "latencyMs": 199,
       "info": {
         "name": true,
         "pubkey": true,
@@ -642,120 +756,6 @@
       }
     },
     {
-      "url": "https://mint.cashu.chat",
-      "name": "cashu.chat",
-      "version": "Nutshell/0.20.2",
-      "nuts": [
-        4,
-        5,
-        7,
-        8,
-        9,
-        10,
-        11,
-        12,
-        14,
-        17,
-        20,
-        29
-      ],
-      "checkedAt": "2026-12-23T11:33:20.668Z",
-      "online": true,
-      "latencyMs": 194,
-      "info": {
-        "name": true,
-        "pubkey": true,
-        "version": true,
-        "description": true,
-        "contact": false
-      },
-      "checks": {
-        "keysetIds": {
-          "nut": 2,
-          "ok": true
-        },
-        "keysetsListed": {
-          "nut": 2,
-          "ok": true
-        },
-        "mintQuote": {
-          "nut": 4,
-          "ok": true
-        },
-        "meltQuote": {
-          "nut": 5,
-          "ok": true
-        },
-        "checkState": {
-          "nut": 7,
-          "ok": true
-        }
-      },
-      "error": null,
-      "websiteUrl": "https://mint.cashu.chat",
-      "limits": {
-        "mint": {},
-        "melt": {}
-      },
-      "inputFeePpk": 0,
-      "history": [
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true,
-        true
-      ],
-      "uptime": 100,
-      "score": {
-        "total": 9,
-        "parts": {
-          "availability": 40,
-          "nuts": 30,
-          "keysets": 20,
-          "fees": 0,
-          "info": 8
-        },
-        "alerts": []
-      }
-    },
-    {
       "url": "https://mint.gitvid.net",
       "name": "Cashu mint",
       "version": "Nutshell/0.20.1",
@@ -773,9 +773,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-23T11:33:26.542Z",
+      "checkedAt": "2026-12-23T18:58:50.713Z",
       "online": true,
-      "latencyMs": 61,
+      "latencyMs": 69,
       "info": {
         "name": true,
         "pubkey": true,
@@ -887,9 +887,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-23T11:33:23.695Z",
+      "checkedAt": "2026-12-23T18:58:48.081Z",
       "online": true,
-      "latencyMs": 273,
+      "latencyMs": 181,
       "info": {
         "name": true,
         "pubkey": true,
@@ -942,8 +942,8 @@
         true,
         true,
         true,
-        true,
         false,
+        true,
         true,
         true,
         true,
@@ -998,9 +998,9 @@
         14,
         20
       ],
-      "checkedAt": "2026-12-23T11:33:27.163Z",
+      "checkedAt": "2026-12-23T18:58:51.370Z",
       "online": true,
-      "latencyMs": 41,
+      "latencyMs": 20,
       "info": {
         "name": true,
         "pubkey": true,
@@ -1109,9 +1109,9 @@
         14,
         20
       ],
-      "checkedAt": "2026-12-23T11:33:27.861Z",
+      "checkedAt": "2026-12-23T18:58:51.723Z",
       "online": true,
-      "latencyMs": 43,
+      "latencyMs": 23,
       "info": {
         "name": true,
         "pubkey": true,
@@ -1183,6 +1183,7 @@
         true,
         true,
         true,
+        true,
         true
       ],
       "uptime": 100,
@@ -1203,7 +1204,7 @@
       "name": null,
       "version": null,
       "nuts": [],
-      "checkedAt": "2026-12-23T11:33:04.306Z",
+      "checkedAt": "2026-12-23T18:58:30.353Z",
       "online": false,
       "latencyMs": null,
       "info": {},
@@ -1272,7 +1273,7 @@
       "name": null,
       "version": null,
       "nuts": [],
-      "checkedAt": "2026-12-23T11:33:04.403Z",
+      "checkedAt": "2026-12-23T18:58:30.391Z",
       "online": false,
       "latencyMs": null,
       "info": {},
@@ -1341,7 +1342,7 @@
       "name": null,
       "version": null,
       "nuts": [],
-      "checkedAt": "2026-12-23T11:33:10.176Z",
+      "checkedAt": "2026-12-23T18:58:35.987Z",
       "online": false,
       "latencyMs": null,
       "info": {},
@@ -1366,7 +1367,6 @@
         true,
         true,
         true,
-        true,
         false,
         true,
         true,
@@ -1390,9 +1390,10 @@
         true,
         false,
         true,
+        false,
         false
       ],
-      "uptime": 86,
+      "uptime": 83,
       "score": {
         "total": 0,
         "parts": {
