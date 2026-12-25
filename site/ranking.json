@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25T18:41:35.105Z",
+  "generatedAt": "2026-12-25T18:45:39.512Z",
   "weights": {
     "availability": 40,
     "nuts": 30,
@@ -27,9 +27,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-25T18:41:40.226Z",
+      "checkedAt": "2026-12-25T18:45:46.019Z",
       "online": true,
-      "latencyMs": 99,
+      "latencyMs": 174,
       "info": {
         "name": true,
         "pubkey": true,
@@ -149,9 +149,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-25T18:41:41.113Z",
+      "checkedAt": "2026-12-25T18:45:47.541Z",
       "online": true,
-      "latencyMs": 103,
+      "latencyMs": 179,
       "info": {
         "name": true,
         "pubkey": true,
@@ -271,9 +271,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-25T18:41:42.707Z",
+      "checkedAt": "2026-12-25T18:45:49.045Z",
       "online": true,
-      "latencyMs": 116,
+      "latencyMs": 185,
       "info": {
         "name": true,
         "pubkey": true,
@@ -390,9 +390,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-25T18:41:48.698Z",
+      "checkedAt": "2026-12-25T18:45:54.828Z",
       "online": true,
-      "latencyMs": 129,
+      "latencyMs": 198,
       "info": {
         "name": true,
         "pubkey": true,
@@ -508,9 +508,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-25T18:41:35.105Z",
+      "checkedAt": "2026-12-25T18:45:39.512Z",
       "online": true,
-      "latencyMs": 127,
+      "latencyMs": 193,
       "info": {
         "name": true,
         "pubkey": true,
@@ -659,9 +659,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-25T18:41:44.302Z",
+      "checkedAt": "2026-12-25T18:45:51.750Z",
       "online": true,
-      "latencyMs": 212,
+      "latencyMs": 196,
       "info": {
         "name": true,
         "pubkey": true,
@@ -773,9 +773,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-25T18:41:50.864Z",
+      "checkedAt": "2026-12-25T18:45:56.813Z",
       "online": true,
-      "latencyMs": 49,
+      "latencyMs": 98,
       "info": {
         "name": true,
         "pubkey": true,
@@ -889,9 +889,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-25T18:41:43.786Z",
+      "checkedAt": "2026-12-25T18:45:50.658Z",
       "online": true,
-      "latencyMs": 40,
+      "latencyMs": 107,
       "info": {
         "name": true,
         "pubkey": true,
@@ -938,7 +938,6 @@
         true,
         true,
         true,
-        true,
         false,
         true,
         true,
@@ -970,6 +969,7 @@
         true,
         true,
         false,
+        true,
         true,
         true
       ],
@@ -1003,9 +1003,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-25T18:41:47.206Z",
+      "checkedAt": "2026-12-25T18:45:54.369Z",
       "online": true,
-      "latencyMs": 255,
+      "latencyMs": 90,
       "info": {
         "name": true,
         "pubkey": true,
@@ -1049,8 +1049,8 @@
         true,
         true,
         true,
-        true,
         false,
+        true,
         true,
         true,
         true,
@@ -1114,9 +1114,9 @@
         14,
         20
       ],
-      "checkedAt": "2026-12-25T18:41:51.296Z",
+      "checkedAt": "2026-12-25T18:45:57.656Z",
       "online": true,
-      "latencyMs": 69,
+      "latencyMs": 24,
       "info": {
         "name": true,
         "pubkey": true,
@@ -1225,9 +1225,9 @@
         14,
         20
       ],
-      "checkedAt": "2026-12-25T18:41:49.986Z",
+      "checkedAt": "2026-12-25T18:45:56.488Z",
       "online": true,
-      "latencyMs": 70,
+      "latencyMs": 25,
       "info": {
         "name": true,
         "pubkey": true,
@@ -1325,7 +1325,7 @@
       "name": null,
       "version": null,
       "nuts": [],
-      "checkedAt": "2026-12-25T18:41:39.963Z",
+      "checkedAt": "2026-12-25T18:45:45.774Z",
       "online": false,
       "latencyMs": null,
       "info": {},
@@ -1394,7 +1394,7 @@
       "name": null,
       "version": null,
       "nuts": [],
-      "checkedAt": "2026-12-25T18:41:39.991Z",
+      "checkedAt": "2026-12-25T18:45:45.817Z",
       "online": false,
       "latencyMs": null,
       "info": {},
