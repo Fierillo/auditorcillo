@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-31T06:33:12.337Z",
+  "generatedAt": "2026-12-31T16:28:30.689Z",
   "weights": {
     "availability": 40,
     "nuts": 30,
@@ -27,9 +27,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-31T06:33:19.351Z",
+      "checkedAt": "2026-12-31T16:28:37.500Z",
       "online": true,
-      "latencyMs": 159,
+      "latencyMs": 152,
       "info": {
         "name": true,
         "pubkey": true,
@@ -149,9 +149,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-31T06:33:21.219Z",
+      "checkedAt": "2026-12-31T16:28:39.200Z",
       "online": true,
-      "latencyMs": 160,
+      "latencyMs": 157,
       "info": {
         "name": true,
         "pubkey": true,
@@ -270,9 +270,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-31T06:33:28.424Z",
+      "checkedAt": "2026-12-31T16:28:46.903Z",
       "online": true,
-      "latencyMs": 187,
+      "latencyMs": 182,
       "info": {
         "name": true,
         "pubkey": true,
@@ -388,9 +388,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-31T06:33:23.101Z",
+      "checkedAt": "2026-12-31T16:28:41.218Z",
       "online": true,
-      "latencyMs": 499,
+      "latencyMs": 185,
       "info": {
         "name": true,
         "pubkey": true,
@@ -478,9 +478,9 @@
       ],
       "uptime": 100,
       "score": {
-        "total": 9,
+        "total": 10,
         "parts": {
-          "availability": 38.525925925925925,
+          "availability": 40,
           "nuts": 30,
           "keysets": 20,
           "fees": 0,
@@ -507,9 +507,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-31T06:33:26.006Z",
+      "checkedAt": "2026-12-31T16:28:44.157Z",
       "online": true,
-      "latencyMs": 154,
+      "latencyMs": 153,
       "info": {
         "name": true,
         "pubkey": true,
@@ -622,9 +622,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-31T06:33:12.338Z",
+      "checkedAt": "2026-12-31T16:28:30.689Z",
       "online": true,
-      "latencyMs": 189,
+      "latencyMs": 206,
       "info": {
         "name": true,
         "pubkey": true,
@@ -773,9 +773,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-31T06:33:30.617Z",
+      "checkedAt": "2026-12-31T16:28:48.901Z",
       "online": true,
-      "latencyMs": 89,
+      "latencyMs": 92,
       "info": {
         "name": true,
         "pubkey": true,
@@ -889,9 +889,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-31T06:33:25.179Z",
+      "checkedAt": "2026-12-31T16:28:43.107Z",
       "online": true,
-      "latencyMs": 94,
+      "latencyMs": 92,
       "info": {
         "name": true,
         "pubkey": true,
@@ -932,7 +932,6 @@
       "history": [
         true,
         true,
-        true,
         false,
         true,
         true,
@@ -947,6 +946,7 @@
         true,
         true,
         false,
+        true,
         true,
         true,
         true,
@@ -1003,9 +1003,9 @@
         20,
         29
       ],
-      "checkedAt": "2026-12-31T06:33:28.049Z",
+      "checkedAt": "2026-12-31T16:28:46.495Z",
       "online": true,
-      "latencyMs": 66,
+      "latencyMs": 62,
       "info": {
         "name": true,
         "pubkey": true,
@@ -1101,7 +1101,7 @@
     {
       "url": "https://mint.hashu.io",
       "name": "Hashu",
-      "version": "hashu/2026.1230.4+66882dc",
+      "version": "hashu/2026.1231.1+ede3297",
       "nuts": [
         4,
         5,
@@ -1114,7 +1114,7 @@
         14,
         20
       ],
-      "checkedAt": "2026-12-31T06:33:31.515Z",
+      "checkedAt": "2026-12-31T16:28:49.720Z",
       "online": true,
       "latencyMs": 26,
       "info": {
@@ -1212,7 +1212,7 @@
     {
       "url": "https://mine.hashu.io",
       "name": "Hashu",
-      "version": "hashu/2026.1230.4+66882dc",
+      "version": "hashu/2026.1231.1+ede3297",
       "nuts": [
         4,
         5,
@@ -1225,7 +1225,7 @@
         14,
         20
       ],
-      "checkedAt": "2026-12-31T06:33:30.170Z",
+      "checkedAt": "2026-12-31T16:28:48.450Z",
       "online": true,
       "latencyMs": 27,
       "info": {
@@ -1325,7 +1325,7 @@
       "name": null,
       "version": null,
       "nuts": [],
-      "checkedAt": "2026-12-31T06:33:18.621Z",
+      "checkedAt": "2026-12-31T16:28:37.243Z",
       "online": false,
       "latencyMs": null,
       "info": {},
@@ -1394,7 +1394,7 @@
       "name": null,
       "version": null,
       "nuts": [],
-      "checkedAt": "2026-12-31T06:33:18.666Z",
+      "checkedAt": "2026-12-31T16:28:37.292Z",
       "online": false,
       "latencyMs": null,
       "info": {},
